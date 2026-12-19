@@ -173,4 +173,3 @@ function pick(key, specLine, form) {
   console.log(`Source navigation (${mode}, JavaScript disabled): ${results.journeys.length} journeys; ` +
               `${results.backlinks} source-to-API returns; Chromium ${results.chromium}`);
 })().catch(error => { console.error(error); process.exitCode = 1; });
-

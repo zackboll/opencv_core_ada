@@ -454,11 +454,19 @@ Python 3.12.3.
     tampering, and forged metadata or counts;
   - authorization tests: stale or substituted authorization.
 
-  Python 3.11, 3.12 and 3.13 results are given in the PR.
-- **Determinism and idempotence:** a fresh `generate_docs.sh` reproduces
-  `_site` byte-for-byte. A second `enhance` over the publication changes
-  nothing. Fresh enhancement with the same wheel on Python 3.12 and 3.13 is
-  byte-identical to the 3.11 publication.
+  Python 3.11, 3.12 and 3.13 each ran 247 tests and exited with status 0
+  (393.510 s, 384.485 s and 358.484 s, respectively). The final suite logs
+  supersede the earlier run with three guide diagnostic-order failures.
+- **End-to-end reproducibility:** two independent Debian checkouts of
+  `c49daab04fd19339ecafb9cccfbd61c8cdf2951a` (tree
+  `40744ec6e33a8da97f09cad938a9c39b28bd9b4d`) each ran `generate_docs.sh`
+  and the source oracle. Both runs produced identical inventories and hashes
+  for all 197 native files and all 573 published files. The published hashes
+  also match the retained Debian baseline. Both runs reported zero GNATdoc
+  warnings. The qualification runner exited with status 0.
+- **Enhancement replay:** separately, a second `enhance` over the publication
+  changes nothing. Fresh enhancement with the same wheel on Python 3.12 and
+  3.13 is byte-identical to the 3.11 publication.
 - **Ubuntu 24.04:** clean checkout, official installer and generator. Alire
   produced the reviewed Ubuntu configuration (`bed2db88…`), and the Ubuntu
   compiler map was selected. Results:
@@ -481,7 +489,8 @@ Python 3.12.3.
   untouched.
 
 CI (`documentation.yml`) adds the source oracle, the source tests and both
-source-browser runs. It uploads `obj/docs/source-browser.json`. Pages
+source-browser runs. The diagnostics artifact includes `obj/docs/source-browser.json`
+(HTTP) and `obj/docs/source-browser-file.json` (offline). Pages
 deployment remains `main`-push only. `docs/documentation.md` and the pinned
 authored records are unchanged; this report is not one of their pinned
 inputs.

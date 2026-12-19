@@ -161,6 +161,7 @@ jobs:
             obj/docs/v014/run.json
             obj/docs/v014/artifact.json
             obj/docs/source-browser.json
+            obj/docs/source-browser-file.json
             .doc-tools/enhancer-release/SHA256SUMS
             .doc-tools/enhancer-release/release-provenance.json
       - name: Configure Pages
