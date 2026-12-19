@@ -121,3 +121,13 @@ sha256 = "8ff8d3ce6b48f658c196abe11ea39a821e03bf50a85c10fea6c026dde3b9eff3"
 # CORE-DOC-VER-001R1 successor; the CORE-DOC-EXAMPLES-002R1 map is retained.
 mapping = "docs/verified-examples/debian-core-doc-ver-001.json"
 sha256 = "ee12bd1257568a99c15c2571fd5e48a7ca064e8a938397deeec6aa729848be31"
+
+# CORE-DOC-SOURCE-001-R1: complete public specifications and their bodies.
+# Authorization was acquired with the official v0.1.10 sdist utility with
+# source browsing disabled, then independently reviewed; regenerate and
+# re-review it after any change to src/*.ads, src/*.adb or native output.
+[source_view]
+schema_version = 2
+mode = "public-specifications-and-bodies"
+native_manifest = "docs/source-native-bodies.json"
+native_manifest_sha256 = "886c361d0ada962fee1cafa0f88d5e41ec7e54782b2ebe121c7f6135273e2f30"

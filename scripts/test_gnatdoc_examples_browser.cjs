@@ -118,13 +118,14 @@ fs.mkdirSync(evidence, {recursive: true});
               const calls = JSON.parse(fs.readFileSync(path.join(root, 'obj/docs/browser-compiler-oracle.json')));
               const call = calls.find(c => `api/${c.href}` === link.href);
               if (call) {
-                const profile = await page.locator('h4:target + pre').textContent();
+                // Schema-2 source links precede the snippet (CORE-DOC-SOURCE-001-R1).
+                const profile = await page.locator('h4:target ~ pre').first().textContent();
                 assert.equal(profile, call.profile, 'complete exact compiler-selected native profile');
                 if (call.text === 'Clone') assert.ok(!profile.includes('UMat'), 'reject UMat Clone');
                 await page.goto(url);
                 await page.locator('.ada-example a').filter({hasText: new RegExp(`^${call.text}$`)}).click();
                 await page.waitForURL(destination.href);
-                assert.equal(await page.locator('h4:target + pre').textContent(), call.profile,
+                assert.equal(await page.locator('h4:target ~ pre').first().textContent(), call.profile,
                   'mouse activation reaches exact declaration too');
               }
             }

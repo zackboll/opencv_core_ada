@@ -37,9 +37,11 @@ QUALIFICATION = ROOT / 'docs/enhancer-qualification'
 # core_doc_requalification.py and docs/enhancer-qualification/.
 THEME_SOURCE = 'docs/assets/gnatdoc-theme.css'
 CONFIG_SOURCE = 'docs/gnatdoc-enhancer.toml'
-# CORE-DOC-VER-001R1 successor-record configuration; the CORE-DOC-EXAMPLES-002R1
-# configuration digest was f8dbafdb5f524bd6c877842f37bc904193fdafeadb175320c63e297b4310fcbb.
-CONFIG_SHA = '751d9b7d245c9e50ad8edb645cb2e5d81a40d82cb8495157569b921bdc979093'
+# CORE-DOC-SOURCE-001-R1 configuration (adds only the reviewed [source_view]
+# table). Earlier digests: CORE-DOC-VER-001R1
+# 751d9b7d245c9e50ad8edb645cb2e5d81a40d82cb8495157569b921bdc979093;
+# CORE-DOC-EXAMPLES-002R1 f8dbafdb5f524bd6c877842f37bc904193fdafeadb175320c63e297b4310fcbb.
+CONFIG_SHA = '3c2f27fa06e1e2e5e0969415a913bd73fa0611ca5fa9faebcd952062f3b0d3a0'
 HISTORICAL_SHA = '100af3824ee113bf1e58e166501d3fba2141bdb4386540cf1d768f2df3812851'
 EXAMPLES_SHA = '2d2a628b00534d30bfc7eb6b5568cad8584a5ff7846cfbd3081b68e70a5f318e'
 EXAMPLE_CHANGES = {'index.html', 'api/presentation.json',
@@ -83,6 +85,22 @@ def validate_theme_identity(identity, root):
 
 
 def validate(site):
+    """CORE-DOC-SOURCE-001-R1: verify every schema-2 source addition independently,
+    then apply the complete pre-existing oracle, unchanged, to the remaining bytes."""
+    from verify_core_source_view import disabled_equivalent
+    site = Path(site)
+    require(json.loads((site / 'api/presentation.json').read_text()).get('source_view') is not None,
+            'reviewed Core configuration requires schema-2 source browsing')
+    with disabled_equivalent(site, ROOT) as (disabled, totals):
+        inventory = validate_publication(disabled)
+    print('Core independent source view: {specifications} specifications; {bodies} bodies; '
+          '{backlinks}/{backlinks} API backlinks; {body_destinations} verified body destinations'
+          .format(**totals))
+    return inventory
+
+
+def validate_publication(site):
+    """Pre-existing source-disabled publication oracle (CORE-DOC-MIG-001 .. VER-001R1)."""
     api = site / 'api'
     acquisition = requalified_generic(ROOT)
     authored = requalified_authored(ROOT)
@@ -94,7 +112,7 @@ def validate(site):
     instances = discover(source)
     require(instances == qualified_instances(), 'changed instance associations')
     manifest = json.loads((api / 'presentation.json').read_text())
-    require(manifest.get('enhancer_version') == '0.1.5', 'wrong enhancer version')
+    require(manifest.get('enhancer_version') == '0.1.10', 'wrong enhancer version')
     require(set(manifest) == {'schema_version', 'enhancer_version', 'gnatdoc_version', 'project',
                              'original_api_html', 'native_css_sha256', 'source_sha256', 'output_sha256',
                              'counts', 'theme_source'}

@@ -199,21 +199,43 @@ OPERATION_DOCS = {
 
 
 def validate(site):
+    """Links/anchors on the real publication; content probes on the verified
+    source-disabled equivalent (CORE-DOC-SOURCE-001-R1)."""
     site = site.resolve()
+    from verify_core_enhancer import is_enhancer
+    if is_enhancer(site / 'api') and json.loads(
+            (site / 'api/presentation.json').read_text()).get('source_view') is not None:
+        from verify_core_source_view import disabled_equivalent
+        root = Path(__file__).resolve().parent.parent
+        # Guides are not touched by source browsing: keep their independent
+        # gate on the real publication, ahead of the source-view oracle.
+        try:
+            check_guides(root, site)
+        except (ValueError, OSError) as error:
+            raise SystemExit(f"guide integrity: {error}")
+        try:
+            with disabled_equivalent(site) as (content, _):
+                return validate_site(site, content.resolve())
+        except (CrossReferenceError, ValueError, KeyError, OSError) as error:
+            raise SystemExit(f"source view integrity: {error}")
+    return validate_site(site, site)
+
+
+def validate_site(site, content):
     root = Path(__file__).resolve().parent.parent
     pages = {p.resolve(): Page(p) for p in site.rglob("*.html")}
     errors = []
-    from verify_core_enhancer import is_enhancer, validate as check_core
+    from verify_core_enhancer import is_enhancer, validate_publication as check_core
     # Presence selects the independent oracle; a wrong version must fail there,
     # not silently downgrade to the historical legacy verification path.
     shared = is_enhancer(site / 'api')
     try:
-        check_guides(root, site)
+        check_guides(root, content)
     except (ValueError, OSError) as error:
         errors.append(f"guide integrity: {error}")
     try:
         if shared:
-            check_core(site)
+            check_core(content)
         else:
             check_instances(site / "api", root / "src", check=True, expected_count=25)
             check_theme(site / "api")
@@ -253,25 +275,36 @@ def validate(site):
     # GNATdoc 26 uses hashed filenames. Resolve package pages from native h1
     # headings instead of inventing filenames or synthesizing API pages.
     packages = {}
-    for path, page in pages.items():
-        if path.parent != site / "api":
-            continue
+    for path in sorted((content / "api").glob("*.html")):
         source = path.read_text(encoding="utf-8")
         match = re.search(r"<h1>([^<]+)</h1>", source)
         if match:
-            packages[match[1]] = (path, " ".join(page.text))
+            packages[match[1]] = (path, " ".join(Page(path).text))
     expected = set()
     for spec in (root / "src").glob("*.ads"):
         match = re.search(r"\bpackage\s+([\w.]+)\s+is\b", spec.read_text(), re.I)
         if match:
             expected.add(match[1].lower())
     actual = {name.lower() for name in packages}
-    existing_pages = [p for p in pages if p.parent != site / "guides"]
+    # CORE-DOC-SOURCE-001-R1: schema-2 source pages are counted separately so
+    # the pre-existing API/guide baselines remain exact.
+    source_root = site / "api/source/public"
+    source_pages = [p for p in pages if p.parent == source_root]
+    existing_pages = [p for p in pages if p.parent != site / "guides" and p not in source_pages]
     guide_pages = [p for p in pages if p.parent == site / "guides"]
     if len(expected) != 195 or len(existing_pages) != 197 or not expected.issubset(actual):
         errors.append("public package / HTML page baseline mismatch (expected 195 / 197)")
-    if len(guide_pages) != 5 or len(pages) != 202:
-        errors.append("guide / combined HTML page mismatch (expected 5 / 202)")
+    if len(guide_pages) != 5 or len(source_pages) != 362 or len(pages) != 564:
+        errors.append("guide / source / combined HTML page mismatch (expected 5 / 362 / 564)")
+    published_sources = {p.name.removesuffix(".html") for p in source_pages}
+    authorized = {p.name for p in (root / "src").glob("*.ad[sb]")}
+    if published_sources != authorized:
+        errors.append("source pages differ from public src/*.ads and src/*.adb")
+    if any("internal" in name.split(".")[0].split("-") for name in published_sources):
+        errors.append("internal unit source published")
+    for path in source_pages:
+        if "Back to API documentation" not in path.read_text(encoding="utf-8"):
+            errors.append(f"source page without API backlink: {path.name}")
     for name in sorted(expected - actual):
         errors.append(f"public package missing: {name}")
     probes = {
@@ -415,7 +448,8 @@ def validate(site):
         errors.append("representative source comment did not render")
     if errors:
         raise SystemExit("\n".join(errors))
-    print(f"Validated {len(expected)} public packages, {len(pages)} HTML pages; "
+    print(f"Validated {len(expected)} public packages, {len(pages)} HTML pages "
+          f"({len(source_pages)} source pages); "
           "all local links, anchors and assets resolve under /opencv_core_ada/.")
 
 

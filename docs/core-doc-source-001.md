@@ -1,6 +1,13 @@
-# CORE-DOC-SOURCE-001 — blocked by the released source renderer
+# CORE-DOC-SOURCE-001 — schema-2 Ada source browsing
 
-**Disposition: `BLOCKED`.** The official v0.1.9 release is available and its
+**Current status (CORE-DOC-SOURCE-001-R1):** source browsing is enabled with
+official `ada-gnatdoc-enhancer` v0.1.10. That release corrects the blocker
+recorded below. See [Resumption with v0.1.10](#resumption-with-v0110-core-doc-source-001-r1).
+The v0.1.9 record that follows is kept unchanged as historical evidence.
+
+## Historical record: v0.1.9 probe (blocked)
+
+**Disposition at the time: `BLOCKED`.** The official v0.1.9 release is available and its
 assets passed verification. Schema 2 produces the Core source pages, but none
 has a link back to its API documentation page. The required source-to-API
 journey fails with the unmodified release, even though the tagged
@@ -215,3 +222,282 @@ an undeployed feature.
 
 [release]: https://github.com/zackboll/ada-gnatdoc-enhancer/releases/tag/v0.1.9
 [source-view]: https://github.com/zackboll/ada-gnatdoc-enhancer/blob/v0.1.9/docs/source-view.md#layout-and-navigation
+
+## Resumption with v0.1.10 (CORE-DOC-SOURCE-001-R1)
+
+**Prior blocker resolution.** Upstream PR #53 (GNATDOC-SOURCE-RETURN-001,
+merge `36528746b2d27d9e1b901522dbfd0863b5212f27`) adds the required
+**Back to API documentation** link to every schema-2 specification and body
+page. The renderer derives the link from the reconciled native package page.
+PR #53 is an ancestor of the v0.1.10 tag. The released wheel's
+`source_view.render` emits that link. The Core oracle described below
+independently reconstructs it. No Core post-processor or workaround was added.
+
+### Release provenance (independently verified)
+
+- [GitHub release 488737623][release-0110], published 2026-12-19 03:22:07 UTC;
+  neither draft nor prerelease. It is the repository's latest release.
+- Annotated tag object `e4f686ba80b6514e62de655d40756258643b2dcd` (`v0.1.10`,
+  tagged 2026-12-19 03:22:01 UTC) peels to commit
+  `9dbc8bc91a0f916d033c62a5f2e106bf44036e2a` (merge of upstream PR #52), tree
+  `75b4918e6a66670fd7ce1181ed208ca6f93043b9`. A fresh clone agrees with the
+  GitHub tag, commit and release APIs and with `release-provenance.json`
+  (`expected_source_commit`, `expected_source_tree`, `release_version = 0.1.10`).
+  The tag is on upstream `main`. The tag object is not signed (GitHub
+  `verification.verified = false`), as with earlier releases.
+- Downloaded bytes match GitHub's asset digests and `sha256sum -c SHA256SUMS`:
+
+| Asset | SHA-256 |
+| --- | --- |
+| `ada_gnatdoc_enhancer-0.1.10-py3-none-any.whl` | `a330ad5f13ebef89032af80ea6ce170caf4ce78ea0e845e32d4659807ec1c553` |
+| `ada_gnatdoc_enhancer-0.1.10.tar.gz` | `136addc931f5124abe8d1ff1bb3fa8647f745bb31b3130c01cbad8e215e0dc42` |
+| `release-provenance.json` | `85b317c2d7f08b2a1d5c0b51154550684bf60e43b6a1d714426696ad0d59d28d` |
+| `SHA256SUMS` | `ae1f0ae7a5b0de8c55e09686190102717542e5ab92101e50cb46d956e2c5ee66` |
+
+- The wheel's `ada_gnatdoc_enhancer/` package is byte-identical (`diff -r`) to
+  `src/ada_gnatdoc_enhancer` in `git archive v0.1.10`. The wheel reports
+  `Version: 0.1.10`, `__version__ = "0.1.10"`, and `gnatdoc-enhancer --version`
+  prints exactly `0.1.10`. The sdist contains the tagged tree's `src/`,
+  `scripts/`, `tests/` and `docs/source-view.md`. It omits only `docs/evidence/` and
+  some `research/` qualification archives, and adds the generated
+  `PKG-INFO`, `setup.cfg` and `egg-info`.
+- SOURCE-RETURN-001 in the wheel: `source_view.render(..., api_page=...)`
+  emits `<p><a href="../../<native page>">Back to API documentation</a></p>`
+  outside `<code>`. It was introduced by upstream commit `9a1c930`.
+
+The installer, generator, `test_install_doc_enhancer.py`,
+`verify_core_enhancer.py` and `test_core_examples.py` now pin these v0.1.10
+identities. The v0.1.5 identities remain recorded in
+`docs/verified-examples/README.md` and `qualification.json` and in the
+historical qualification records. Those files are unchanged. Installer tests
+also reject the v0.1.5 and v0.1.9 provenance, and the `0.1.1` and `0.1.100`
+prefix/suffix confusions.
+
+### Branch and integration
+
+`feature/core-doc-source-001` was found locally, one commit (`2f04fe4`, the
+blocker record) ahead of `origin/main`. It had never been pushed, and no PR
+existed. `origin/main` was refreshed and is still
+`b4253d4af31f0bacd6c6e2828d4657a9842cb71e`, so the merge was a no-op
+("Already up to date"). The original v0.1.9 probe evidence is retained
+unchanged under `/tmp/core-doc-source-001`.
+
+### Source-browsing configuration and authorization
+
+`docs/gnatdoc-enhancer.toml` adds exactly one table:
+
+```toml
+[source_view]
+schema_version = 2
+mode = "public-specifications-and-bodies"
+native_manifest = "docs/source-native-bodies.json"
+native_manifest_sha256 = "886c361d0ada962fee1cafa0f88d5e41ec7e54782b2ebe121c7f6135273e2f30"
+```
+
+`syntax_highlighting = true` is unchanged. The new configuration SHA-256,
+`3c2f27fa06e1e2e5e0969415a913bd73fa0611ca5fa9faebcd952062f3b0d3a0`, is pinned
+in `verify_core_enhancer.CONFIG_SHA`. Its comment keeps the earlier digests.
+
+**Source/native authorization** (`docs/source-native-bodies.json`). The
+official v0.1.10 sdist `scripts/pin_source_view.py --schema-version 2` was run
+before `[source_view]` was configured, against pristine GNATdoc 26.0.0 output.
+It reproduced, byte-for-byte, the manifest independently acquired on Debian 13
+and Ubuntu 24.04 during the v0.1.9 probe. Independent review:
+
+- `files` equals the 197-entry pristine inventory in the pinned
+  `gnatdoc-generic-qualification-core-doc-ver-001.json`.
+- `sources` is exactly the 195 `src/*.ads` public specifications.
+- `bodies` is exactly the 167 direct `src/*.adb` completions of those
+  specifications, each declaring its own package.
+- The 28 bodyless packages are the 25 generic instances, 2 generic
+  templates and the root `OpenCV`.
+
+Never eligible or staged: `src/internal/` (30 Internal units), `config/`,
+`cpp/`, `tests/`, `docs/example.adb` and dependencies. Bodies are published
+complete, including private helpers. They are Apache-2.0 sources of a public
+repository, and a scan found no machine-local paths.
+
+**Reviewed destination record**
+(`docs/enhancer-qualification/source-view-core-doc-source-001.json`, SHA-256
+`2de76b773f18938524e92b8829a120ea38cce37a4fb1a491ed79b234ae22575c`, pinned in
+`verify_core_source_view.RECORD_SHA`). For every native declaration it
+records:
+
+- the specification line;
+- either the ALI-verified body line and its ordinary/expression form, or
+  the released omission and an independent category;
+- the exact SHA-256 of all 362 source pages.
+
+`verify_core_source_view.py --acquire` only drafts a requalification record.
+The draft carries no authority until it is reviewed and pinned.
+
+**Stale authorization is rejected.** Before trusting any output,
+`check_inputs` recomputes the configuration table, the pin, every
+spec/body hash and package identity, and the native inventory. Tests reject
+each of the following:
+
+- a changed body or specification;
+- an added or removed body;
+- a changed native hash;
+- a rehashed manifest with an updated config pin;
+- a schema, mode or highlighting downgrade;
+- a removed `[source_view]`.
+
+### Independent oracle
+
+`scripts/verify_core_source_view.py` does not import the enhancer. For each
+package it:
+
+1. Derives specification lines from Ada source plus native snippets, verifies
+   each body line against the GNAT ALI `b` reference for that entity, and
+   classifies the body form from source text.
+2. Reconstructs the exact API-page insertions (**View specification** /
+   **View body** after each native heading, plus one stylesheet reference),
+   verifies them and removes them.
+3. Reconstructs each source page's shell exactly:
+   - title;
+   - SHA-256;
+   - **Back to API documentation**, derived from the pinned native page;
+   - reciprocal spec↔body navigation.
+4. Checks the `<code>` content:
+   - it equals the original file byte-for-byte;
+   - `L1..Ln` are the physical lines;
+   - the token classes are valid, with no unhighlighted reserved words;
+   - there is no script, event handler or non-relative link.
+5. Requires that the stylesheet equal the wheel's
+   `assets/gnatdoc-source.css`, that the file inventory be exact, and that
+   the `source_view` metadata, source counts and output hashes equal the
+   independently reconstructed values.
+
+The process then yields a **verified source-disabled equivalent**. The
+unchanged pre-existing oracles run on it: publication, search, guides,
+examples, landing and both historical comparators. `validate_docs.py` checks
+links and anchors on the real publication, including all source pages. The
+shared `SECTION` pattern now tolerates only the exact released link shape
+between a heading and its snippet, with no new capture group. Four existing
+browser tests locate the snippet with `h4:target ~ pre` (first) instead of
+`+ pre`. No historical gate, count or record was relaxed.
+
+### Publication comparison
+
+All three use the same pristine native input: 197 files, zero GNATdoc
+warnings, zero warning-identity delta.
+
+| Publication | Files | Exact delta from previous row |
+| --- | ---: | --- |
+| v0.1.5 baseline (`b4253d4`) | 210 | — |
+| v0.1.10, source disabled | 210 | only `api/presentation.json`, identical after normalizing `enhancer_version` |
+| v0.1.10, schema 2 (this branch) | 573 | 195 API pages gain only the reconstructed source links + one stylesheet reference; `presentation.json` gains `source_view`, 5 counts, source output hashes, new config hash; 362 source pages + `api/gnatdoc-source.css` added; 0 removed |
+
+Removing the reconstructed insertions restores all 195 API pages
+byte-for-byte to the disabled build. The 210-file historical (run
+41163519341) and v0.1.4 exact-main comparators pass unchanged.
+
+### Coverage (measured on this revision)
+
+`src/` is identical to the v0.1.9 probe revision (`b4253d4`), so the
+historical references apply directly.
+
+| Measure | v0.1.9 | v0.1.10 | Historical reference |
+| --- | ---: | ---: | ---: |
+| Specifications / bodies / source pages | 195 / 167 / 362 | 195 / 167 / 362 | 195 / 167 / 362 |
+| Declaration → specification destinations | 1,287 / 1,293 | 1,287 / 1,293 | 1,287 / 1,293 |
+| Verified body destinations (of 1,071 callables) | 426 | **724** | 724 |
+| — ordinary / expression function | 384 / 42 | 680 / 44 | — |
+| Verified API backlinks | **0 / 362** | **362 / 362** | 362 / 362 |
+
+**Reconciliation:**
+
+- **Retained:** all 426 v0.1.9 destinations, at the same lines (0
+  regressions). That includes all 42 expression-function destinations.
+- **Added:** 298 destinations: 296 ordinary bodies plus the multi-line
+  expression functions `OpenCV.Core.Arg_Minimum` and `Arg_Maximum`.
+- **ALI verification:** all 724 destinations match a GNAT ALI body reference.
+- **Without a specification destination (6, unchanged):** the root
+  `OpenCV_Error` exception and five generic formals of
+  `Fixed_Matrices`/`Vectors`.
+
+**Categorized omissions (347; 100% classified)**
+
+| Released reason | Independent category | Count |
+| --- | --- | ---: |
+| `implementation-renaming` | body `renames` an instance subprogram | 64 |
+| `unsupported-or-unresolved-profile` | body `renames` (`For_Each_Stored`) | 32 |
+| ″ | anonymous access-to-subprogram with nested `aliased` profile | 128 |
+| ″ | type mark selected through a generic instance | 84 |
+| ″ | defaulted parent/non-owned enumeration (`Angle_Unit`, `Norm_Kind`, …) | 32 |
+| ″ | aggregate default | 4 |
+| ″ | based or exponent literal default | 2 |
+| `no-qualified-package-body` | `OpenCV.Make_Scalar` (bodyless spec) | 1 |
+
+Each of the 346 omissions in packages with bodies has a GNAT ALI body
+reference. They reflect limits of the released lexical matcher, not missing
+implementations, and no destination was guessed.
+
+### Qualification
+
+Local environment: Debian 13 / OpenCV 4.10.0, Alire 2.1.1, GNAT 16.1.0, the
+GPRbuild 26.0.1 Alire release, GNATdoc 26.0.0 (20260415), Chromium
+156.0.8078.4 via Playwright 1.64.1. Container: `ubuntu:24.04` / OpenCV 4.6.0,
+Python 3.12.3.
+
+- **Generation:** `install_doc_enhancer.sh` and `generate_docs.sh` pass end to
+  end. Results: zero GNATdoc warnings; warning delta 0/0; released `verify`
+  reports `verified`; `validate_docs.py` reports 564 HTML pages (362 source),
+  with all local links and anchors resolving.
+- **Python regression suite:** the complete `test_*.py` suite passes. It
+  includes `test_core_source_view.py`, which has two classes:
+  - regression and mutation tests: backlink removal or redirection, altered
+    or shifted source text, dropped or misclassified highlighting, injected
+    script, wrong reciprocal line, unauthorized or missing or symlinked
+    pages, wrong or swapped or fabricated or removed body links, stylesheet
+    tampering, and forged metadata or counts;
+  - authorization tests: stale or substituted authorization.
+
+  Python 3.11, 3.12 and 3.13 results are given in the PR.
+- **Determinism and idempotence:** a fresh `generate_docs.sh` reproduces
+  `_site` byte-for-byte. A second `enhance` over the publication changes
+  nothing. Fresh enhancement with the same wheel on Python 3.12 and 3.13 is
+  byte-identical to the 3.11 publication.
+- **Ubuntu 24.04:** clean checkout, official installer and generator. Alire
+  produced the reviewed Ubuntu configuration (`bed2db88…`), and the Ubuntu
+  compiler map was selected. Results:
+  - The 197 native files are byte-identical to Debian.
+  - All 573 published files are identical except one value:
+    `api/presentation.json`'s staged-config hash differs, because staging
+    substitutes the platform's reviewed map pin.
+  - The source oracle and the 37 source-view tests pass.
+- **Historical gates:** the authenticated historical (run 41163519341) and
+  v0.1.4 publication comparators pass unchanged.
+- **Real Chromium:** the existing navigation, symbols, search, cross-origin,
+  migration, landing, guide and example campaigns pass against the
+  source-enabled site. `test_gnatdoc_source_browser.cjs` runs 22
+  JavaScript-disabled journeys with 44 source → API returns. It runs both
+  over HTTP under `/opencv_core_ada/` and from `file://` (offline). Any
+  request outside the publication fails the run. Representative screenshots
+  (`source-*-nojs-source.png`, `*-api-return.png`) are uploaded by CI.
+- **Production integrity:** `src`, `cpp`, `alire.toml`, all GPR files and
+  `tests` are unchanged, so the Ada/C++ implementation and API/ABI are
+  untouched.
+
+CI (`documentation.yml`) adds the source oracle, the source tests and both
+source-browser runs. It uploads `obj/docs/source-browser.json`. Pages
+deployment remains `main`-push only. `docs/documentation.md` and the pinned
+authored records are unchanged; this report is not one of their pinned
+inputs.
+
+### Rollback and requalification
+
+To roll back, revert the adoption commit as one change. That restores the
+v0.1.5 pins, the 210-file publication and the CORE-DOC-VER-001R1
+configuration hash.
+
+After any change to `src/*.ad[sb]` or the native output, requalify:
+
+1. Remove `[source_view]` and re-run the sdist `pin_source_view.py`.
+2. Review the new manifest and pin it.
+3. Regenerate the publication.
+4. Draft a new record with `verify_core_source_view.py _site --acquire`.
+5. Review the record, then pin `RECORD_SHA`.
+
+[release-0110]: https://github.com/zackboll/ada-gnatdoc-enhancer/releases/tag/v0.1.10

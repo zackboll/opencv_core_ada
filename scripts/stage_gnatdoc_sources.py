@@ -12,6 +12,7 @@ from link_gnatdoc_types import sources, require
 from verify_core_enhancer import THEME_SOURCE, ASSETS, digest
 from core_doc_requalification import authored as requalified_authored
 from core_verified_examples import PUBLIC, selected_mapping, staged_config, regular
+from verify_core_source_view import MANIFEST as SOURCE_MANIFEST
 
 
 def stage(root):
@@ -25,8 +26,18 @@ def stage(root):
     for path in sorted((root / 'src').glob('*.ads')):
         require(not path.is_symlink(), 'symlink public specification')
         shutil.copyfile(path, destination / PUBLIC / path.name)
+    # CORE-DOC-SOURCE-001-R1: only direct src/*.adb completions of the public
+    # specifications above; never src/internal, dependencies or tests. The
+    # enhancer additionally requires each body to match the reviewed pin.
+    bodies = sorted((root / 'src').glob('*.adb'))
+    for path in bodies:
+        require(not path.is_symlink() and (root / 'src' / (path.stem + '.ads')).is_file(),
+                'unpaired or symlinked public body')
+        shutil.copyfile(path, destination / PUBLIC / path.name)
+    require(len(bodies) == 167, 'public body inventory changed; requalify source authorization')
     (destination / 'docs').mkdir(exist_ok=True)
     (destination / 'docs/gnatdoc-enhancer.toml').write_bytes(staged_config(root))
+    shutil.copyfile(regular(root, SOURCE_MANIFEST), destination / SOURCE_MANIFEST)
     shutil.copytree(root / 'docs/enhancer-qualification', destination / 'docs/enhancer-qualification')
     shutil.copytree(root / 'docs/verified-examples', destination / 'docs/verified-examples')
     authored = requalified_authored(root)
@@ -48,8 +59,10 @@ def stage(root):
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
     require(len(list((destination / PUBLIC).rglob('*.ads'))) == 195, 'public staging inventory changed')
+    require(len(list((destination / PUBLIC).rglob('*.adb'))) == 167, 'public body staging changed')
     selected_mapping(destination)
-    print(f'Staged 195 public specifications; {len(mapping["inputs"])} separate compiler inputs; {mapping_name}')
+    print(f'Staged 195 public specifications and 167 bodies; '
+          f'{len(mapping["inputs"])} separate compiler inputs; {mapping_name}')
 
 
 if __name__ == '__main__':

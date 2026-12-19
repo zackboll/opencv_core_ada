@@ -7,7 +7,9 @@ async function declaration(page, symbol) {
   const frame = page.frameLocator('iframe[name="document-content"]');
   await frame.locator('h4:target').filter({hasText: new RegExp(`^${simple}$`)}).waitFor();
   assert.equal(new URL(page.url()).searchParams.get('symbol'), symbol);
-  assert.match(await frame.locator('h4:target + pre').textContent(),
+  // CORE-DOC-SOURCE-001-R1: schema-2 source links sit between the heading and
+  // its snippet; the first following <pre> is that declaration's snippet.
+  assert.match(await frame.locator('h4:target ~ pre').first().textContent(),
     new RegExp(`^(type|subtype) ${simple}\\b`));
   await page.frame({name: 'document-content'}).waitForFunction(() => {
     const r = document.querySelector('h4:target')?.getBoundingClientRect();

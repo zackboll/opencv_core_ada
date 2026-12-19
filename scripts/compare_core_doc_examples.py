@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 
 from link_gnatdoc_types import require
-from verify_core_enhancer import (validate, digest, record, HISTORICAL_SHA,
-                                  EXAMPLE_CHANGES)
+from verify_core_enhancer import (validate_publication as validate, digest, record,
+                                  HISTORICAL_SHA, EXAMPLE_CHANGES)
 from verify_core_examples import STYLESHEET
 from core_verified_examples import compiler_destinations, staged_config, PUBLIC
 from acquire_core_doc_v014 import ARCHIVE_SHA, ARTIFACT, RUN
@@ -16,7 +16,16 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def compare():
-    site = ROOT / '_site'
+    """CORE-DOC-SOURCE-001-R1: historical gates are applied, unchanged, to the
+    verified source-disabled equivalent of the schema-2 publication."""
+    from verify_core_source_view import disabled_equivalent
+    with disabled_equivalent(ROOT / '_site', ROOT) as (site, totals):
+        compare_site(site)
+    print('Historical comparisons applied to the verified source-disabled publication; '
+          '{backlinks} source pages and the source stylesheet are the only additions'.format(**totals))
+
+
+def compare_site(site):
     validate(site)
     historical = record('search-publication-inventory.json', HISTORICAL_SHA)
     directory = ROOT / 'obj/docs/historical'
@@ -119,6 +128,8 @@ def compare_v014(site):
         normalized['output_sha256'][name] = previous['output_sha256'][name]
     require(current['theme_source']['config_sha256'] == digest(staged_config(ROOT)),
             'staged configuration identity differs')
+    # The staged configuration differs by the reviewed [source_view] table only
+    # (CORE-DOC-SOURCE-001-R1); its own hash is pinned in verify_core_enhancer.
     normalized['theme_source']['config_sha256'] = previous['theme_source']['config_sha256']
     normalized['output_sha256']['index.html'] = previous['output_sha256']['index.html']
     require(normalized == previous, 'unexplained presentation metadata delta')

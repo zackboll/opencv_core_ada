@@ -85,6 +85,10 @@ jobs:
         run: '"$DOC_PYTHON" -m unittest discover -s scripts -p ''test_core_examples.py'' -v'
       - name: Qualify immutable compiler-map selection and input rejection
         run: '"$DOC_PYTHON" -m unittest discover -s scripts -p ''test_core_verified_examples.py'' -v'
+      - name: Qualify schema-2 source navigation and stale-authorization rejection
+        run: |
+          "$DOC_PYTHON" scripts/verify_core_source_view.py _site
+          "$DOC_PYTHON" -m unittest discover -s scripts -p 'test_core_source_view.py' -v
       - name: Run complete Core documentation Python regression suite
         run: '"$DOC_PYTHON" -m unittest discover -s scripts -p ''test_*.py'' -v'
       - name: Acquire authenticated historical publication
@@ -117,6 +121,18 @@ jobs:
           DOC_URL=http://127.0.0.1:8071/ DOC_BEFORE_URL=http://127.0.0.1:8073/ node scripts/test_gnatdoc_landing_browser.cjs
           DOC_URL=http://127.0.0.1:8071/ node scripts/test_gnatdoc_guides_browser.cjs
           DOC_URL=http://127.0.0.1:8071/ node scripts/test_gnatdoc_examples_browser.cjs
+      - name: Qualify source navigation under the GitHub Pages repository prefix
+        run: |
+          export PLAYWRIGHT_MODULE=/tmp/doc-browser/node_modules/playwright
+          export DOC_EVIDENCE="$GITHUB_WORKSPACE/obj/docs/browser-screenshots"
+          mkdir -p /tmp/doc-pages
+          ln -s "$GITHUB_WORKSPACE/_site" /tmp/doc-pages/opencv_core_ada
+          python3 -m http.server 8074 --bind 127.0.0.1 --directory /tmp/doc-pages &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --fail --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8074/opencv_core_ada/index.html --output /dev/null
+          DOC_URL=http://127.0.0.1:8074/opencv_core_ada/ node scripts/test_gnatdoc_source_browser.cjs
+          DOC_FILE_ROOT="$GITHUB_WORKSPACE/_site" node scripts/test_gnatdoc_source_browser.cjs
       - name: Verify source and production integrity
         run: |
           git diff --exit-code
@@ -144,6 +160,7 @@ jobs:
             obj/docs/historical/artifact.json
             obj/docs/v014/run.json
             obj/docs/v014/artifact.json
+            obj/docs/source-browser.json
             .doc-tools/enhancer-release/SHA256SUMS
             .doc-tools/enhancer-release/release-provenance.json
       - name: Configure Pages
