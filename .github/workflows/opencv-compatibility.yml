@@ -618,7 +618,7 @@ jobs:
 
   macos-arm64:
     name: OpenCV macOS ARM64
-    runs-on: macos-latest
+    runs-on: macos-26
 
     steps:
       - name: Checkout
@@ -671,19 +671,10 @@ jobs:
       - name: Probe native GNAT linker and Apple SDK selection
         run: alr -n exec -- sh scripts/probe_macos_native_link.sh
 
-      - name: Install Homebrew OpenCV
-        run: |
-          set -eu
-          brew install opencv
+      - name: Install authenticated OpenCV 5.0.0 bottles
+        run: sh scripts/install_macos_opencv_baseline.sh
 
-          echo "=== Homebrew prefixes ==="
-          brew --prefix
-          brew --prefix opencv
-
-          echo "=== Homebrew OpenCV info ==="
-          brew info opencv
-
-      - name: Report Homebrew OpenCV and pkg-config
+      - name: Verify pinned OpenCV and pkg-config
         run: |
           set -eu
           opencv_prefix="$(brew --prefix opencv)"
@@ -703,27 +694,13 @@ jobs:
           echo "=== pkg-config ==="
           pkg-config --version
 
-          if pkg-config --exists opencv5; then
-            opencv_pkg=opencv5
-          elif pkg-config --exists opencv4; then
-            opencv_pkg=opencv4
-          elif pkg-config --exists opencv; then
-            opencv_pkg=opencv
-          else
-            echo "error: no OpenCV pkg-config package found" >&2
-            echo "tried opencv5, opencv4, opencv" >&2
-            pkg-config --list-all | grep -i opencv || true
-            exit 1
-          fi
-
-          echo "selected OpenCV pkg-config package: ${opencv_pkg}"
-          echo "OPENCV_PKG=${opencv_pkg}" >> "$GITHUB_ENV"
-          pkg-config --modversion "${opencv_pkg}"
-          pkg-config --cflags "${opencv_pkg}"
-          pkg-config --libs "${opencv_pkg}"
-
-          echo "=== Homebrew OpenCV libraries ==="
-          ls -l "${opencv_prefix}/lib"
+          test "$(pkg-config --modversion opencv5)" = 5.0.0
+          test "$(pkg-config --variable=prefix opencv5)" = "$opencv_prefix"
+          echo "OPENCV_PKG=opencv5" >> "$GITHUB_ENV"
+          pkg-config --modversion opencv5
+          pkg-config --cflags opencv5
+          pkg-config --libs-only-L opencv5
+          ls -l "${opencv_prefix}/lib"/libopencv_core*.dylib
 
       - name: Build current source
         id: root-build
@@ -796,8 +773,8 @@ jobs:
           echo "Found: ${shim_dylib}"
           otool -L "${shim_dylib}"
 
-          echo "=== Shim dylib must use OpenCV and libc++, not libstdc++ ==="
-          otool -L "${shim_dylib}" | grep -E 'libopencv_core'
+          echo "=== Shim dylib must use the pinned OpenCV and libc++, not libstdc++ ==="
+          otool -L "${shim_dylib}" | grep -F '/opt/homebrew/opt/opencv/lib/libopencv_core.500.dylib'
           otool -L "${shim_dylib}" | grep -E 'libc\+\+'
           if otool -L "${shim_dylib}" | grep -E 'libstdc\+\+'; then
             echo "error: shim dylib depends on libstdc++" >&2
