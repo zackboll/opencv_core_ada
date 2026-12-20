@@ -112,9 +112,10 @@ ada_example_highlighting = true
 ada_example_api_links = true
 ada_landing_example_highlighting = true
 mode = "authored-markdown"
-# CORE-DOC-VER-001R1 successor; the CORE-DOC-EXAMPLES-002R1 record is retained.
-manifest = "docs/enhancer-qualification/gnatdoc-authored-core-doc-ver-001.json"
-sha256 = "8ff8d3ce6b48f658c196abe11ea39a821e03bf50a85c10fea6c026dde3b9eff3"
+# CORE-COMPAT-510-001-R1 successor of the CORE-DOC-VER-001R1 record (both
+# retained); bounded by core-compat-510-001-r1-requalification.json.
+manifest = "docs/enhancer-qualification/gnatdoc-authored-core-compat-510-001-r1.json"
+sha256 = "51e6718946305ccb5858186fe445e3ae2706f044676e4adb58b66d92d555540e"
 
 # Staging selects exactly one immutable reviewed map using actual GPR bytes.
 [guides.verified_examples]

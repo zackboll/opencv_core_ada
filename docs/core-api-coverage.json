@@ -610,15 +610,15 @@
         },
         {
           "path": "cpp/opencv_core_shim.cpp",
-          "start": 14746,
-          "end": 14770,
+          "start": 14821,
+          "end": 14845,
           "text": "opencv_core_mat_norm(const opencv_core_mat_handle *mat, int32_t norm_kind,\n                     double *out_norm) {\n    clear_error();\n\n    if (out_norm == nullptr) {\n        return invalid_argument(\"norm output pointer must not be null\");\n    }\n\n    *out_norm = 0.0;\n\n    if (mat == nullptr) {\n        return invalid_argument(\"Mat handle must not be null\");\n    }\n\n    int opencv_norm = 0;\n    if (!to_opencv_norm(norm_kind, opencv_norm)) {\n        return invalid_argument(\"norm kind is not supported\");\n    }\n\n    try {\n        *out_norm = cv::norm(source_for_norm(mat->value), opencv_norm);\n        return OPENCV_CORE_OK;\n    } catch (...) {\n        return translate_current_exception();\n    }",
           "sha256": "f2374fef51df7e7128a6517e979c91fbbad7ad981f18f6c1968868b95c586207"
         },
         {
           "path": "cpp/opencv_core_shim.cpp",
-          "start": 14774,
-          "end": 14801,
+          "start": 14849,
+          "end": 14876,
           "text": "opencv_core_mat_norm_masked(const opencv_core_mat_handle *mat,\n                            const opencv_core_mat_handle *mask,\n                            int32_t norm_kind, double *out_norm) {\n    clear_error();\n\n    if (out_norm == nullptr) {\n        return invalid_argument(\"norm output pointer must not be null\");\n    }\n\n    *out_norm = 0.0;\n\n    if (mat == nullptr || mask == nullptr) {\n        return invalid_argument(\"Mat and mask handles must not be null\");\n    }\n\n    int opencv_norm = 0;\n    if (!to_opencv_norm(norm_kind, opencv_norm)) {\n        return invalid_argument(\"norm kind is not supported\");\n    }\n\n    try {\n        *out_norm = cv::norm(source_for_norm(mat->value), opencv_norm,\n                             mask->value);\n        return OPENCV_CORE_OK;\n    } catch (...) {\n        return translate_current_exception();\n    }\n}",
           "sha256": "8e70ab2e446b94c227a9544f477573e9b5e3ba1827db9c9911a5c885c3ebacfe"
         }
@@ -3026,15 +3026,15 @@
         },
         {
           "path": "cpp/opencv_core_shim.cpp",
-          "start": 14367,
-          "end": 14376,
+          "start": 14442,
+          "end": 14451,
           "text": "opencv_core_mat_dft(const opencv_core_mat_handle *source,\n                    int32_t transform_kind,\n                    opencv_core_mat_handle **out_mat) {\n    clear_error();\n\n    if (out_mat != nullptr) {\n        *out_mat = nullptr;\n    }\n\n    if (out_mat == nullptr) {",
           "sha256": "f21cec6bfe64513280faa34dd99a19e8281ad0486b4d129e630b665328ff201a"
         },
         {
           "path": "cpp/opencv_core_shim.cpp",
-          "start": 14462,
-          "end": 14471,
+          "start": 14537,
+          "end": 14546,
           "text": "opencv_core_mat_dct(const opencv_core_mat_handle *source,\n                    int32_t transform_kind,\n                    opencv_core_mat_handle **out_mat) {\n    clear_error();\n\n    if (out_mat != nullptr) {\n        *out_mat = nullptr;\n    }\n\n    if (out_mat == nullptr) {",
           "sha256": "fc136f30e29b2a0f3ab65159ee7203f02e223c481774f97367cdc8a7e1f3852c"
         }
@@ -3251,8 +3251,8 @@
         },
         {
           "path": "cpp/opencv_core_shim.cpp",
-          "start": 14582,
-          "end": 14593,
+          "start": 14657,
+          "end": 14668,
           "text": "opencv_core_mat_multiply_spectra(const opencv_core_mat_handle *left,\n                                 const opencv_core_mat_handle *right,\n                                 int32_t representation,\n                                 int32_t kind,\n                                 opencv_core_mat_handle **out_mat) {\n    clear_error();\n\n    if (out_mat != nullptr) {\n        *out_mat = nullptr;\n    }\n\n    if (out_mat == nullptr) {",
           "sha256": "dd4547eb1527da66588d7419c03742e16111dad432cb383d149b538dbc67eba8"
         }
@@ -5457,15 +5457,15 @@
         },
         {
           "path": "cpp/opencv_core_shim.cpp",
-          "start": 13181,
-          "end": 13192,
+          "start": 13256,
+          "end": 13267,
           "text": "opencv_core_mat_matrix_multiply(const opencv_core_mat_handle *left,\n                                const opencv_core_mat_handle *right,\n                                opencv_core_mat_handle **out_mat) {\n    clear_error();\n\n    if (out_mat != nullptr) {\n        *out_mat = nullptr;\n    }\n\n    if (out_mat == nullptr) {\n        return invalid_argument(\"out_mat must not be null\");\n    }",
           "sha256": "bd8850972b8ae46043fc212aac7defe511aafc7fd7fca5d33967544dfd4f1004"
         },
         {
           "path": "cpp/opencv_core_shim.cpp",
-          "start": 13212,
-          "end": 13223,
+          "start": 13287,
+          "end": 13298,
           "text": "opencv_core_mat_matrix_multiply_add(const opencv_core_mat_handle *left,\n                                    const opencv_core_mat_handle *right,\n                                    const opencv_core_mat_handle *addend,\n                                    double product_scale,\n                                    double addend_scale,\n                                    opencv_core_mat_handle **out_mat) {\n    clear_error();\n\n    if (out_mat != nullptr) {\n        *out_mat = nullptr;\n    }\n",
           "sha256": "2cc0fb7cd0ef6f1b6dd08bc3fb6490b6ff0d3e367c0935b4bf9a5dc0c801215b"
         }

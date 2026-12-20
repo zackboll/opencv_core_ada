@@ -37,11 +37,12 @@ QUALIFICATION = ROOT / 'docs/enhancer-qualification'
 # core_doc_requalification.py and docs/enhancer-qualification/.
 THEME_SOURCE = 'docs/assets/gnatdoc-theme.css'
 CONFIG_SOURCE = 'docs/gnatdoc-enhancer.toml'
-# CORE-DOC-SOURCE-001-R1 configuration (adds only the reviewed [source_view]
-# table). Earlier digests: CORE-DOC-VER-001R1
-# 751d9b7d245c9e50ad8edb645cb2e5d81a40d82cb8495157569b921bdc979093;
+# CORE-COMPAT-510-001-R1 configuration (changes only the reviewed authored
+# manifest path/pin). Earlier digests: CORE-DOC-SOURCE-001-R1
+# 3c2f27fa06e1e2e5e0969415a913bd73fa0611ca5fa9faebcd952062f3b0d3a0;
+# CORE-DOC-VER-001R1 751d9b7d245c9e50ad8edb645cb2e5d81a40d82cb8495157569b921bdc979093;
 # CORE-DOC-EXAMPLES-002R1 f8dbafdb5f524bd6c877842f37bc904193fdafeadb175320c63e297b4310fcbb.
-CONFIG_SHA = '3c2f27fa06e1e2e5e0969415a913bd73fa0611ca5fa9faebcd952062f3b0d3a0'
+CONFIG_SHA = 'a815b2dddd6989e35c9c61fea95f7fa4aa1b9b52d0e58b41e34a195171c693ce'
 HISTORICAL_SHA = '100af3824ee113bf1e58e166501d3fba2141bdb4386540cf1d768f2df3812851'
 EXAMPLES_SHA = '2d2a628b00534d30bfc7eb6b5568cad8584a5ff7846cfbd3081b68e70a5f318e'
 EXAMPLE_CHANGES = {'index.html', 'api/presentation.json',

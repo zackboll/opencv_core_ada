@@ -1,0 +1,49 @@
+{
+  "authored": {
+    "README.md": {
+      "after": "f0a043dfad4ae3c84adf3dcc29780b522968336728b54b644b358b371d216a13",
+      "before": "91ad87c0d9520457cbf130892f40812263e838143e1ad36dafc4c61eb6baffc3"
+    },
+    "docs/core-operations-guide.md": {
+      "after": "dab7b31cb38b681145322efb44f9a80e7e0d653afc34451aac50d9da3cbacb43",
+      "before": "4481a5aa60a0e32dde7e40339751f30b080bd130b1e1b19c3dff94768bf24d99"
+    },
+    "docs/index.html": {
+      "after": "ae5ebdca44a2885eb4c017130fcce645921a2fefdd1432ec6b7efa2add73d195",
+      "before": "3b859c15dfb85d4f5ab8a88b576f11671e790334c7c773d1c6eac72103abac8f"
+    },
+    "docs/interop-and-compatibility.md": {
+      "after": "b07219bd35d9431ca3f3e3ca60c802f371312294391182d69b447cfbe7de9742",
+      "before": "91ba9a6ceba4bb0ce64f53ea68e8789c73a9f81b0c8933b1ac550df62efe3613"
+    }
+  },
+  "base": {
+    "commit": "2300aab0ca66716477f9e8931624382fe4137602",
+    "tree": "c3a8acf87444c94185ed375854274e9fa7868dce"
+  },
+  "landing": {
+    "after": "defines the supported OpenCV version policy (currently 4.1 through 5.1,\ninclusive, for CPU execution; not every intermediate release is explicitly\ntested).</p>",
+    "before": "defines the supported OpenCV version policy (currently 4.1 through 5.0,\ninclusive; not every intermediate release is explicitly tested).</p>"
+  },
+  "publication": {
+    "api/gnatdoc-search-index.json": {
+      "after": "3590d3da9d64edb2466c6841659dd4a8d06d2d5a61d594115194333f7fa94294",
+      "before": "d861a99d234fdfdfa1e96bb83ab2e36c0d3945b4d2c1395f00b19345b4a76b3c"
+    },
+    "api/index.html": {
+      "after": "3d0453a7c6601bf37f1dd89836cbad8c158dfa910f510618a657b081a6b0f812",
+      "before": "b9a275c2633753ef2baef8804b4bea68cb96717c9506355ad567561c8f986e12"
+    },
+    "guides/core-operations-guide.html": {
+      "after": "81eaf414fd0786836ac85c08a2fe83c0c45ae3d1e755c01ee91cf1031d5f025d",
+      "before": "169a3e9d274808435eeb98a55535aa76215794d474fb381b8e1c291e5624cecd"
+    },
+    "guides/interop-and-compatibility.html": {
+      "after": "9f817ca9c98ce0bdf20a72f1c43eae992dc52f6518c2cf33b69e3d1b47795127",
+      "before": "150abcd43433e9b1312590736b614e937ce3e77a8a6f69677c2a5736c96de8f5"
+    }
+  },
+  "schema_version": 1,
+  "scope": "CORE-COMPAT-510-001-R1 supported OpenCV range statements (4.1 through 5.1, CPU execution) in four authored documentation inputs; no Ada source, native GNATdoc page or source-view change",
+  "task": "CORE-COMPAT-510-001-R1"
+}

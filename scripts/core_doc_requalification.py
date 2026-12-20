@@ -30,6 +30,19 @@ AUTHORED = ((QUALIFICATION + '/gnatdoc-authored.json',
              '97a3351cbe0f852d5aeddea64fcffab9f66fdf56499b717caab82d06e9f67b65'),
             (QUALIFICATION + '/gnatdoc-authored-core-doc-ver-001.json',
              '8ff8d3ce6b48f658c196abe11ea39a821e03bf50a85c10fea6c026dde3b9eff3'))
+# CORE-COMPAT-510-001-R1: one further, explicitly reviewed authored successor
+# chained to the frozen CORE-DOC-VER-001R1 after-state above (not a general
+# successor chain). It may differ from that state only in the exact authored
+# input hashes, and the rendered publication only in the exact files, listed
+# in R1_RECORD. Every other byte keeps its VER-001R1 qualification.
+R1_RECORD = QUALIFICATION + '/core-compat-510-001-r1-requalification.json'
+R1_RECORD_SHA = '0d9d2e206ad7427f85f6f0b3b277df8cd9e10f64d735758892b2b9f93f136a1b'
+R1_AUTHORED = (QUALIFICATION + '/gnatdoc-authored-core-compat-510-001-r1.json',
+               '51e6718946305ccb5858186fe445e3ae2706f044676e4adb58b66d92d555540e')
+R1_AUTHORED_INPUTS = {'README.md', 'docs/core-operations-guide.md', 'docs/index.html',
+                      'docs/interop-and-compatibility.md'}
+R1_PUBLICATION = {'api/gnatdoc-search-index.json', 'api/index.html',
+                  'guides/core-operations-guide.html', 'guides/interop-and-compatibility.html'}
 PUBLIC_GENERIC = (('docs/verified-examples/public-generic-qualification.json',
                    '2623a2d5746241e567434fe0db4b86ea7b87ad518311cb24e45c71bd67e329be'),
                   ('docs/verified-examples/public-generic-qualification-core-doc-ver-001.json',
@@ -97,8 +110,52 @@ def generic(root=ROOT):
     return successor(root, GENERIC, {'source_sha256', 'native_sha256'})
 
 
+def r1_requalification(root=ROOT):
+    """Reviewed CORE-COMPAT-510-001-R1 record, chained to VER-001R1."""
+    data = pinned(root, R1_RECORD, R1_RECORD_SHA)
+    require(set(data) == {'schema_version', 'task', 'scope', 'base', 'authored',
+                          'landing', 'publication'} and data['schema_version'] == 1 and
+            data['task'] == 'CORE-COMPAT-510-001-R1', 'unapproved R1 requalification record')
+    require(set(data['authored']) == R1_AUTHORED_INPUTS,
+            'R1 authored requalification scope changed')
+    require(set(data['publication']) == R1_PUBLICATION,
+            'R1 publication requalification scope changed')
+    for table in ('authored', 'publication'):
+        require(all(set(v) == {'before', 'after'} and v['before'] != v['after']
+                    and all(re.fullmatch('[0-9a-f]{64}', v[k]) for k in v)
+                    for v in data[table].values()),
+                'R1 entries must record distinct before/after hashes')
+    landing = data['landing']
+    require(set(landing) == {'before', 'after'} and landing['before'] != landing['after'],
+            'R1 landing delta must record distinct before/after text')
+    # Chain: every publication "before" is the VER-001R1 qualified state.
+    ver = requalification(root)['publication']
+    examples = json.loads(Path(root, QUALIFICATION, 'examples-publication-inventory.json').read_bytes())
+    for name, change in data['publication'].items():
+        prior = ver[name]['after'] if name in ver else examples.get(name)
+        require(change['before'] == prior, f'R1 predecessor hash differs: {name}')
+    return data
+
+
 def authored(root=ROOT):
-    return successor(root, AUTHORED, {'native_sha256'})
+    """VER-001R1 successor, then the exact R1 authored successor."""
+    predecessor = successor(root, AUTHORED, {'native_sha256'})
+    current = pinned(root, *R1_AUTHORED)
+    delta = r1_requalification(root)['authored']
+    require(predecessor.keys() == current.keys(), 'R1 authored record fields changed')
+    for key in predecessor:
+        if key != 'inputs':
+            require(predecessor[key] == current[key], f'R1 authored record changed: {key}')
+    require(predecessor['inputs'].keys() == current['inputs'].keys(),
+            'R1 authored input inventory changed')
+    for name, sha in predecessor['inputs'].items():
+        if name in delta:
+            require((sha, current['inputs'][name]) ==
+                    (delta[name]['before'], delta[name]['after']),
+                    f'R1 authored input differs from reviewed delta: {name}')
+        else:
+            require(current['inputs'][name] == sha, f'R1 authored input changed: {name}')
+    return current
 
 
 def public_generic(root=ROOT):
@@ -106,7 +163,20 @@ def public_generic(root=ROOT):
 
 
 def publication(root=ROOT):
-    return requalification(root)['publication']
+    """Current qualified publication delta: VER-001R1 composed with R1.
+
+    Each entry's "before" is the frozen pre-VER-001R1 hash and "after" the
+    current reviewed hash, so existing comparisons against frozen baselines
+    remain exact. R1-only files enter with their frozen examples hash.
+    """
+    changes = {name: dict(change) for name, change in requalification(root)['publication'].items()}
+    examples = json.loads(Path(root, QUALIFICATION, 'examples-publication-inventory.json').read_bytes())
+    for name, change in r1_requalification(root)['publication'].items():
+        if name in changes:
+            changes[name]['after'] = change['after']
+        else:
+            changes[name] = {'before': examples[name], 'after': change['after']}
+    return changes
 
 
 def unchanged_or_requalified(baseline, current, exempt, root=ROOT):

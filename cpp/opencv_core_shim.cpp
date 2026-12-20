@@ -6329,29 +6329,104 @@ static void abs_diff_float16(const Dense &left, const Dense &right,
     result32.convertTo(result, CV_16F);
 #endif
 }
-// OpenCV compatibility: OpenCV 5.1's elementwise engine computes floating
-// absdiff in its scalar kernel as (a > b ? a - b : b - a), so a +0/-0 pair
-// yields -0 for one operand order while the SIMD body yields +0. Native
-// probes (CORE-COMPAT-510-001) observed this for CV_16F, CV_32F and CV_64F
-// in every row shorter than the vector body, with and without OpenCL and
-// optimizations. |a - b| is never negative zero, so canonicalize floating
-// results by adding +0, which changes only -0 (IEEE 754 round-to-nearest:
-// -0 + +0 = +0); NaN classification, infinities and all nonzero values are
-// unchanged. This is not public semantic validation. The OpenCV 5.0 probe
-// produced no -0 results, OpenCV 4.x keeps its classic absdiff kernels and
-// Float16 is widened there, so the correction is limited to the release
-// family whose kernel changed.
-template <typename Dense>
-static void canonicalize_abs_diff_zero(Dense &result) {
-#if CV_VERSION_MAJOR > 5 || (CV_VERSION_MAJOR == 5 && CV_VERSION_MINOR >= 1)
-    const int depth = result.depth();
-    if (!result.empty() &&
-        (depth == CV_16F || depth == CV_32F || depth == CV_64F)) {
-        cv::add(result, cv::Scalar::all(0.0), result, cv::noArray(), -1);
+// OpenCV compatibility: |a - b| is never negative zero, but several native
+// absdiff kernels return -0 for one operand order of a +0/-0 pair because
+// their scalar code computes (a > b ? a - b : b - a) or (a >= b ? ...):
+//   * OpenCV 5.1's elementwise engine scalar kernel (CV_16F/32F/64F, every
+//     row narrower than the vector body; CORE-COMPAT-510-001 native probes);
+//   * the ARM carotene HAL absdiff32f scalar remainder (hal/carotene/src/
+//     absdiff.cpp), used by every OpenCV version built with carotene, e.g.
+//     the pinned Homebrew 5.0.0_12 ARM64 lane (CORE-COMPAT-510-001-R1), for
+//     the columns after the last 2-float NEON chunk; Float16 widened to
+//     Float32 on OpenCV 4.x inherits it.
+// The correction therefore applies on every supported version. It rewrites
+// only elements whose bit pattern is exactly negative zero, using integer
+// comparison so it is independent of the floating-point environment
+// (rounding mode, flush-to-zero, denormals-are-zero, signaling NaN): finite
+// values, subnormals, infinities and NaN payloads stay bit-identical. Adding
+// +0 (the previous correction) is not exact under round-toward-negative or
+// flush-to-zero, so it is no longer used. This is not public semantic
+// validation.
+// Branchless integer select over a span; compilers vectorize it.
+template <typename Bits>
+static void clear_negative_zero_span(uchar *data, size_t count) {
+    constexpr Bits negative_zero = Bits(Bits(1) << (sizeof(Bits) * 8 - 1));
+    for (size_t index = 0; index < count; ++index) {
+        Bits bits;
+        std::memcpy(&bits, data + index * sizeof(Bits), sizeof bits);
+        bits = bits == negative_zero ? Bits(0) : bits;
+        std::memcpy(data + index * sizeof(Bits), &bits, sizeof bits);
     }
-#else
-    (void)result;
-#endif
+}
+template <typename Bits> static void clear_negative_zero(cv::Mat &result) {
+    const size_t channels = static_cast<size_t>(result.channels());
+    if (result.isContinuous()) {
+        // One flat span, split across OpenCV's parallel backend.
+        const size_t count = result.total() * channels;
+        constexpr size_t chunk = 1 << 16;
+        const int chunks = static_cast<int>((count + chunk - 1) / chunk);
+        uchar *data = result.data;
+        cv::parallel_for_(cv::Range(0, chunks), [&](const cv::Range &range) {
+            for (int c = range.start; c < range.end; ++c) {
+                const size_t first = static_cast<size_t>(c) * chunk;
+                clear_negative_zero_span<Bits>(data + first * sizeof(Bits),
+                                               std::min(chunk, count - first));
+            }
+        });
+    } else if (result.dims == 2) {
+        // Noncontiguous Region: each row separately, never padding bytes.
+        const size_t count = static_cast<size_t>(result.cols) * channels;
+        cv::parallel_for_(cv::Range(0, result.rows), [&](const cv::Range &range) {
+            for (int row = range.start; row < range.end; ++row)
+                clear_negative_zero_span<Bits>(result.ptr(row), count);
+        });
+    } else {
+        const cv::Mat *arrays[] = {&result, nullptr};
+        uchar *planes[1] = {nullptr};
+        // N-dimensional noncontiguous: every element of every plane.
+        cv::NAryMatIterator iterator(arrays, planes, 1);
+        const size_t count = iterator.size * channels;
+        for (size_t plane = 0; plane < iterator.nplanes; ++plane, ++iterator)
+            clear_negative_zero_span<Bits>(planes[0], count);
+    }
+}
+static void clear_negative_zero_host(cv::Mat &result) {
+    switch (result.depth()) {
+    case CV_16F: clear_negative_zero<uint16_t>(result); break;
+    case CV_32F: clear_negative_zero<uint32_t>(result); break;
+    case CV_64F: clear_negative_zero<uint64_t>(result); break;
+    default: break;
+    }
+}
+static bool abs_diff_float_result(int depth) {
+    return depth == CV_16F || depth == CV_32F || depth == CV_64F;
+}
+static void canonicalize_abs_diff_zero(cv::Mat &result) {
+    if (!result.empty() && abs_diff_float_result(result.depth()))
+        clear_negative_zero_host(result);
+}
+static void canonicalize_abs_diff_zero(cv::UMat &result) {
+    const int depth = result.depth();
+    if (result.empty() || !abs_diff_float_result(depth)) return;
+    // With OpenCL genuinely active, keep the pass on the device when the
+    // device compares the result depth with denormals honored: compare(x, 0,
+    // EQ) then selects exactly +0 and -0, and setTo writes +0 bits. Float16
+    // (no compare kernel on OpenCV 4.x) and devices without denormal support
+    // for the depth use the exact host integer pass instead.
+    if (depth != CV_16F && cv::ocl::useOpenCL()) {
+        const cv::ocl::Device &device = cv::ocl::Device::getDefault();
+        const int fp_config = depth == CV_32F ? device.singleFPConfig()
+                                              : device.doubleFPConfig();
+        if (fp_config & cv::ocl::Device::FP_DENORM) {
+            cv::UMat flat = result.reshape(1);
+            cv::UMat zero_mask;
+            cv::compare(flat, cv::Scalar::all(0.0), zero_mask, cv::CMP_EQ);
+            flat.setTo(cv::Scalar::all(0.0), zero_mask);
+            return;
+        }
+    }
+    cv::Mat host = result.getMat(cv::ACCESS_RW);
+    clear_negative_zero_host(host);
 }
 
 template <typename Dense>

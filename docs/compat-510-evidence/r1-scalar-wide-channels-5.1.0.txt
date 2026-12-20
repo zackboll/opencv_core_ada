@@ -1,0 +1,127 @@
+OpenCV 5.1.0
+scalar op=0 C4 depth=0 ACCEPTED type=96 size=[10 x 1] first-pixel: 10 11 12 13
+scalar op=1 C4 depth=0 ACCEPTED type=96 size=[10 x 1] first-pixel: 6 5 4 3
+scalar op=2 C4 depth=0 ACCEPTED type=96 size=[10 x 1] first-pixel: 16 24 32 40
+scalar op=3 C4 depth=0 ACCEPTED type=96 size=[10 x 1] first-pixel: 4 3 2 2
+scalar op=4 C4 depth=0 ACCEPTED type=96 size=[10 x 1] first-pixel: 0 0 0 0
+scalar op=5 C4 depth=0 ACCEPTED type=96 size=[10 x 1] first-pixel: 0 0 0 1
+scalar op=0 C5 depth=0 ACCEPTED type=128 size=[10 x 4] first-pixel: 10 10 10 10 10
+scalar op=1 C5 depth=0 ACCEPTED type=128 size=[10 x 4] first-pixel: 6 6 6 6 6
+scalar op=2 C5 depth=0 ACCEPTED type=128 size=[10 x 4] first-pixel: 16 16 16 16 16
+scalar op=3 C5 depth=0 ACCEPTED type=128 size=[10 x 4] first-pixel: 4 4 4 4 4
+scalar op=4 C5 depth=0 ACCEPTED type=128 size=[10 x 4] first-pixel: 0 0 0 0 0
+scalar op=5 C5 depth=0 ACCEPTED type=128 size=[10 x 4] first-pixel: 0 0 0 0 0
+scalar op=0 C8 depth=0 ACCEPTED type=224 size=[10 x 4] first-pixel: 10 10 10 10 10 10 10 10
+scalar op=1 C8 depth=0 ACCEPTED type=224 size=[10 x 4] first-pixel: 6 6 6 6 6 6 6 6
+scalar op=2 C8 depth=0 ACCEPTED type=224 size=[10 x 4] first-pixel: 16 16 16 16 16 16 16 16
+scalar op=3 C8 depth=0 ACCEPTED type=224 size=[10 x 4] first-pixel: 4 4 4 4 4 4 4 4
+scalar op=4 C8 depth=0 ACCEPTED type=224 size=[10 x 4] first-pixel: 0 0 0 0 0 0 0 0
+scalar op=5 C8 depth=0 ACCEPTED type=224 size=[10 x 4] first-pixel: 0 0 0 0 0 0 0 0
+scalar op=0 C4 depth=1 ACCEPTED type=97 size=[10 x 1] first-pixel: 10 11 12 13
+scalar op=1 C4 depth=1 ACCEPTED type=97 size=[10 x 1] first-pixel: 6 5 4 3
+scalar op=2 C4 depth=1 ACCEPTED type=97 size=[10 x 1] first-pixel: 16 24 32 40
+scalar op=3 C4 depth=1 ACCEPTED type=97 size=[10 x 1] first-pixel: 4 3 2 2
+scalar op=4 C4 depth=1 ACCEPTED type=97 size=[10 x 1] first-pixel: -6 -5 -4 -3
+scalar op=5 C4 depth=1 ACCEPTED type=97 size=[10 x 1] first-pixel: 0 0 0 1
+scalar op=0 C5 depth=1 ACCEPTED type=129 size=[10 x 4] first-pixel: 10 10 10 10 10
+scalar op=1 C5 depth=1 ACCEPTED type=129 size=[10 x 4] first-pixel: 6 6 6 6 6
+scalar op=2 C5 depth=1 ACCEPTED type=129 size=[10 x 4] first-pixel: 16 16 16 16 16
+scalar op=3 C5 depth=1 ACCEPTED type=129 size=[10 x 4] first-pixel: 4 4 4 4 4
+scalar op=4 C5 depth=1 ACCEPTED type=129 size=[10 x 4] first-pixel: -6 -6 -6 -6 -6
+scalar op=5 C5 depth=1 ACCEPTED type=129 size=[10 x 4] first-pixel: 0 0 0 0 0
+scalar op=0 C8 depth=1 ACCEPTED type=225 size=[10 x 4] first-pixel: 10 10 10 10 10 10 10 10
+scalar op=1 C8 depth=1 ACCEPTED type=225 size=[10 x 4] first-pixel: 6 6 6 6 6 6 6 6
+scalar op=2 C8 depth=1 ACCEPTED type=225 size=[10 x 4] first-pixel: 16 16 16 16 16 16 16 16
+scalar op=3 C8 depth=1 ACCEPTED type=225 size=[10 x 4] first-pixel: 4 4 4 4 4 4 4 4
+scalar op=4 C8 depth=1 ACCEPTED type=225 size=[10 x 4] first-pixel: -6 -6 -6 -6 -6 -6 -6 -6
+scalar op=5 C8 depth=1 ACCEPTED type=225 size=[10 x 4] first-pixel: 0 0 0 0 0 0 0 0
+scalar op=0 C4 depth=2 ACCEPTED type=98 size=[10 x 1] first-pixel: 10 11 12 13
+scalar op=1 C4 depth=2 ACCEPTED type=98 size=[10 x 1] first-pixel: 6 5 4 3
+scalar op=2 C4 depth=2 ACCEPTED type=98 size=[10 x 1] first-pixel: 16 24 32 40
+scalar op=3 C4 depth=2 ACCEPTED type=98 size=[10 x 1] first-pixel: 4 3 2 2
+scalar op=4 C4 depth=2 ACCEPTED type=98 size=[10 x 1] first-pixel: 0 0 0 0
+scalar op=5 C4 depth=2 ACCEPTED type=98 size=[10 x 1] first-pixel: 0 0 0 1
+scalar op=0 C5 depth=2 ACCEPTED type=130 size=[10 x 4] first-pixel: 10 10 10 10 10
+scalar op=1 C5 depth=2 ACCEPTED type=130 size=[10 x 4] first-pixel: 6 6 6 6 6
+scalar op=2 C5 depth=2 ACCEPTED type=130 size=[10 x 4] first-pixel: 16 16 16 16 16
+scalar op=3 C5 depth=2 ACCEPTED type=130 size=[10 x 4] first-pixel: 4 4 4 4 4
+scalar op=4 C5 depth=2 ACCEPTED type=130 size=[10 x 4] first-pixel: 0 0 0 0 0
+scalar op=5 C5 depth=2 ACCEPTED type=130 size=[10 x 4] first-pixel: 0 0 0 0 0
+scalar op=0 C8 depth=2 ACCEPTED type=226 size=[10 x 4] first-pixel: 10 10 10 10 10 10 10 10
+scalar op=1 C8 depth=2 ACCEPTED type=226 size=[10 x 4] first-pixel: 6 6 6 6 6 6 6 6
+scalar op=2 C8 depth=2 ACCEPTED type=226 size=[10 x 4] first-pixel: 16 16 16 16 16 16 16 16
+scalar op=3 C8 depth=2 ACCEPTED type=226 size=[10 x 4] first-pixel: 4 4 4 4 4 4 4 4
+scalar op=4 C8 depth=2 ACCEPTED type=226 size=[10 x 4] first-pixel: 0 0 0 0 0 0 0 0
+scalar op=5 C8 depth=2 ACCEPTED type=226 size=[10 x 4] first-pixel: 0 0 0 0 0 0 0 0
+scalar op=0 C4 depth=3 ACCEPTED type=99 size=[10 x 1] first-pixel: 10 11 12 13
+scalar op=1 C4 depth=3 ACCEPTED type=99 size=[10 x 1] first-pixel: 6 5 4 3
+scalar op=2 C4 depth=3 ACCEPTED type=99 size=[10 x 1] first-pixel: 16 24 32 40
+scalar op=3 C4 depth=3 ACCEPTED type=99 size=[10 x 1] first-pixel: 4 3 2 2
+scalar op=4 C4 depth=3 ACCEPTED type=99 size=[10 x 1] first-pixel: -6 -5 -4 -3
+scalar op=5 C4 depth=3 ACCEPTED type=99 size=[10 x 1] first-pixel: 0 0 0 1
+scalar op=0 C5 depth=3 ACCEPTED type=131 size=[10 x 4] first-pixel: 10 10 10 10 10
+scalar op=1 C5 depth=3 ACCEPTED type=131 size=[10 x 4] first-pixel: 6 6 6 6 6
+scalar op=2 C5 depth=3 ACCEPTED type=131 size=[10 x 4] first-pixel: 16 16 16 16 16
+scalar op=3 C5 depth=3 ACCEPTED type=131 size=[10 x 4] first-pixel: 4 4 4 4 4
+scalar op=4 C5 depth=3 ACCEPTED type=131 size=[10 x 4] first-pixel: -6 -6 -6 -6 -6
+scalar op=5 C5 depth=3 ACCEPTED type=131 size=[10 x 4] first-pixel: 0 0 0 0 0
+scalar op=0 C8 depth=3 ACCEPTED type=227 size=[10 x 4] first-pixel: 10 10 10 10 10 10 10 10
+scalar op=1 C8 depth=3 ACCEPTED type=227 size=[10 x 4] first-pixel: 6 6 6 6 6 6 6 6
+scalar op=2 C8 depth=3 ACCEPTED type=227 size=[10 x 4] first-pixel: 16 16 16 16 16 16 16 16
+scalar op=3 C8 depth=3 ACCEPTED type=227 size=[10 x 4] first-pixel: 4 4 4 4 4 4 4 4
+scalar op=4 C8 depth=3 ACCEPTED type=227 size=[10 x 4] first-pixel: -6 -6 -6 -6 -6 -6 -6 -6
+scalar op=5 C8 depth=3 ACCEPTED type=227 size=[10 x 4] first-pixel: 0 0 0 0 0 0 0 0
+scalar op=0 C4 depth=4 ACCEPTED type=100 size=[10 x 1] first-pixel: 10 11 12 13
+scalar op=1 C4 depth=4 ACCEPTED type=100 size=[10 x 1] first-pixel: 6 5 4 3
+scalar op=2 C4 depth=4 ACCEPTED type=100 size=[10 x 1] first-pixel: 16 24 32 40
+scalar op=3 C4 depth=4 ACCEPTED type=100 size=[10 x 1] first-pixel: 4 3 2 2
+scalar op=4 C4 depth=4 ACCEPTED type=100 size=[10 x 1] first-pixel: -6 -5 -4 -3
+scalar op=5 C4 depth=4 ACCEPTED type=100 size=[10 x 1] first-pixel: 0 0 0 1
+scalar op=0 C5 depth=4 ACCEPTED type=132 size=[10 x 4] first-pixel: 10 10 10 10 10
+scalar op=1 C5 depth=4 ACCEPTED type=132 size=[10 x 4] first-pixel: 6 6 6 6 6
+scalar op=2 C5 depth=4 ACCEPTED type=132 size=[10 x 4] first-pixel: 16 16 16 16 16
+scalar op=3 C5 depth=4 ACCEPTED type=132 size=[10 x 4] first-pixel: 4 4 4 4 4
+scalar op=4 C5 depth=4 ACCEPTED type=132 size=[10 x 4] first-pixel: -6 -6 -6 -6 -6
+scalar op=5 C5 depth=4 ACCEPTED type=132 size=[10 x 4] first-pixel: 0 0 0 0 0
+scalar op=0 C8 depth=4 ACCEPTED type=228 size=[10 x 4] first-pixel: 10 10 10 10 10 10 10 10
+scalar op=1 C8 depth=4 ACCEPTED type=228 size=[10 x 4] first-pixel: 6 6 6 6 6 6 6 6
+scalar op=2 C8 depth=4 ACCEPTED type=228 size=[10 x 4] first-pixel: 16 16 16 16 16 16 16 16
+scalar op=3 C8 depth=4 ACCEPTED type=228 size=[10 x 4] first-pixel: 4 4 4 4 4 4 4 4
+scalar op=4 C8 depth=4 ACCEPTED type=228 size=[10 x 4] first-pixel: -6 -6 -6 -6 -6 -6 -6 -6
+scalar op=5 C8 depth=4 ACCEPTED type=228 size=[10 x 4] first-pixel: 0 0 0 0 0 0 0 0
+scalar op=0 C4 depth=5 ACCEPTED type=101 size=[10 x 1] first-pixel: 10 11 12 13
+scalar op=1 C4 depth=5 ACCEPTED type=101 size=[10 x 1] first-pixel: 6 5 4 3
+scalar op=2 C4 depth=5 ACCEPTED type=101 size=[10 x 1] first-pixel: 16 24 32 40
+scalar op=3 C4 depth=5 ACCEPTED type=101 size=[10 x 1] first-pixel: 4 2.66667 2 1.6
+scalar op=4 C4 depth=5 ACCEPTED type=101 size=[10 x 1] first-pixel: -6 -5 -4 -3
+scalar op=5 C4 depth=5 ACCEPTED type=101 size=[10 x 1] first-pixel: 0.25 0.375 0.5 0.625
+scalar op=0 C5 depth=5 ACCEPTED type=133 size=[10 x 4] first-pixel: 10 10 10 10 10
+scalar op=1 C5 depth=5 ACCEPTED type=133 size=[10 x 4] first-pixel: 6 6 6 6 6
+scalar op=2 C5 depth=5 ACCEPTED type=133 size=[10 x 4] first-pixel: 16 16 16 16 16
+scalar op=3 C5 depth=5 ACCEPTED type=133 size=[10 x 4] first-pixel: 4 4 4 4 4
+scalar op=4 C5 depth=5 ACCEPTED type=133 size=[10 x 4] first-pixel: -6 -6 -6 -6 -6
+scalar op=5 C5 depth=5 ACCEPTED type=133 size=[10 x 4] first-pixel: 0.25 0.25 0.25 0.25 0.25
+scalar op=0 C8 depth=5 ACCEPTED type=229 size=[10 x 4] first-pixel: 10 10 10 10 10 10 10 10
+scalar op=1 C8 depth=5 ACCEPTED type=229 size=[10 x 4] first-pixel: 6 6 6 6 6 6 6 6
+scalar op=2 C8 depth=5 ACCEPTED type=229 size=[10 x 4] first-pixel: 16 16 16 16 16 16 16 16
+scalar op=3 C8 depth=5 ACCEPTED type=229 size=[10 x 4] first-pixel: 4 4 4 4 4 4 4 4
+scalar op=4 C8 depth=5 ACCEPTED type=229 size=[10 x 4] first-pixel: -6 -6 -6 -6 -6 -6 -6 -6
+scalar op=5 C8 depth=5 ACCEPTED type=229 size=[10 x 4] first-pixel: 0.25 0.25 0.25 0.25 0.25 0.25 0.25 0.25
+scalar op=0 C4 depth=6 ACCEPTED type=102 size=[10 x 1] first-pixel: 10 11 12 13
+scalar op=1 C4 depth=6 ACCEPTED type=102 size=[10 x 1] first-pixel: 6 5 4 3
+scalar op=2 C4 depth=6 ACCEPTED type=102 size=[10 x 1] first-pixel: 16 24 32 40
+scalar op=3 C4 depth=6 ACCEPTED type=102 size=[10 x 1] first-pixel: 4 2.66667 2 1.6
+scalar op=4 C4 depth=6 ACCEPTED type=102 size=[10 x 1] first-pixel: -6 -5 -4 -3
+scalar op=5 C4 depth=6 ACCEPTED type=102 size=[10 x 1] first-pixel: 0.25 0.375 0.5 0.625
+scalar op=0 C5 depth=6 ACCEPTED type=134 size=[10 x 4] first-pixel: 10 10 10 10 10
+scalar op=1 C5 depth=6 ACCEPTED type=134 size=[10 x 4] first-pixel: 6 6 6 6 6
+scalar op=2 C5 depth=6 ACCEPTED type=134 size=[10 x 4] first-pixel: 16 16 16 16 16
+scalar op=3 C5 depth=6 ACCEPTED type=134 size=[10 x 4] first-pixel: 4 4 4 4 4
+scalar op=4 C5 depth=6 ACCEPTED type=134 size=[10 x 4] first-pixel: -6 -6 -6 -6 -6
+scalar op=5 C5 depth=6 ACCEPTED type=134 size=[10 x 4] first-pixel: 0.25 0.25 0.25 0.25 0.25
+scalar op=0 C8 depth=6 ACCEPTED type=230 size=[10 x 4] first-pixel: 10 10 10 10 10 10 10 10
+scalar op=1 C8 depth=6 ACCEPTED type=230 size=[10 x 4] first-pixel: 6 6 6 6 6 6 6 6
+scalar op=2 C8 depth=6 ACCEPTED type=230 size=[10 x 4] first-pixel: 16 16 16 16 16 16 16 16
+scalar op=3 C8 depth=6 ACCEPTED type=230 size=[10 x 4] first-pixel: 4 4 4 4 4 4 4 4
+scalar op=4 C8 depth=6 ACCEPTED type=230 size=[10 x 4] first-pixel: -6 -6 -6 -6 -6 -6 -6 -6
+scalar op=5 C8 depth=6 ACCEPTED type=230 size=[10 x 4] first-pixel: 0.25 0.25 0.25 0.25 0.25 0.25 0.25 0.25

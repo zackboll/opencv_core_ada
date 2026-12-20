@@ -1,0 +1,11 @@
+width=1 negative_zero_columns=0
+width=2 negative_zero_columns=none
+width=3 negative_zero_columns=2
+width=7 negative_zero_columns=6
+width=8 negative_zero_columns=none
+width=9 negative_zero_columns=8
+width=10 negative_zero_columns=none
+width=11 negative_zero_columns=10
+width=31 negative_zero_columns=30
+width=67 negative_zero_columns=66
+PASS carotene absdiff32f partition model

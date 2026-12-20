@@ -113,7 +113,7 @@ operations themselves are not part of this Core crate.
 
 ## OpenCV compatibility
 
-The supported compatibility range is **OpenCV 4.1 through 5.0**. One public Ada
+The supported compatibility range is **OpenCV 4.1 through 5.1**. One public Ada
 API is used across the range; callers do not select version-specific Ada
 packages or conditional APIs.
 
@@ -125,10 +125,22 @@ GitHub Actions currently tests these representative targets:
 | `4.6` | Debian 12 | Distribution development package |
 | `4.10` | Debian 13 | Distribution development package |
 | `5.0.0` | Debian 13 | Core-focused source build |
+| `5.1.0` | Debian 13 | Core-focused source build |
+| `5.0.0` | macOS ARM64 | Pinned historical Homebrew bottles |
+| current | macOS ARM64 | Current Homebrew formula (5.1 or later) |
 
 These are **validation points, not an exhaustive list of supported releases**.
 Intermediate releases within the supported range are not all individually run
 in CI.
+
+Compatibility is qualified for **CPU execution**. The hosted runners have no
+active OpenCL device. Local runs with OpenCL genuinely active on one AMD GPU
+(gfx1100, ROCm) pass every test except one known limitation on OpenCV 5.0 and
+5.1: Float16 UMat `Minimum`/`Maximum` with special values (NaN, signed zero)
+disagrees with the Float32 OpenCL model on that device. OpenCL is not disabled
+to hide it, and no claim of unrestricted OpenCL accelerator compatibility is
+made. Details are in the CORE-COMPAT-510-001 qualification record
+(`docs/core-compat-510-001.md`, "Accelerator findings").
 
 Separate from that hosted matrix, the
 [GNAT Pro 25.2 / Scarthgap record](adacore25-scarthgap-core-aunit.md) qualifies
@@ -255,7 +267,7 @@ A normal build requires:
 - **Alire**;
 - a C++17 compiler;
 - **pkg-config**;
-- OpenCV development headers and libraries in the supported 4.1-5.0 range;
+- OpenCV development headers and libraries in the supported 4.1-5.1 range;
 - the OpenCV Core library (`opencv_core`).
 
 The project links against:
@@ -470,7 +482,7 @@ The current limitations are intentional and help keep the public API coherent:
    do not create a node. Float16 components keep exact binary16 bits.
    `Convert_To` and numeric `To_Dense` cover stored-node scaling and
    sparse-to-dense scale/offset conversion for every depth except Float16,
-   which OpenCV 4.1 through 5.0 does not implement in the sparse conversion
+   which OpenCV 4.1 through 5.1 does not implement in the sparse conversion
    tables. `Norm` and `Normalize` are restricted to Float32 and Float64 with
    exactly one channel; only stored nodes participate, and `Min_Max`
    normalization is unavailable. Broader sparse arithmetic, C5+ typed layouts,
@@ -573,7 +585,8 @@ The current limitations are intentional and help keep the public API coherent:
     are not yet exposed.
 
 14. **The supported OpenCV range is not exhaustively tested release-by-release.**
-    CI validates four representative OpenCV-version targets across 4.1-5.0, plus
+    CI validates five representative Linux OpenCV-version targets across
+    4.1-5.1, pinned historical and current Homebrew OpenCV on macOS ARM64, and
     native Ubuntu 24.04 ARM64 against distribution OpenCV. Compatibility
     fixes are kept below the public Ada API, but an untested intermediate
     release may still expose an undiscovered upstream difference.

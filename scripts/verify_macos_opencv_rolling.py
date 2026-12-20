@@ -2,17 +2,28 @@
 """Record and verify the rolling (unpinned) Homebrew OpenCV used by Core CI.
 
 Unlike verify_macos_opencv_baseline.py this enforces no historical version.
-It records the formula versions Homebrew actually resolved, then fails closed
-unless the installation is internally consistent and genuinely current:
+It fails closed unless the installation is current relative to the refreshed
+Homebrew catalog and internally consistent:
 
-* exactly one installed, unpinned OpenCV and TBB keg, each active via opt/;
+* the catalog (`brew info --json=v2`, read after `brew update`) defines the
+  expected stable version and formula revision of opencv and of each tracked
+  dependency (tbb, hwloc, openblas). The installed keg must be exactly
+  `stable[_revision]`, so an internally consistent but outdated keg, or one
+  with a stale formula revision, is rejected;
+* each tracked formula has exactly one installed keg, is not pinned, is not
+  reported outdated, and its opt/ link resolves to that keg; the active
+  (linked) keg of linked formulas matches;
+* no formula in the rolling lane is pinned (no historical pins or downgrades);
 * the OpenCV formula is at least --minimum (default 5.1);
 * opencv5 pkg-config metadata resolves into the active OpenCV keg and reports
   the formula's upstream version;
 * OpenCV Core resolves into that keg and links TBB from the active TBB keg;
 * with --shim-dir, the production shim links exactly that OpenCV Core install
   name (resolving to the tested file) and libc++, never libstdc++;
-* with --record, a JSON inventory is written for the workflow artifact.
+* with --record, a JSON inventory (catalog identity, expected and installed
+  versions, active kegs, pkg-config, actual linkage) is written;
+* with --expect, the current inventory must equal a previously recorded one,
+  detecting dependency drift after an initially successful verification.
 """
 
 import argparse
@@ -24,6 +35,10 @@ import sys
 
 PREFIX = Path("/opt/homebrew")
 FORMULAS = ("opencv", "tbb", "hwloc", "openblas")
+# Compared by --expect to detect drift; recorded evidence beyond these keys
+# (for example linkage lists) is informational.
+DRIFT_KEYS = ("catalog", "expected", "installed", "active_kegs",
+              "opencv5_pkg_config", "opencv_core_install_name", "opencv_core_file")
 
 
 def output(*command):
@@ -54,25 +69,60 @@ def installed_versions():
     return versions
 
 
+def pkg_version(item):
+    """Homebrew's expected keg name: stable version plus nonzero revision."""
+    stable = item["versions"]["stable"]
+    require(isinstance(stable, str) and stable, f"{item['name']}: no stable version")
+    revision = int(item.get("revision", 0))
+    return stable if revision == 0 else f"{stable}_{revision}"
+
+
+def catalog():
+    """Current catalog metadata for the tracked formulas, and its identity."""
+    info = json.loads(output("brew", "info", "--json=v2", *FORMULAS))
+    items = {item["name"]: item for item in info["formulae"]}
+    require(set(items) == set(FORMULAS), f"brew info returned {sorted(items)}")
+    identity = {name: {"tap": item.get("tap"), "tap_git_head": item.get("tap_git_head")}
+                for name, item in items.items()}
+    for name, item in identity.items():
+        require(item["tap"] == "homebrew/core",
+                f"{name}: formula comes from {item['tap']}, not homebrew/core")
+        require(item["tap_git_head"], f"{name}: catalog has no tap_git_head identity")
+    return items, identity
+
+
 def verify_kegs(prefix, minimum):
     require(output("brew", "--prefix") == str(prefix), f"expected Homebrew at {prefix}")
     versions = installed_versions()
     pinned = output("brew", "list", "--formula", "--pinned").split()
-    kegs = {}
-    for name in ("opencv", "tbb"):
+    require(not pinned, f"the rolling lane must not pin formulas: {pinned}")
+    items, identity = catalog()
+    kegs, expected = {}, {}
+    for name in FORMULAS:
+        item = items[name]
         records = versions.get(name, [])
+        want = pkg_version(item)
+        expected[name] = want
         require(len(records) == 1, f"{name}: expected one installed version, got {records}")
-        require(name not in pinned, f"{name}: the rolling lane must not pin {name}")
-        expected = prefix / "Cellar" / name / records[0]
+        require(records[0] == want,
+                f"{name}: installed {records[0]} but the current catalog stable "
+                f"formula is {want}; the rolling lane must use current Homebrew")
+        require(not item.get("pinned"), f"{name}: the rolling lane must not pin {name}")
+        require(not item.get("outdated"), f"{name}: Homebrew reports {name} outdated")
+        installed = [keg["version"] for keg in item.get("installed", [])]
+        require(installed == [want], f"{name}: brew info installed {installed}, want {want}")
+        keg = prefix / "Cellar" / name / want
         actual = (prefix / "opt" / name).resolve(strict=True)
-        require(actual == expected, f"{name}: active keg {actual}, expected {expected}")
-        kegs[name] = expected
-        print(f"PASS {name} {records[0]}: sole installed, unpinned, active {actual}",
-              flush=True)
+        require(actual == keg, f"{name}: active keg {actual}, expected {keg}")
+        linked = item.get("linked_keg")
+        require(linked in (None, want), f"{name}: linked keg {linked}, expected {want}")
+        kegs[name] = keg
+        print(f"PASS {name} {want}: current stable, sole installed, unpinned, "
+              f"active {actual}", flush=True)
     require(parse_version(versions["opencv"][0]) >= minimum,
             f"opencv formula {versions['opencv'][0]} is older than "
             f"{minimum[0]}.{minimum[1]}; the rolling lane must use current Homebrew")
-    return kegs, versions
+    return kegs, versions, expected, identity
 
 
 def verify_pkg_config(kegs, versions):
@@ -125,28 +175,30 @@ def verify_linkage(kegs, libdir, shim_dir):
     return install_name, core
 
 
-def record(path, versions, pc_version, install_name, core):
-    info = json.loads(output("brew", "info", "--json=v2", *FORMULAS))
-    formulas = {item["name"]: {"installed": [keg["version"] for keg in item.get("installed", [])],
-                               "linked_keg": item.get("linked_keg"),
-                               "stable": item["versions"]["stable"],
-                               "pinned": item.get("pinned")}
-                for item in info["formulae"]}
-    path.write_text(json.dumps({"formula_versions": versions,
-                                "formulas": formulas,
-                                "opencv5_pkg_config": pc_version,
-                                "opencv_core_install_name": install_name,
-                                "opencv_core_file": str(core)}, indent=2) + "\n",
-                    encoding="utf-8")
-    print(f"Recorded rolling inventory: {path}", flush=True)
-
-
-def verify(prefix, minimum, shim_dir=None, record_path=None):
-    kegs, versions = verify_kegs(prefix, minimum)
+def verify(prefix, minimum, shim_dir=None, record_path=None, expect_path=None):
+    kegs, versions, expected, identity = verify_kegs(prefix, minimum)
     pc_version, libdir = verify_pkg_config(kegs, versions)
     install_name, core = verify_linkage(kegs, libdir, shim_dir)
+    inventory = {"catalog": identity,
+                 "expected": expected,
+                 "installed": {name: versions[name] for name in FORMULAS},
+                 "active_kegs": {name: str(keg) for name, keg in kegs.items()},
+                 "opencv5_pkg_config": pc_version,
+                 "opencv_core_install_name": install_name,
+                 "opencv_core_file": str(core),
+                 "opencv_core_links": links(core)}
+    if expect_path is not None:
+        before = json.loads(expect_path.read_text(encoding="utf-8"))
+        for key in DRIFT_KEYS:
+            require(before.get(key) == inventory[key],
+                    f"rolling environment drifted after verification ({key}): "
+                    f"{before.get(key)} -> {inventory[key]}")
+        print(f"PASS no drift from {expect_path}", flush=True)
     if record_path is not None:
-        record(record_path, versions, pc_version, install_name, core)
+        record_path.write_text(json.dumps(inventory, indent=2, sort_keys=True) + "\n",
+                               encoding="utf-8")
+        print(f"Recorded rolling inventory: {record_path}", flush=True)
+    return inventory
 
 
 def main():
@@ -154,9 +206,12 @@ def main():
     parser.add_argument("--shim-dir", type=Path, help="require and inspect the production shim")
     parser.add_argument("--minimum", default="5.1", help="minimum OpenCV major.minor")
     parser.add_argument("--record", type=Path, help="write a JSON inventory here")
+    parser.add_argument("--expect", type=Path,
+                        help="require the inventory to equal this earlier record")
     args = parser.parse_args()
     try:
-        verify(PREFIX, parse_version(args.minimum), args.shim_dir, args.record)
+        verify(PREFIX, parse_version(args.minimum), args.shim_dir, args.record,
+               args.expect)
     except (OSError, RuntimeError, ValueError, KeyError,
             subprocess.CalledProcessError) as exc:
         print(f"error: {exc}", file=sys.stderr)

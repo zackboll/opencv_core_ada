@@ -30,8 +30,9 @@ Markdown sources on GitHub.
 > remains pending. No new index submission or release is made by this reconciliation.
 > `alr with opencv_core` selects an indexed release, not current main.
 >
-> **Compatibility:** OpenCV **4.1 through 5.0**, inclusive, with one public Ada
-> API. Not every intermediate release is explicitly tested.
+> **Compatibility:** OpenCV **4.1 through 5.1**, inclusive, with one public Ada
+> API, qualified for CPU execution. Not every intermediate release is
+> explicitly tested, and OpenCL accelerator execution is not fully qualified.
 >
 > **Status:** active, pre-1.0 API. Merged CORE-FIN-02 qualification:
 > **2,052 successful registered AUnit tests on each of OpenCV 4.1, 4.6, 4.10 and 5.0**,
@@ -118,7 +119,7 @@ A normal build requires:
 - **Alire**;
 - a C++17 compiler;
 - **pkg-config**;
-- OpenCV development headers and libraries in the supported 4.1-5.0 range;
+- OpenCV development headers and libraries in the supported 4.1-5.1 range;
 - the OpenCV Core library (`opencv_core`).
 
 The project links against:
@@ -387,7 +388,7 @@ are not supported. OpenCL is optional. See the
 
 ## OpenCV compatibility
 
-The supported compatibility range is **OpenCV 4.1 through 5.0**. One public Ada
+The supported compatibility range is **OpenCV 4.1 through 5.1**. One public Ada
 API is used across the range; callers do not select version-specific Ada
 packages or conditional APIs.
 
@@ -399,10 +400,15 @@ GitHub Actions currently tests these representative targets:
 | `4.6` | Debian 12 | Distribution development package |
 | `4.10` | Debian 13 | Distribution development package |
 | `5.0.0` | Debian 13 | Core-focused source build |
+| `5.1.0` | Debian 13 | Core-focused source build |
+| `5.0.0` | macOS ARM64 | Pinned historical Homebrew bottles |
+| current | macOS ARM64 | Current Homebrew formula (5.1 or later) |
 
 These are **validation points, not an exhaustive list of supported releases**.
 Intermediate releases within the supported range are not all individually run
-in CI.
+in CI. The hosted runners execute on the CPU; OpenCL accelerator behavior is
+**not fully qualified** (see
+[OpenCV compatibility](docs/interop-and-compatibility.md#opencv-compatibility)).
 
 Version discovery probes `opencv5`, `opencv4`, then `opencv`. Native Ubuntu
 24.04 ARM64 is an additional architecture validation point. Windows MSYS2 and

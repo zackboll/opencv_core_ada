@@ -195,6 +195,141 @@ package body Compat_510_Tests is
          "equal operands yield +0");
    end Abs_Diff_Values_Unchanged;
 
+   --  R1: -0 Abs_Diff also comes from the ARM carotene HAL scalar remainder
+   --  (OpenCV 4.x-5.1 Float32; pinned macOS 5.0.0_12 lane). Its NEON body
+   --  covers 8 floats then 2-float chunks, so only an odd column count
+   --  reaches the scalar (a >= b ? a - b : b - a) with a = -0, b = +0. Cover
+   --  the remainder for noncontiguous operand and destination Regions, a
+   --  reused destination and a UMat destination, for every float depth, and
+   --  check the destination Region's neighbours are untouched.
+   procedure Abs_Diff_Signed_Zero_Regions (Test : in out Fixture) is
+      pragma Unreferenced (Test);
+      Odd_Widths : constant Width_Array := (1, 3, 9, 11);
+      Depths     : constant array (1 .. 3) of Depth_Type :=
+        (Float16, Float32, Float64);
+      function Is_Zero_Bits (Image : Mat; Column : Natural) return Boolean
+      is (case Image.Depth is
+            when Float16 =>
+              Float16_Bits (Float16_Access.Get (Image, 0, Column)) = 0,
+            when Float32 => Bits32 (Float32_Access.Get (Image, 0, Column)) = 0,
+            when others  =>
+              Bits64 (Float64_Access.Get (Image, 0, Column)) = 0);
+      procedure Set_Zero
+        (Image : in out Mat; Column : Natural; Negative : Boolean) is
+      begin
+         case Image.Depth is
+            when Float16 =>
+               Float16_Access.Set
+                 (Image,
+                  0,
+                  Column,
+                  Float16_From_Bits (if Negative then 16#8000# else 0));
+
+            when Float32 =>
+               Float32_Access.Set
+                 (Image,
+                  0,
+                  Column,
+                  From_Bits32 (if Negative then Negative_Zero_32 else 0));
+
+            when others  =>
+               Float64_Access.Set
+                 (Image,
+                  0,
+                  Column,
+                  From_Bits64 (if Negative then Negative_Zero_64 else 0));
+         end case;
+      end Set_Zero;
+   begin
+      for Depth of Depths loop
+         for Width of Odd_Widths loop
+            declare
+               Left_Parent  : constant Mat :=
+                 Create (3, Width + 4, (Depth, 1));
+               Right_Parent : constant Mat :=
+                 Create (3, Width + 2, (Depth, 1));
+               Dest_Parent  : Mat := Create (3, Width + 6, (Depth, 1));
+               Extent       : constant Size_Coordinate :=
+                 Size_Coordinate (Width);
+               Left         : Mat := Left_Parent.Region ((2, 1, Extent, 1));
+               Right        : Mat := Right_Parent.Region ((1, 1, Extent, 1));
+               Into         : Mat := Dest_Parent.Region ((3, 1, Extent, 1));
+               Reused       : Mat := Create (1, Width, (Depth, 1));
+               Into_U       : UMat := Create_UMat (1, Width, (Depth, 1));
+            begin
+               Dest_Parent.Set_To (Make_Scalar (1.0));
+               for C in 0 .. Width - 1 loop
+                  Set_Zero (Left, C, True);
+                  Set_Zero (Right, C, False);
+               end loop;
+               Abs_Diff (Left, Right, Into);
+               Abs_Diff (Left, Right, Reused);
+               Abs_Diff (T.To_UMat (Left), T.To_UMat (Right), Into_U);
+               declare
+                  Returned : constant Mat := Abs_Diff (Left, Right);
+                  From_U   : constant Mat := T.To_Mat (Into_U);
+               begin
+                  for C in 0 .. Width - 1 loop
+                     Assert
+                       (Is_Zero_Bits (Returned, C)
+                        and then Is_Zero_Bits (Into, C)
+                        and then Is_Zero_Bits (Reused, C)
+                        and then Is_Zero_Bits (From_U, C),
+                        "Abs_Diff (-0, +0) is +0 in every output form, "
+                        & Depth'Image
+                        & " width"
+                        & Width'Image
+                        & " column"
+                        & C'Image);
+                  end loop;
+               end;
+               Assert
+                 (Into.Is_Submatrix and then Into.Columns = Width,
+                  "Region destination storage reused");
+               declare
+                  Parent_64 : constant Mat := Dest_Parent.Convert_To (Float64);
+                  use type Float64_Value;
+               begin
+                  for R in 0 .. 2 loop
+                     for C in 0 .. Width + 5 loop
+                        if R /= 1 or else C < 3 or else C >= 3 + Width then
+                           Assert
+                             (Float64_Access.Get (Parent_64, R, C) = 1.0,
+                              "destination Region neighbours untouched");
+                        end if;
+                     end loop;
+                  end loop;
+               end;
+            end;
+         end loop;
+      end loop;
+   end Abs_Diff_Signed_Zero_Regions;
+
+   --  R1: the public API rejects scalar arithmetic on more than four
+   --  channels for every OpenCV version. OpenCV 5.1 natively broadcasts the
+   --  4-element Scalar as a 4x1 array and accepts some such inputs with a
+   --  changed shape; the Ada contract (independent Mat with Self's shape)
+   --  must not follow that, so the Ada precondition stays authoritative.
+   procedure Scalar_Wide_Channels_Rejected (Test : in out Fixture) is
+      pragma Unreferenced (Test);
+      Wide : constant Mat := Create (1, 10, (UInt8, 5));
+      procedure Returned is
+         Output : constant Mat := Wide.Add (Make_Scalar (1.0));
+      begin
+         pragma Unreferenced (Output);
+      end Returned;
+      procedure Into is
+         Destination : Mat := Create (1, 10, (UInt8, 5));
+      begin
+         Wide.Subtract (Make_Scalar (1.0), Destination);
+      end Into;
+   begin
+      Mat_Test_Support.Assert_Raises_OpenCV_Error
+        (Returned'Access, "1-row five-channel scalar Add rejected");
+      Mat_Test_Support.Assert_Raises_OpenCV_Error
+        (Into'Access, "1-row five-channel scalar Subtract rejected");
+   end Scalar_Wide_Channels_Rejected;
+
    --  Reduce of an empty Mat produces one row (Across_Rows) or one column
    --  (Across_Columns), as documented. OpenCV 5.1 returned the source shape
    --  (native probe reduce_empty_*).
@@ -480,6 +615,14 @@ package body Compat_510_Tests is
         (Caller.Create
            ("Compat 5.1 Abs_Diff values unchanged",
             Abs_Diff_Values_Unchanged'Access));
+      Result.Add_Test
+        (Caller.Create
+           ("Compat R1 Abs_Diff signed zero Regions and odd widths",
+            Abs_Diff_Signed_Zero_Regions'Access));
+      Result.Add_Test
+        (Caller.Create
+           ("Compat R1 scalar arithmetic rejects more than four channels",
+            Scalar_Wide_Channels_Rejected'Access));
       Result.Add_Test
         (Caller.Create
            ("Compat 5.1 Reduce empty documented shape",

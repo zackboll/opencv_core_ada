@@ -135,6 +135,92 @@ class Requalification(unittest.TestCase):
         with self.assertRaisesRegex(CrossReferenceError, 'delta count'):
             rq.prose_only(before, after, source.replace('Old', 'Other'), 2)
 
+    # CORE-COMPAT-510-001-R1 successor: frozen history, exact chain, fail closed.
+    def r1_rewrite(self, mutate):
+        """Mutate the R1 record and re-pin it in the copied tree's module view."""
+        path = self.root / rq.R1_RECORD
+        data = json.loads(path.read_bytes())
+        mutate(data)
+        payload = (json.dumps(data, indent=2, sort_keys=True) + '\n').encode()
+        path.write_bytes(payload)
+        return digest(payload)
+
+    def with_r1_pin(self, sha):
+        original = rq.R1_RECORD_SHA
+        rq.R1_RECORD_SHA = sha
+        self.addCleanup(setattr, rq, 'R1_RECORD_SHA', original)
+
+    def test_r1_successor_accepted_and_ver001_frozen(self):
+        self.assertEqual(digest((ROOT / rq.AUTHORED[1][0]).read_bytes()), rq.AUTHORED[1][1])
+        current = rq.authored()
+        r1 = rq.r1_requalification()
+        for name in rq.R1_AUTHORED_INPUTS:
+            self.assertEqual(current['inputs'][name], r1['authored'][name]['after'])
+            self.assertEqual(digest((ROOT / name).read_bytes()), r1['authored'][name]['after'])
+        composed = rq.publication()
+        self.assertEqual(set(composed), set(rq.requalification()['publication']) | rq.R1_PUBLICATION)
+        for name, change in r1['publication'].items():
+            self.assertEqual(composed[name]['after'], change['after'])
+
+    def test_r1_missing_record_rejected(self):
+        (self.root / rq.R1_RECORD).unlink()
+        with self.assertRaisesRegex(CrossReferenceError, 'missing qualification record'):
+            rq.r1_requalification(self.root)
+
+    def test_r1_unreviewed_record_rejected(self):
+        self.r1_rewrite(lambda d: d.update(scope='other'))
+        with self.assertRaisesRegex(CrossReferenceError, 'unreviewed qualification record'):
+            rq.r1_requalification(self.root)
+
+    def test_r1_incorrect_predecessor_hash_rejected(self):
+        self.with_r1_pin(self.r1_rewrite(lambda d: d['publication']['api/index.html'].update(
+            before='0' * 64)))
+        with self.assertRaisesRegex(CrossReferenceError, 'R1 predecessor hash differs'):
+            rq.r1_requalification(self.root)
+
+    def test_r1_unauthorized_publication_file_rejected(self):
+        self.with_r1_pin(self.r1_rewrite(lambda d: d['publication'].update(
+            {'guides/typed-access-guide.html': {'before': '1' * 64, 'after': '2' * 64}})))
+        with self.assertRaisesRegex(CrossReferenceError, 'publication requalification scope'):
+            rq.r1_requalification(self.root)
+
+    def test_r1_unauthorized_authored_file_rejected(self):
+        self.with_r1_pin(self.r1_rewrite(lambda d: d['authored'].update(
+            {'docs/ownership-and-views.md': {'before': '1' * 64, 'after': '2' * 64}})))
+        with self.assertRaisesRegex(CrossReferenceError, 'authored requalification scope'):
+            rq.r1_requalification(self.root)
+
+    def test_r1_incorrect_successor_hash_rejected(self):
+        name = 'README.md'
+        self.with_r1_pin(self.r1_rewrite(lambda d: d['authored'][name].update(after='3' * 64)))
+        with self.assertRaisesRegex(CrossReferenceError, 'differs from reviewed delta: README.md'):
+            rq.authored(self.root)
+
+    def test_r1_authored_change_outside_delta_rejected(self):
+        path = self.root / rq.R1_AUTHORED[0]
+        data = json.loads(path.read_bytes())
+        data['inputs']['docs/typed-access-guide.md'] = '4' * 64
+        payload = (json.dumps(data, indent=2, sort_keys=True) + '\n').encode()
+        path.write_bytes(payload)
+        original = rq.R1_AUTHORED
+        rq.R1_AUTHORED = (original[0], digest(payload))
+        self.addCleanup(setattr, rq, 'R1_AUTHORED', original)
+        with self.assertRaisesRegex(CrossReferenceError, 'R1 authored input changed'):
+            rq.authored(self.root)
+
+    def test_r1_publication_change_outside_delta_rejected(self):
+        baseline = json.loads((ROOT / 'docs/enhancer-qualification/examples-publication-inventory.json').read_bytes())
+        changes = rq.publication()
+        current = dict(baseline, **{n: c['after'] for n, c in changes.items()})
+        exempt = {'index.html', 'api/presentation.json'}
+        rq.unchanged_or_requalified(baseline, current, exempt)
+        other = 'guides/typed-access-guide.html'
+        with self.assertRaisesRegex(CrossReferenceError, 'previously qualified publication bytes changed'):
+            rq.unchanged_or_requalified(baseline, dict(current, **{other: '0' * 64}), exempt)
+        stale = 'guides/interop-and-compatibility.html'
+        with self.assertRaisesRegex(CrossReferenceError, 'requalified publication bytes differ'):
+            rq.unchanged_or_requalified(baseline, dict(current, **{stale: baseline[stale]}), exempt)
+
     def test_successor_maps_bounded_by_frozen_predecessors(self):
         self.assertEqual(MAPPINGS.keys(), PREDECESSORS.keys())
         for key, (name, pin) in MAPPINGS.items():

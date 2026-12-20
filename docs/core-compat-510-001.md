@@ -310,5 +310,302 @@ valid.
   separate documentation requalification (see
   [Documentation integrity](#documentation-integrity)).
 
+## R1 — independent review findings and hosted failures
+
+Reviewed identity: head `2300aab0ca66716477f9e8931624382fe4137602`, tree
+`c3a8acf87444c94185ed375854274e9fa7868dce`. Hosted run
+[50656954513][r1-run] failed three jobs. All other mandatory jobs passed.
+The failure lines and full-log digests are preserved in
+[`hosted-run-50656954513-failures.txt`](compat-510-evidence/hosted-run-50656954513-failures.txt).
+The R0 sections above are kept as historical record; where they differ, R1
+supersedes them (the signed-zero gate and the documentation integrity
+deferral). `origin/main` is still `543b837a…`, the merge base, so no merge
+was needed.
+
+### Finding 1 (P2): historical macOS Abs_Diff −0
+
+**Root cause.** The failing operation was Float32 `Abs_Diff (L32, R32)` at
+the even columns (`L = −0`, `R = +0`) of rows of width 1, 31 and 67 (odd
+widths). It failed for the returned Mat, UMat (OpenCL inactive) and
+destination forms, with optimizations on. The backend is the ARM **carotene
+HAL** `absdiff32f`. Homebrew's build reports
+`Custom HAL: carotene, KleidiCV`. Its `vtransform` covers 8-float NEON blocks,
+then 2-float chunks, using `vabd` (never −0). The scalar remainder
+(`hal/carotene/src/absdiff.cpp`, identical in 5.0.0 and 5.1.0) computes
+`a >= b ? a - b : b - a`, which returns `−0 − (+0) = −0`. Only the last
+column of an odd-width row reaches it. Linux x86-64 uses IPP/SIMD, so the
+local 5.0 probes never saw it, and the R0 `≥ 5.1` gate was wrong. Float64 has
+no carotene kernel. Float16 is widened to Float32 on 4.x, so it inherits the
+path there. [`carotene_absdiff_model.cpp`](../tests/probes/carotene_absdiff_model.cpp)
+reproduces the upstream partition without OpenCV
+([output](compat-510-evidence/r1-carotene-absdiff-model.txt)).
+
+**Correction.** The correction now applies on every supported version. It no
+longer adds `+0`, which is not exact under round-toward-negative (`−0 + +0 =
+−0`) or with FTZ. Instead it rewrites only elements whose bit pattern is
+exactly negative zero, using an integer comparison. Every other bit,
+including subnormals, ±∞ and NaN payloads, is untouched regardless of
+floating-point environment. Contiguous results are processed as parallel
+spans, Regions row by row (padding never touched), and N-D results through
+`NAryMatIterator`. For UMat with OpenCL genuinely active on a device that
+honours denormals for the depth, the pass stays on the device
+(`compare(x, 0, EQ)` selects exactly ±0, then `setTo(+0)`). Otherwise the
+exact host pass runs. OpenCL is never disabled.
+
+**Regression.** `Compat R1 Abs_Diff signed zero Regions and odd widths`
+covers widths 1/3/9/11 and 16F/32F/64F, with Region operands, a Region
+destination (neighbors untouched), and reused and UMat destinations. The
+actual-shim probe now compares every result bit with native `cv::absdiff`
+over 3 depths × 10 widths (1–11, 31, 67) × both operand orders × rounding to
+nearest and downward. That covers returned, fresh, reused and Region Mat
+destinations, noncontiguous operands, and returned and destination UMat. As a
+negative control it rejects the R0 shim on 5.1.0 under round-downward. The
+historical macOS lane now also runs this actual-shim probe against the pinned
+carotene build. Its bottle pins, baseline verifier and linkage checks are
+unchanged.
+
+**Numerical and performance impact.** Every non-(−0) bit equals native on
+4.10.0, 5.0.0 and 5.1.0. The probe corrected 984 native −0 results on 5.1.0
+x86-64, and 0 on 4.10/5.0 x86-64. On 5.1.0 x86-64 (32 threads, best of 15,
+[data](compat-510-evidence/r1-absdiff-performance-5.1.0.txt)), the overhead
+at 4096² is +58 % (16F), +41 % (32F) and +49 % (64F) over native, about equal
+to R0's `+0` add (+42 %, +40 %, +51 %). The cost at 64² is about 1 µs fixed.
+
+### Finding 2 (P2): Linux 5.1 scalar shim probe abort
+
+**Exact failure.** `tests/probes/scalar_modes_shim_probe.cpp`, final check
+`"OpenCV exception contained"`. The call was
+`opencv_core_mat_scalar_arithmetic` with operation 0 (Add), source
+`cv::Mat(1, 10, CV_8UC(5))` (UInt8, 5 channels) and Scalar (2, 3, 4, 5). The
+probe expected a nonzero status and a null output. Reproduced with the CI
+configuration (GCC 14.2, `-O1 -g -fsanitize=address,undefined`) against
+upstream 5.1.0 (exit 134). It does not fail on 5.0.0 or 4.10.0.
+
+**Classification: (c) incorrect historical probe expectation.** Native probes
+([5.1.0](compat-510-evidence/r1-scalar-wide-channels-5.1.0.txt),
+[5.0.0](compat-510-evidence/r1-scalar-wide-channels-5.0.0.txt),
+[4.10.0](compat-510-evidence/r1-scalar-wide-channels-4.10.0.txt)) show that
+OpenCV 4.1–5.0 reject every Scalar operation on 5- or 8-channel arrays
+(`-209`). OpenCV 5.1's broadcasting engine treats the 4-element Scalar as a
+4×1 array and accepts 1- and 4-row sources (4-row result) for every depth
+and operation, while rejecting other row counts.
+
+The other classes do not apply:
+
+- (a) Not production behavior: the public Ada API rejects more than four
+  channels before the ABI (`Validate_Scalar_Source`) on every version.
+- (b) Not an upstream defect relevant to the binding: this is intended
+  broadcast behavior of the 5.1 engine.
+- (d) Not a build or sanitizer difference: an unsanitized build behaves the
+  same.
+
+**Correction.** The probe requires exact native parity for 4 depths × 5/8
+channels × 1/2/4 rows × 6 operations:
+
+- A native rejection must be contained as `OPENCV_CORE_ERROR_OPENCV` with a
+  null output.
+- A native result must be published with the native type, shape and values.
+- At least one contained exception is still required (2-row sources are
+  rejected on 4.1–5.1).
+
+Failures print the step, operation, depth, channels, rows, OpenCV version and
+last shim diagnostic. The production shim is unchanged for this finding, and
+no public policy was added to C++.
+
+**Results.**
+
+- 4.10.0 and 5.0.0: 144/144 contained.
+- 5.1.0: 48 contained and 96 published native-equal.
+
+Regression `Compat R1 scalar arithmetic rejects more than four channels`
+covers the 1-row C5 input that 5.1 accepts natively. Every existing
+operation, depth, channel, alias, ROI, destination and sanitizer control is
+preserved.
+
+### Finding 3 (P2): external Alire consumer isolation
+
+**Root cause.** The old check rejected any textual occurrence of the checkout
+in the whole environment, which matched runner metadata (`GITHUB_WORKSPACE`,
+`_`) and the PATH entry of the Alire executable installed under the
+workspace. `alr show --solve … || true` and `ldd … || true` masked failures.
+
+**Correction.** [`verify_alire_consumer_isolation.py`](../scripts/verify_alire_consumer_isolation.py)
+decides isolation from retained evidence. It requires:
+
+- a complete Alire solution: `opencv_core` pinned to the exported `git
+  archive` snapshot, `opencv` resolved, nothing missing, forbidden or
+  external;
+- every project of the resolved GPR tree (`gprinspect -r --attributes`)
+  inside the consumer work directory, with no checkout path in any path
+  attribute or search path;
+- generated include and library switches outside the checkout;
+- loader evidence free of the checkout: `ldd` and `readelf` NEEDED/RPATH, or
+  `otool -L` and LC_RPATH, for the executable and the macOS shim;
+- the linked OpenCV Core soname and the reported runtime version equal to
+  the expected version;
+- dependency, include, library and loader search variables free of the
+  checkout.
+
+Runner metadata is recorded in `isolation.json` but not rejected. The Alire
+executable is copied (byte-compared) outside the checkout, and checkout PATH
+entries are dropped and recorded. The consumer runs from `/` under `env -i`.
+Nothing is masked.
+
+**Regression.** 20 fixtures:
+
+- Rejected: a GPR project, project search path, Library_Dir, Source_Dirs,
+  include switch, include variable, production shim, RPATH, loader variable
+  or tool PATH in the checkout; a wrong runtime version; a wrong soname; a
+  missing, unresolved, unpinned or checkout-pinned solution; a missing
+  solution section; a failed run.
+- Accepted: runner metadata and a sibling-prefix path.
+
+Local real runs on 4.10 and 5.1 passed with a runner-like
+`GITHUB_WORKSPACE` and `alire_install/bin`. Mutating the real evidence (wrong
+version, checkout `-L`) was rejected.
+
+### Finding 4 (P2): rolling Homebrew freshness
+
+**Correction.** The workflow runs `brew outdated` before upgrading, which
+distinguishes "already current" from "upgrade failed". It upgrades with
+`brew upgrade --formula` without masking failures, then requires that nothing
+is still outdated. It records `brew --version`, the HEAD of
+`brew --repository` and `brew info --json=v2`.
+
+The verifier derives `stable[_revision]` for opencv, tbb, hwloc and openblas
+from the refreshed catalog. It requires:
+
+- the installed keg is exactly that version, is the only installed keg, and
+  is not outdated;
+- no formula is pinned;
+- the tap is `homebrew/core` with a `tap_git_head`;
+- `opt/` resolves to that keg and the linked keg matches;
+- OpenCV is at least 5.1;
+- pkg-config resolves inside the keg;
+- the Core/TBB and shim linkage are correct.
+
+`--record` stores the catalog identity, the expected and installed versions,
+the active kegs, the pkg-config result and the actual linkage. Every later
+step runs `--expect` to reject drift: after Alire provisioning, build, tests,
+both consumers, and at the end. The historical pinned 5.0 lane is unchanged.
+
+**Regression.** 21 rolling fixtures; the 14 baseline fixtures are unchanged.
+The new fixtures reject:
+
+- an outdated but internally consistent OpenCV (catalog 5.1.1);
+- a mismatched revision (5.1.0_6);
+- an outdated dependency, and the outdated flag;
+- a pinned dependency;
+- a foreign tap;
+- a wrong active OpenCV or dependency keg;
+- a pkg-config source outside the keg;
+- dependency and catalog drift.
+
+A record-content check is also included.
+
+### Finding 5 (P3): documented support range
+
+README, [`interop-and-compatibility.md`](interop-and-compatibility.md),
+[`core-operations-guide.md`](core-operations-guide.md) and the landing page
+now state **OpenCV 4.1 through 5.1, CPU execution**. The `scaleAdd`
+statement was re-verified in 5.1.0 `matmul.simd.hpp`: CPU kernels exist only
+for 32F and 64F. The interop guide states that OpenCL is not fully qualified
+and names the Float16 min/max limitation.
+
+The existing `qualify_gnatdoc_enhancer.py` produced the authored successor.
+It differs from VER-001R1 only in four input hashes. The fail-closed
+[R1 record](enhancer-qualification/core-compat-510-001-r1-requalification.json)
+is chained to the frozen VER-001R1 after-state. It authorizes only:
+
+- those 4 inputs;
+- 4 publication files: `api/gnatdoc-search-index.json`, `api/index.html`
+  and two guides;
+- one homepage sentence.
+
+Every frozen record is byte-identical. No Ada source, native page or
+source-view authorization changed. GNATdoc v0.1.10 spec and body browsing is
+preserved.
+
+Nine tests accept the chain and reject each of these:
+
+- a missing or unreviewed record;
+- a wrong predecessor hash;
+- an unauthorized publication or authored file;
+- a wrong successor hash;
+- authored or publication changes outside the delta.
+
+### Validation-boundary review (`cpp/opencv_core_shim.cpp`)
+
+R1 changes only `canonicalize_abs_diff_zero` and its helpers. The new
+conditions test result `depth` and `empty`, the iteration strategy
+(`isContinuous`, `dims`) and the execution route (active OpenCL with device
+denormal support). They choose how an unconditional result correction runs,
+not which inputs are accepted. **No public semantic validation is duplicated
+in the C++ shim.**
+
+### Public interface and ABI
+
+There are no changes under `src/`, `cpp/opencv_core_shim.h`,
+`opencv_core.gpr` or `opencv_core_shim.gpr`. The shim object exports the same
+626 `opencv_core_*` symbols at `origin/main`, `2300aab` and R1; the sorted
+lists all hash to `9b6b803e…`. Status codes, types, SONAME and ownership are
+unchanged. In `docs/core-api-coverage.json`, only `start`/`end` changed for
+the 7 shim anchors (+75 lines, unique matches). The portable-scope lock is
+relinked to `8ec579a4…`, and the audit and scope checks pass.
+
+### Local qualification (Linux x86-64, R1 tree)
+
+| Gate | 4.10.0 (Debian) | 5.0.0 | 5.1.0 |
+| --- | --- | --- | --- |
+| AUnit, OpenCL disabled | 2,066/2,066 | 2,066/2,066 | 2,066/2,066 |
+| AUnit, OpenCL active (gfx1100) | — | 2,065/2,066; only the known Float16 UMat min/max limitation fails | 2,065/2,066; same single known failure |
+| Scalar native + ASan/UBSan shim probe | PASS | PASS | PASS |
+| Numerical norms, runtime identity | PASS | PASS | PASS |
+| CORE-COMPAT actual-shim, native + ASan/UBSan, OpenCL off/on | PASS | PASS | PASS |
+| Alire consumer + isolation verifier | PASS (`opencv=4.10.0`) | — | PASS (`OpenCV 5.1.0`, `.so.501`) † |
+
+† Debian packages only 4.10, so Alire reports 4.10.0 while pkg-config selects
+the local 5.1.0 build. The verifier confirmed the 5.1 soname and runtime
+version. Alire's own resolution to 5.1 is qualified in the rolling hosted
+lane.
+
+These also passed:
+
+- the carotene model;
+- the verifier suites: rolling 21, baseline 14, isolation 20;
+- documentation generation: GNATdoc warning delta 0/0; 195 packages,
+  564 pages, 362 source pages;
+- deterministic regeneration and `verify_core_source_view.py`;
+- the full `scripts/test_*.py` suite;
+- the historical/v0.1.4 comparison: 11 authorized changes and 198
+  byte-identical resources against run 41163519341; 6 requalified changes and
+  202 byte-identical files against v0.1.4. Also `verify_core_enhancer.py`;
+- `audit_core_api.py` and `check_core_portable_scope.py`;
+- YAML parse, `sh -n`/`dash -n`, GNATformat and `git diff --check`.
+
+Browser, GNAT 12, release and consumer lanes run in hosted CI.
+
+### Remaining limitations
+
+- **OpenCL accelerator compatibility is not claimed.** On AMD gfx1100 with
+  OpenCL active, Float16 UMat `Minimum`/`Maximum` special values still fail
+  on 5.0 and 5.1 (`umat_tests.adb:992`). The test is kept and OpenCL is not
+  disabled. Follow-up **CORE-OCL-F16-MINMAX-001** has these acceptance
+  criteria:
+  1. native probes of the half and float OpenCL `OP_MIN`/`OP_MAX` and of the
+     CPU fallback for ±0 and NaN, on at least two GPU vendors;
+  2. a documented Float16 UMat special-value contract that every qualified
+     backend meets;
+  3. the existing test passes with OpenCL genuinely active on those devices,
+     with no tolerance change or suppression;
+  4. the support statement is extended only to qualified devices.
+- Only one OpenCL device was tested, and hosted runners have none. The
+  device-side −0 pass for UMat is exercised locally only.
+- ARM64 carotene behavior is exercised by the hosted macOS lanes. Ubuntu
+  ARM64 uses distribution OpenCV 4.6.
+- MacPorts and MSYS2 conditions are unchanged; skipped jobs are not passes.
+- Hosted results apply only to the delivered head (see the PR checks).
+
+[r1-run]: https://github.com/zackboll/opencv_core_ada/actions/runs/50656954513
 [replay]: https://github.com/zackboll/opencv_core_ada/actions/runs/50552741678/job/155985272204
 [main-run]: https://github.com/zackboll/opencv_core_ada/actions/runs/50583294014

@@ -728,6 +728,13 @@ jobs:
           CXX: /usr/bin/clang++
         run: sh scripts/run_runtime_identity_probes.sh
 
+      # CORE-COMPAT-510-001-R1: bit-exact Abs_Diff parity against the pinned
+      # 5.0.0_12 carotene HAL (the source of the hosted -0 failure).
+      - name: CORE-COMPAT-510-001 actual-shim controls (historical carotene)
+        env:
+          CXX: /usr/bin/clang++
+        run: sh scripts/run_compat_510_shim_probes.sh
+
       - name: Independent macOS sanitizer lifetime controls
         if: ${{ always() && steps.root-build.outcome == 'success' }}
         env:
@@ -863,26 +870,43 @@ jobs:
           sw_vers
           printf 'ImageOS=%s ImageVersion=%s\n' "${ImageOS-}" "${ImageVersion-}"
 
-      - name: Rolling dependency verifier regression tests
-        run: python3 -m unittest discover -s scripts -p 'test_verify_macos_opencv_rolling.py' -v
+      - name: Rolling dependency and consumer isolation verifier regression tests
+        run: |
+          set -eu
+          python3 -m unittest discover -s scripts -p 'test_verify_macos_opencv_rolling.py' -v
+          python3 -m unittest discover -s scripts -p 'test_verify_alire_consumer_isolation.py' -v
 
       # Install before Alire setup so alr exec cannot provision a different
       # OpenCV first. Plain install/upgrade uses the current Homebrew catalog.
+      # No failure is masked: `brew outdated` decides whether an upgrade is
+      # needed, so "already current" and "upgrade failed" are distinct, and
+      # the verifier then requires the exact current catalog versions.
       - name: Install current Homebrew OpenCV
         run: |
           set -eu
-          brew --version
+          evidence="$RUNNER_TEMP/rolling-evidence"
+          mkdir -p "$evidence"
+          brew --version | tee "$evidence/brew-version.txt"
           brew update
+          git -C "$(brew --repository)" rev-parse HEAD | tee "$evidence/brew-repository-head.txt"
           brew install pkgconf opencv
-          brew upgrade opencv tbb || true
+          outdated=$(brew outdated --formula --quiet opencv tbb hwloc openblas)
+          printf '%s\n' "${outdated:-<none>}" | tee "$evidence/outdated-before-upgrade.txt"
+          if [ -n "$outdated" ]; then
+            # shellcheck disable=SC2086
+            brew upgrade --formula $outdated
+          else
+            echo "opencv, tbb, hwloc and openblas already match the current catalog"
+          fi
+          test -z "$(brew outdated --formula --quiet opencv tbb hwloc openblas)"
           brew list --formula --versions opencv tbb hwloc openblas
+          brew info --json=v2 opencv tbb hwloc openblas > "$evidence/brew-info.json"
           brew info opencv
 
       - name: Verify and record rolling Homebrew installation
         run: |
           set -eu
           export PKG_CONFIG_PATH=/opt/homebrew/opt/opencv/lib/pkgconfig:/opt/homebrew/lib/pkgconfig
-          mkdir -p "$RUNNER_TEMP/rolling-evidence"
           python3 scripts/verify_macos_opencv_rolling.py \
             --record "$RUNNER_TEMP/rolling-evidence/homebrew-inventory.json"
           cat "$RUNNER_TEMP/rolling-evidence/homebrew-inventory.json"
@@ -906,11 +930,14 @@ jobs:
           alr exec -- gprbuild --version
           xcrun clang++ --version
 
+      # Alire setup and alr exec can provision system packages; require the
+      # environment to be exactly what was first verified.
       - name: Probe native GNAT linker and Apple SDK selection
         run: |
           set -eu
           alr -n exec -- sh scripts/probe_macos_native_link.sh
-          python3 scripts/verify_macos_opencv_rolling.py
+          python3 scripts/verify_macos_opencv_rolling.py \
+            --expect "$RUNNER_TEMP/rolling-evidence/homebrew-inventory.json"
 
       - name: Record OpenCV build configuration and backends
         env:
@@ -927,7 +954,8 @@ jobs:
         run: |
           set -eu
           alr -n build
-          python3 scripts/verify_macos_opencv_rolling.py --shim-dir lib
+          python3 scripts/verify_macos_opencv_rolling.py --shim-dir lib \
+            --expect "$RUNNER_TEMP/rolling-evidence/homebrew-inventory.json"
 
       - name: Run test suite
         id: tests
@@ -935,13 +963,24 @@ jobs:
         run: |
           set -eu
           alr -n -C tests run
-          python3 scripts/verify_macos_opencv_rolling.py --shim-dir lib
+          python3 scripts/verify_macos_opencv_rolling.py --shim-dir lib \
+            --expect "$RUNNER_TEMP/rolling-evidence/homebrew-inventory.json"
 
       - name: Recursive installed and relocated Core Mat consumer
         run: |
           set -eu
           sh scripts/validate_installed_mat_consumer.sh
-          python3 scripts/verify_macos_opencv_rolling.py --shim-dir lib
+          python3 scripts/verify_macos_opencv_rolling.py --shim-dir lib \
+            --expect "$RUNNER_TEMP/rolling-evidence/homebrew-inventory.json"
+
+      - name: Signed-zero carotene partition model (no OpenCV)
+        env:
+          CXX: /usr/bin/clang++
+        run: |
+          set -eu
+          "$CXX" -std=c++17 -O1 -Wall -Wextra -Werror \
+            tests/probes/carotene_absdiff_model.cpp -o "$RUNNER_TEMP/carotene-model"
+          "$RUNNER_TEMP/carotene-model"
 
       - name: CORE-COMPAT-510-001 actual-shim controls
         env:
@@ -985,11 +1024,21 @@ jobs:
 
       - name: Clean external Alire consumer (normal system dependency)
         if: ${{ always() && steps.root-build.outcome == 'success' }}
-        run: sh scripts/qualify_alire_consumer.sh "$RUNNER_TEMP/rolling-evidence/alire-consumer"
+        run: |
+          set -eu
+          expected=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["opencv5_pkg_config"])' \
+            "$RUNNER_TEMP/rolling-evidence/homebrew-inventory.json")
+          sh scripts/qualify_alire_consumer.sh \
+            "$RUNNER_TEMP/rolling-evidence/alire-consumer" "$expected"
+          python3 scripts/verify_macos_opencv_rolling.py --shim-dir lib \
+            --expect "$RUNNER_TEMP/rolling-evidence/homebrew-inventory.json"
 
       - name: Reverify rolling Homebrew after all macOS gates
         if: ${{ always() && steps.root-build.outcome == 'success' }}
-        run: python3 scripts/verify_macos_opencv_rolling.py --shim-dir lib
+        run: |
+          python3 scripts/verify_macos_opencv_rolling.py --shim-dir lib \
+            --expect "$RUNNER_TEMP/rolling-evidence/homebrew-inventory.json" \
+            --record "$RUNNER_TEMP/rolling-evidence/homebrew-inventory-final.json"
 
       - name: Preserve rolling Homebrew evidence
         if: always()

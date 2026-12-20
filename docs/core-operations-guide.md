@@ -753,7 +753,7 @@ vector widths, and scalar tails, so exact Float16 result bits may differ
 between OpenCV versions and platforms. NaN payload identity and signed-zero
 identity are not promised.
 
-For `Scale_Add`, OpenCV 4.1 through 5.0 expose dedicated CPU `scaleAdd`
+For `Scale_Add`, OpenCV 4.1 through 5.1 expose dedicated CPU `scaleAdd`
 kernels only for Float32 and Float64, not Float16. Float16 `Scale_Add` is
 implemented by widening the operands to Float32, narrowing Scale to Float32,
 executing OpenCV's optimized Float32 `scaleAdd` operation, and narrowing the
@@ -763,7 +763,7 @@ binding-controlled rounding. Numerical results therefore follow the OpenCV
 Float32 execution path and may exhibit platform- or SIMD-dependent last-bit
 differences after conversion to Float16. Exact Float16 bits are not promised
 to be independent of architecture, SIMD dispatch, or scalar-tail placement.
-This compatibility path is used across OpenCV 4.1-5.0 because those supported
+This compatibility path is used across OpenCV 4.1-5.1 because those supported
 versions do not expose a `CV_16F` `scaleAdd` kernel. `Scale_Add` remains
 intentionally 2-D.
 For finite numerically unequal operands, `Minimum` and `Maximum` select the
