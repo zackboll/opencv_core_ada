@@ -1,0 +1,12 @@
+Requested changes:
+
+   + opencv_core ~0.5.2 (add)
+
+Changes to dependency solution:
+
+   +b opencv      5.1.0+_5 (new,indirect,system package)
+   +. opencv_core 0.5.2    (new,path=../opencv_core)
+   +b pkg_config  3.0.11   (new,indirect,system package)
+
+Do you want to proceed?
+Using default: Yes

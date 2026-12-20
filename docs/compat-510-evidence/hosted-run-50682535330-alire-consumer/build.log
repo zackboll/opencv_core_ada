@@ -1,0 +1,254 @@
+Note: Running pre-build actions for opencv_core=0.5.2...
+Note: Building core_consumer=0.1.0-dev/core_consumer.gpr...
+Setup
+   [mkdir]        object directory for project OpenCV_Core_Shim
+   [mkdir]        library directory for project OpenCV_Core_Shim
+   [mkdir]        object directory for project OpenCV_Core
+   [mkdir]        object directory for project Core_Consumer
+   [mkdir]        exec directory for project Core_Consumer
+Compile
+   [Ada]          core_consumer.adb
+   [C++]          opencv_core_shim.cpp
+   [Ada]          opencv_core_config.ads
+   [Ada]          opencv-core-internal-typed_continuous_borrowing.adb
+   [Ada]          opencv-core-internal-typed_row_borrowing.adb
+   [Ada]          opencv-core-internal-typed_access.adb
+   [Ada]          opencv-core-internal-row_data.adb
+   [Ada]          opencv-internal-c_api.adb
+   [Ada]          opencv-core-sparse-typed_impl.adb
+   [Ada]          opencv-internal-safe_arithmetic.adb
+   [Ada]          opencv-core-internal-typed_external_mat_view.adb
+   [Ada]          opencv-core-internal-object_storage.adb
+   [Ada]          opencv-core-sparse-typed_vector_impl.adb
+   [Ada]          opencv-core-sparse-typed_iteration_impl.adb
+   [Ada]          opencv-core-internal-continuous_data.adb
+In file included from /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/core-alire-consumer.loJLRsoN/opencv_core/cpp/opencv_core_shim.cpp:3:
+In file included from /opt/homebrew/opt/opencv/include/opencv5/opencv2/core.hpp:58:
+In file included from /opt/homebrew/opt/opencv/include/opencv5/opencv2/core/mat.hpp:4260:
+/opt/homebrew/opt/opencv/include/opencv5/opencv2/core/mat.inl.hpp:2429:9: warning: '_Atomic' is a C11 extension [-Wc11-extensions]
+ 2429 |         CV_XADD(&this->hdr->refcount, 1);
+      |         ^
+/opt/homebrew/opt/opencv/include/opencv5/opencv2/core/cvdef.h:707:56: note: expanded from macro 'CV_XADD'
+  707 | #  define CV_XADD(addr, delta) __c11_atomic_fetch_add((_Atomic(int)*)(addr), delta, __ATOMIC_ACQ_REL)
+      |                                                        ^
+In file included from /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/core-alire-consumer.loJLRsoN/opencv_core/cpp/opencv_core_shim.cpp:3:
+In file included from /opt/homebrew/opt/opencv/include/opencv5/opencv2/core.hpp:58:
+In file included from /opt/homebrew/opt/opencv/include/opencv5/opencv2/core/mat.hpp:4260:
+/opt/homebrew/opt/opencv/include/opencv5/opencv2/core/mat.inl.hpp:2444:21: warning: '_Atomic' is a C11 extension [-Wc11-extensions]
+ 2444 |         if( m.hdr ) CV_XADD(&m.hdr->refcount, 1);
+      |                     ^
+/opt/homebrew/opt/opencv/include/opencv5/opencv2/core/cvdef.h:707:56: note: expanded from macro 'CV_XADD'
+  707 | #  define CV_XADD(addr, delta) __c11_atomic_fetch_add((_Atomic(int)*)(addr), delta, __ATOMIC_ACQ_REL)
+      |                                                        ^
+2 warnings generated.
+   [Ada]          opencv-core-sparse-typed_vector_iteration_impl.adb
+   [Ada]          opencv-internal.ads
+   [Ada]          opencv-core-internal.ads
+   [Ada]          opencv-core-internal-external_view_alignment.adb
+   [Ada]          opencv-core-int32_vec2_access.adb
+   [Ada]          opencv-core-int32_vec3_row_access.adb
+   [Ada]          opencv-core-sparse-float32_access.adb
+   [Ada]          opencv-core-sparse-module_interop.adb
+   [Ada]          opencv-core-int8_access.adb
+   [Ada]          opencv-core-float64_vec2_access.adb
+   [Ada]          opencv-core-sparse-uint8_vec4_access.adb
+   [Ada]          opencv-core-int16_vec4_buffer_access.adb
+   [Ada]          opencv-core-module_interop.adb
+   [Ada]          opencv-core-float32_access.adb
+   [Ada]          opencv-core-sparse-float64_vec2_access.adb
+   [Ada]          opencv-core-float32_matx3x3_conversions.adb
+   [Ada]          opencv-core-float16_vec3_row_access.adb
+   [Ada]          opencv-core-sparse-uint16_access.adb
+   [Ada]          opencv-core-sparse-int8_vec2_access.adb
+   [Ada]          opencv-core-int8_vec2_row_access.adb
+   [Ada]          opencv-core-int16_vec2_access.adb
+   [Ada]          opencv-core-sparse-int32_access.adb
+   [Ada]          opencv-core-int32_vec4_row_access.adb
+   [Ada]          opencv-core-float32_vec3.ads
+   [Ada]          opencv-core-int16_vec3.ads
+   [Ada]          opencv-core-int16_vec2.ads
+   [Ada]          opencv-core-float16_vec4_row_access.adb
+   [Ada]          opencv-core-uint8_vec4.ads
+   [Ada]          opencv-core-float32_vec2.ads
+   [Ada]          opencv-core-sparse-uint16_vec3_access.adb
+   [Ada]          opencv-core-fixed_matrices.ads
+   [Ada]          opencv-core-uint16_vec2_row_access.adb
+   [Ada]          opencv-core-float32_vec2_buffer_access.adb
+   [Ada]          opencv-core-float16_vec2_access.adb
+   [Ada]          opencv-core-int8_mat_view.adb
+   [Ada]          opencv-core-sparse-float32_vec2_access.adb
+   [Ada]          opencv-core-uint16_vec3_row_access.adb
+   [Ada]          opencv-core-int8_vec4_row_access.adb
+   [Ada]          opencv-core-sparse-float16_vec2_access.adb
+   [Ada]          opencv-core-float32_vec2_access.adb
+   [Ada]          opencv-core-uint16_vec3_access.adb
+   [Ada]          opencv-core-persistence.adb
+   [Ada]          opencv-core-float16_vec2_row_access.adb
+   [Ada]          opencv-core-sparse-int32_vec3_access.adb
+   [Ada]          opencv-core-int8_vec3_row_access.adb
+   [Ada]          opencv-core-uint16_vec4_row_access.adb
+   [Ada]          opencv-core-uint16_vec4_buffer_access.adb
+   [Ada]          opencv-core-uint8_vec3.ads
+   [Ada]          opencv-core-int16_vec4.ads
+   [Ada]          opencv-core-uint8_vec2.ads
+   [Ada]          opencv-core-float32_vec4.ads
+   [Ada]          opencv-core-transfers.adb
+   [Ada]          opencv-core-int32_vec2_row_access.adb
+   [Ada]          opencv-core-sparse-int16_vec3_access.adb
+   [Ada]          opencv-core-float32_vec3_buffer_access.adb
+   [Ada]          opencv-core-float16_vec2.ads
+   [Ada]          opencv-core-int32_vec2.ads
+   [Ada]          opencv-core-float16_mat_view.adb
+   [Ada]          opencv-core-int32_buffer_access.adb
+   [Ada]          opencv-core-uint16_vec2_buffer_access.adb
+   [Ada]          opencv-core-vectors.ads
+   [Ada]          opencv-core-sparse-int16_vec4_access.adb
+   [Ada]          opencv-core-sparse-int16_access.adb
+   [Ada]          opencv-core-int8_vec4.ads
+   [Ada]          opencv-core-sparse-int32_vec4_access.adb
+   [Ada]          opencv-core-int32_vec4_mat_view.adb
+   [Ada]          opencv-core-int32_vec3.ads
+   [Ada]          opencv-core-int32_vec3_mat_view.adb
+   [Ada]          opencv-core-float16_vec3.ads
+   [Ada]          opencv-core-uint16_row_access.adb
+   [Ada]          opencv-core-uint8_vec2_access.adb
+   [Ada]          opencv-core-sparse-uint8_access.adb
+   [Ada]          opencv-core-float32_mat_view.adb
+   [Ada]          opencv-core-uint16_vec4_access.adb
+   [Ada]          opencv-core-uint8_vec2_mat_view.adb
+   [Ada]          opencv-core-int16_vec3_buffer_access.adb
+   [Ada]          opencv-core-float16_buffer_access.adb
+   [Ada]          opencv-core-int8_vec2_access.adb
+   [Ada]          opencv-core-int16_row_access.adb
+   [Ada]          opencv-core-sparse-float16_access.adb
+   [Ada]          opencv-core-uint16_access.adb
+   [Ada]          opencv-core-float16_vec4_mat_view.adb
+   [Ada]          opencv-core-float16_access.adb
+   [Ada]          opencv-core-float16_vec3_mat_view.adb
+   [Ada]          opencv-core-float16_vec4.ads
+   [Ada]          opencv-core-sparse-uint16_vec4_access.adb
+   [Ada]          opencv-core-int32_vec4.ads
+   [Ada]          opencv-core-int32_vec2_mat_view.adb
+   [Ada]          opencv-core-uint16_mat_view.adb
+   [Ada]          opencv-core-uint16_vec3_buffer_access.adb
+   [Ada]          opencv-core-int8_vec2.ads
+   [Ada]          opencv-core-int8_vec3.ads
+   [Ada]          opencv-core-float32_vec4_buffer_access.adb
+   [Ada]          opencv-core-float32_row_access.adb
+   [Ada]          opencv-core-int16_vec2_buffer_access.adb
+   [Ada]          opencv-core-float16_vec2_mat_view.adb
+   [Ada]          opencv-core-uint8_buffer_access.adb
+   [Ada]          opencv-core-sparse-uint8_vec3_access.adb
+   [Ada]          opencv-core-uint8_vec4_mat_view.adb
+   [Ada]          opencv-core-uint8_vec3_mat_view.adb
+   [Ada]          opencv-core-sparse-float32_vec3_access.adb
+   [Ada]          opencv-core-int8_vec4_mat_view.adb
+   [Ada]          opencv-core-float64_vec4_mat_view.adb
+   [Ada]          opencv-core-uint16_vec3.ads
+   [Ada]          opencv-core-float64_vec3_mat_view.adb
+   [Ada]          opencv-core-int8_vec3_mat_view.adb
+   [Ada]          opencv-core-int16_vec3_row_access.adb
+   [Ada]          opencv-core-float64_vec2_row_access.adb
+   [Ada]          opencv-core-int16_vec2_mat_view.adb
+   [Ada]          opencv-core-uint16_buffer_access.adb
+   [Ada]          opencv-core-int8_vec2_buffer_access.adb
+   [Ada]          opencv-core-float32_matx3x3.ads
+   [Ada]          opencv-core-float16_vec3_access.adb
+   [Ada]          opencv-core-float16_vec4_buffer_access.adb
+   [Ada]          opencv-core-int8_buffer_access.adb
+   [Ada]          opencv-core-float64_buffer_access.adb
+   [Ada]          opencv-core-float32_vec3_row_access.adb
+   [Ada]          opencv-core-float32_vec3_access.adb
+   [Ada]          opencv-core-uint16_vec2_access.adb
+   [Ada]          opencv-core-uint16_vec4_mat_view.adb
+   [Ada]          opencv-core-uint16_vec2.ads
+   [Ada]          opencv-core-uint16_vec3_mat_view.adb
+   [Ada]          opencv-core-int8_vec4_access.adb
+   [Ada]          opencv-core-sparse-float16_vec3_access.adb
+   [Ada]          opencv-core-sparse-int32_vec2_access.adb
+   [Ada]          opencv-core-float64_vec3.ads
+   [Ada]          opencv-core-int16_vec4_row_access.adb
+   [Ada]          opencv-core-float64_vec4_buffer_access.adb
+   [Ada]          opencv-core-float32_vec2_mat_view.adb
+   [Ada]          opencv-core-uint8_vec4_access.adb
+   [Ada]          opencv-core-int8_row_access.adb
+   [Ada]          opencv-core-sparse-int8_access.adb
+   [Ada]          opencv-core-float32_vec4_row_access.adb
+   [Ada]          opencv-core-float64_mat_view.adb
+   [Ada]          opencv-core-uint8_vec4_buffer_access.adb
+   [Ada]          opencv-core-int32_vec2_buffer_access.adb
+   [Ada]          opencv-core-float64_vec2.ads
+   [Ada]          opencv-core-sparse-int16_vec2_access.adb
+   [Ada]          opencv-core-int8_vec3_buffer_access.adb
+   [Ada]          opencv-core-int32_vec3_access.adb
+   [Ada]          opencv-core-int16_buffer_access.adb
+   [Ada]          opencv-core-uint16_vec2_mat_view.adb
+   [Ada]          opencv.ads
+   [Ada]          opencv-core-float64_vec3_access.adb
+   [Ada]          opencv-core-sparse-int8_vec3_access.adb
+   [Ada]          opencv-core-float64_vec2_mat_view.adb
+   [Ada]          opencv-core-int8_vec2_mat_view.adb
+   [Ada]          opencv-core-int16_vec3_access.adb
+   [Ada]          opencv-core-float64_vec4_row_access.adb
+   [Ada]          opencv-core-float64_row_access.adb
+   [Ada]          opencv-core-int16_vec4_mat_view.adb
+   [Ada]          opencv-core-uint16_vec4.ads
+   [Ada]          opencv-core-sparse-float64_vec3_access.adb
+   [Ada]          opencv-core-int16_vec3_mat_view.adb
+   [Ada]          opencv-core-float32_vec2_row_access.adb
+   [Ada]          opencv-core-float32_buffer_access.adb
+   [Ada]          opencv-core-int32_access.adb
+   [Ada]          opencv-core-float64_vec3_row_access.adb
+   [Ada]          opencv-core-sparse-uint16_vec2_access.adb
+   [Ada]          opencv-core-int16_vec2_row_access.adb
+   [Ada]          opencv-core-float32_vec4_mat_view.adb
+   [Ada]          opencv-core-sparse.adb
+   [Ada]          opencv-core-float32_vec3_mat_view.adb
+   [Ada]          opencv-core-int32_vec3_buffer_access.adb
+   [Ada]          opencv-core-float64_vec4.ads
+   [Ada]          opencv-core-int32_row_access.adb
+   [Ada]          opencv-core-uint8_mat_view.adb
+   [Ada]          opencv-core-float64_vec3_buffer_access.adb
+   [Ada]          opencv-core-uint8_vec3_buffer_access.adb
+   [Ada]          opencv-core.adb
+   [Ada]          opencv-core-uint8_vec2_row_access.adb
+   [Ada]          opencv-core-sparse-float64_vec4_access.adb
+   [Ada]          opencv-core-sparse-int8_vec4_access.adb
+   [Ada]          opencv-core-float16_vec3_buffer_access.adb
+   [Ada]          opencv-core-int16_vec4_access.adb
+   [Ada]          opencv-core-int32_vec4_access.adb
+   [Ada]          opencv-core-float64_vec4_access.adb
+   [Ada]          opencv-core-sparse-uint8_vec2_access.adb
+   [Ada]          opencv-core-int16_access.adb
+   [Ada]          opencv-core-float16_row_access.adb
+   [Ada]          opencv-core-float64_vec2_buffer_access.adb
+   [Ada]          opencv-core-uint8_vec4_row_access.adb
+   [Ada]          opencv-core-float64_access.adb
+   [Ada]          opencv-core-uint8_access.adb
+   [Ada]          opencv-core-uint8_vec3_access.adb
+   [Ada]          opencv-core-int32_vec4_buffer_access.adb
+   [Ada]          opencv-core-uint8_vec2_buffer_access.adb
+   [Ada]          opencv-core-int32_mat_view.adb
+   [Ada]          opencv-core-sparse-float64_access.adb
+   [Ada]          opencv-core-uint8_row_access.adb
+   [Ada]          opencv-core-int8_vec3_access.adb
+   [Ada]          opencv-core-sparse-float16_vec4_access.adb
+   [Ada]          opencv-core-float16_vec2_buffer_access.adb
+   [Ada]          opencv-core-uint8_vec3_row_access.adb
+   [Ada]          opencv-core-float32_vec4_access.adb
+   [Ada]          opencv-core-int8_vec4_buffer_access.adb
+   [Ada]          opencv-core-float16_vec4_access.adb
+   [Ada]          opencv-core-int16_mat_view.adb
+   [Ada]          opencv-core-sparse-float32_vec4_access.adb
+Build Libraries
+   [gprlib]       opencv_core_shim.lexch
+   [gprlib]       opencv_core_ada.lexch
+   [link library] libopencv_core_shim.dylib
+   [archive]      libopencv_core_ada.a
+   [index]        libopencv_core_ada.a
+Bind
+   [gprbind]      core_consumer.bexch
+   [Ada]          core_consumer.ali
+Link
+   [link]         core_consumer.adb
+Success: Build finished successfully in 32.53 seconds.

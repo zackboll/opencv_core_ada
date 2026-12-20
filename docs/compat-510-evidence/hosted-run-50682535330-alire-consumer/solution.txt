@@ -1,0 +1,23 @@
+core_consumer=0.1.0-dev: 
+Origin: path /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/core-alire-consumer.loJLRsoN/core_consumer
+Properties:
+   Author: Your Name
+   Description: 
+   Executable: core_consumer
+   License: MIT OR Apache-2.0 WITH LLVM-exception
+   Maintainer: Your Name <example@example.com>
+   Name: core_consumer
+   Version: 0.1.0-dev
+   Website: 
+Dependencies (direct):
+   opencv_core~0.5.2
+Pins (direct):
+   opencv_core = { path='../opencv_core' }
+Dependencies (solution):
+   opencv=5.1.0+_5
+   opencv_core=0.5.2 (pinned)
+   pkg_config=3.0.11
+Dependencies (graph):
+   core_consumer=0.1.0-dev --> opencv_core=0.5.2 (~0.5.2)
+   opencv_core=0.5.2       --> opencv=5.1.0+_5 (*)
+   opencv_core=0.5.2       --> pkg_config=3.0.11 (*)

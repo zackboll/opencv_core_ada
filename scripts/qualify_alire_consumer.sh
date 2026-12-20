@@ -20,6 +20,21 @@
 # succeed; nothing is masked.
 # Usage: qualify_alire_consumer.sh EVIDENCE_DIR [EXPECTED_OPENCV_VERSION]
 # EXPECTED_OPENCV_VERSION defaults to pkg-config's opencv5/opencv4 version.
+#
+# R2: the verifier compares filesystem identities, so the toolchain roots
+# derived here from `command -v gnat gprbuild` match GPRinspect's spelling of
+# the same directories on case-insensitive volumes. Roots are de-duplicated,
+# the consumer's Alire executable is passed for PATH checks and the work
+# directory is recorded. Optional environment:
+#   CORE_CONSUMER_PROHIBITED  colon-separated further checkouts the consumer
+#                             must not reference (e.g. the development tree
+#                             when this script runs from a disposable clone).
+#   CORE_CONSUMER_WITHDRAW_CHECKOUT=1  rename this checkout aside after the
+#                             snapshot is exported, so init, resolution,
+#                             build, inspection and the run happen with the
+#                             source tree unavailable; it is restored (same
+#                             inode) before verification. Use only in a
+#                             disposable or CI checkout.
 set -eu
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd -P)
 evidence=${1:?evidence directory required}
@@ -79,6 +94,30 @@ echo "expected OpenCV $expected" | tee "$evidence/expected-opencv.txt"
 git -C "$root" rev-parse HEAD 'HEAD^{tree}' > "$evidence/candidate.txt"
 mkdir "$work/opencv_core"
 git -C "$root" archive HEAD | tar -x -C "$work/opencv_core"
+echo "$work" > "$evidence/work.txt"
+
+withdrawn=
+restore_checkout() {
+    if [ -n "$withdrawn" ]; then
+        if [ -e "$root" ]; then
+            echo "error: $root was recreated while withdrawn; left at $withdrawn" >&2
+            exit 1
+        fi
+        mv "$withdrawn" "$root"
+        withdrawn=
+        echo "restored checkout $root" | tee -a "$evidence/withdrawal.txt"
+    fi
+}
+if [ "${CORE_CONSUMER_WITHDRAW_CHECKOUT:-0}" = 1 ]; then
+    withdrawn="$root.withdrawn.$$"
+    test ! -e "$withdrawn"
+    trap 'restore_checkout' EXIT
+    trap 'exit 1' HUP INT TERM
+    mv "$root" "$withdrawn"
+    test ! -e "$root"
+    echo "withdrew checkout $root (unavailable during resolution, build and run)" |
+        tee "$evidence/withdrawal.txt"
+fi
 
 cd "$work"
 alr -n init --bin core_consumer > "$evidence/init.log" 2>&1
@@ -94,7 +133,9 @@ alr -n exec -- gprinspect -P core_consumer.gpr -r --attributes \
     --display=json-compact > "$evidence/gprinspect.json"
 cp "$work/opencv_core/config/opencv_core_install.gpr" "$evidence/"
 toolchains=$(alr -n exec -- sh -c \
-    'for tool in gnat gprbuild; do dirname "$(dirname "$(command -v "$tool")")"; done')
+    'for tool in gnat gprbuild; do dirname "$(dirname "$(command -v "$tool")")"; done' |
+    sort -u)
+printf '%s\n' "$toolchains" > "$evidence/toolchains.txt"
 
 # Run with no access to the development checkout: from /, with a minimal
 # environment carrying only the loader path the consumer itself needs.
@@ -113,17 +154,29 @@ case "$(uname -s)" in
         } > "$evidence/linkage.txt" ;;
     *)
         shim=$(find "$work/opencv_core/lib" -name 'libopencv_core_shim*.so*' | head -1)
+        # "PATH:" headers let the verifier resolve $ORIGIN entries.
         {
+            echo "$bin:"
             (cd / && env -i "$(command -v ldd)" "$bin")
             readelf -d "$bin" | grep -E 'NEEDED|RPATH|RUNPATH'
-            if [ -n "$shim" ]; then (cd / && env -i "$(command -v ldd)" "$shim"); fi
+            if [ -n "$shim" ]; then
+                echo "$shim:"
+                (cd / && env -i "$(command -v ldd)" "$shim")
+                readelf -d "$shim" | grep -E 'NEEDED|RPATH|RUNPATH'
+            fi
         } > "$evidence/linkage.txt" ;;
 esac
 cat "$evidence/linkage.txt"
 
+restore_checkout
 set --
 for toolchain in $toolchains; do set -- "$@" --toolchain "$toolchain"; done
+IFS=:
+for prohibited in ${CORE_CONSUMER_PROHIBITED:-}; do
+    if [ -n "$prohibited" ]; then set -- "$@" --checkout "$prohibited"; fi
+done
+IFS=$old_ifs
 python3 "$work/opencv_core/scripts/verify_alire_consumer_isolation.py" \
     --evidence "$evidence" --checkout "$root" --work "$work" \
-    --opencv-version "$expected" "$@"
+    --alire "$work/tools/alr" --opencv-version "$expected" "$@"
 echo "PASS clean external Alire consumer"

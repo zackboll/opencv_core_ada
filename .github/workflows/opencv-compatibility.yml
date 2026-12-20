@@ -264,6 +264,13 @@ jobs:
           alr -n exec -- python3 -m unittest discover -s tests -p test_external_shim_install.py -v
           sh scripts/validate_installed_mat_consumer.sh
 
+      # CORE-COMPAT-510-001-R2: Linux keeps case-sensitive identity semantics.
+      - name: Linux consumer isolation filesystem identity controls
+        run: |
+          set -eu
+          CORE_REQUIRE_FILESYSTEM_CONTROLS=case-sensitive,symlink \
+            python3 -m unittest discover -s scripts -p 'test_verify_alire_consumer_isolation.py' -v
+
   ubuntu-arm64:
     name: OpenCV Ubuntu 24.04 ARM64
     runs-on: ubuntu-24.04-arm
@@ -876,6 +883,25 @@ jobs:
           python3 -m unittest discover -s scripts -p 'test_verify_macos_opencv_rolling.py' -v
           python3 -m unittest discover -s scripts -p 'test_verify_alire_consumer_isolation.py' -v
 
+      # CORE-COMPAT-510-001-R2: real macOS filesystem identity controls. The
+      # runner's default APFS volume is case-insensitive; a case-sensitive
+      # APFS image is attached without privileges. Every class is required,
+      # so an unavailable volume fails instead of skipping.
+      - name: macOS filesystem identity regression controls
+        run: |
+          set -eu
+          image="$RUNNER_TEMP/case-sensitive.dmg"
+          hdiutil create -size 64m -fs 'Case-sensitive APFS' -volname R2CaseSensitive "$image"
+          mount_point="$RUNNER_TEMP/case-sensitive"
+          mkdir -p "$mount_point"
+          hdiutil attach -nobrowse -mountpoint "$mount_point" "$image"
+          trap 'hdiutil detach "$mount_point" || hdiutil detach -force "$mount_point"' EXIT
+          diskutil info "$mount_point" | grep -i 'File System Personality'
+          diskutil info / | grep -i 'File System Personality'
+          CORE_CASE_SENSITIVE_DIR="$mount_point" \
+          CORE_REQUIRE_FILESYSTEM_CONTROLS=case-insensitive,case-sensitive,symlink \
+            python3 -m unittest discover -s scripts -p 'test_verify_alire_consumer_isolation.py' -v
+
       # Install before Alire setup so alr exec cannot provision a different
       # OpenCV first. Plain install/upgrade uses the current Homebrew catalog.
       # No failure is masked: `brew outdated` decides whether an upgrade is
@@ -1028,8 +1054,12 @@ jobs:
           set -eu
           expected=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["opencv5_pkg_config"])' \
             "$RUNNER_TEMP/rolling-evidence/homebrew-inventory.json")
-          sh scripts/qualify_alire_consumer.sh \
+          # R2: the checkout is withdrawn (renamed aside) from snapshot export
+          # until verification, so the consumer resolves, builds, inspects
+          # and runs with the development source tree unavailable.
+          CORE_CONSUMER_WITHDRAW_CHECKOUT=1 sh scripts/qualify_alire_consumer.sh \
             "$RUNNER_TEMP/rolling-evidence/alire-consumer" "$expected"
+          test -f scripts/qualify_alire_consumer.sh
           python3 scripts/verify_macos_opencv_rolling.py --shim-dir lib \
             --expect "$RUNNER_TEMP/rolling-evidence/homebrew-inventory.json"
 
