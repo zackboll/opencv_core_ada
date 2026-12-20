@@ -82,6 +82,8 @@ function pick(key, specLine, form) {
       async function atLine(url, file, line) {
         assert.equal(page.url(), url);
         const target = page.locator(`#L${line}`);
+        // The new URL can be visible before Chromium parses the destination line.
+        await target.waitFor({state: 'attached'});
         assert.equal(await target.count(), 1);
         assert.equal(await target.textContent(), sourceLines(file)[line - 1]);
         assert.equal(await page.locator(`#L${line} .source-line-number`).getAttribute('aria-label'), `Line ${line}`);

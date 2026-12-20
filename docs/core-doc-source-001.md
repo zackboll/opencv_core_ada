@@ -510,3 +510,89 @@ After any change to `src/*.ad[sb]` or the native output, requalify:
 5. Review the record, then pin `RECORD_SHA`.
 
 [release-0110]: https://github.com/zackboll/ada-gnatdoc-enhancer/releases/tag/v0.1.10
+
+## Baseline reconciliation (CORE-DOC-SOURCE-001-R2)
+
+[PR #105](https://github.com/zackboll/opencv_core_ada/pull/105) retains its
+original branch and history. The previously qualified head was
+`73e72de9c5fb0819ee46d7a03f348a0828780b30`, tree
+`86275c1794cd2751dca14aa2c8c23c4249dbfe63`. A normal, conflict-free merge
+(`a9a3d5c5bb5c180d6fdc37bc68a93706336b1280`) incorporated refreshed `main`
+at `188e4281ada12f5c185bddc62329d6141db4cc19`, tree
+`582dd32079b2c3b9fb745a5ea4cab898f5cff4be`. That main commit is the
+[PR #106](https://github.com/zackboll/opencv_core_ada/pull/106) merge of
+`96ba96bf263f29ea89381b878f2c005d1a7e3463` (2026-12-20 03:30:10 UTC).
+
+The delta against refreshed main is documentation-only. The compatibility
+workflow, exact macOS dependency verifier, installer, bottle pins, and
+verifier tests match main byte-for-byte. Production Ada and C/C++, GPR and
+Alire declarations, AUnit tests, and numerical tolerances are unchanged.
+The historical qualification and authorization files were not regenerated.
+
+### Evidence reconciliation
+
+- **Release provenance rerun.** Fresh official GitHub release downloads match
+  all four R1 digests, `SHA256SUMS`, and the release API. The tag object, peeled
+  commit, tree, and provenance record agree; the tag is unsigned. The wheel's
+  package bytes match the tagged source. CI continues to use the same
+  checksum-pinned installer as local generation. The installer regression
+  gate passed all 18 tests.
+- **Clean-generation and replay evidence reused.** Neither PR #106 nor the R2
+  browser-test change affects GNATdoc, the compiler/project inputs, staging,
+  the renderer, dependency pins, or any authored publication inputs. The two
+  R1 clean generation ledgers still agree, including with the retained
+  publication once paths are sorted consistently. The R1 Ubuntu map selection,
+  enhancement replay and Python 3.12/3.13 output equivalence therefore remain
+  applicable. Neither a new two-checkout campaign nor a new authorization was
+  needed.
+- **Publication rerun.** One local generation on the integrated tree passed
+  with zero warnings (warning delta 0/0); its 197 native and 573 published
+  files matched the R1 clean inventories and hashes exactly. The released
+  verifier, independent source oracle, link/anchor validator, and both
+  historical comparators passed. The oracle verified the source bytes and
+  physical line anchors, 195 specifications, 167 bodies, 362/362 static API
+  backlinks, 1,287 declaration-to-specification destinations, and 724
+  ALI-backed callable destinations (44 expression functions). The 347
+  categorized body omissions and six native declarations without source
+  destinations remain excluded.
+- **Python qualification split.** The R1 results of 247 documentation tests
+  each on Python 3.11, 3.12 and 3.13 are reused: those test modules, fixtures,
+  tool/dependency pins and expected publication are unchanged by R2. PR #106
+  adds one module to CI's `test_*.py` discovery. Its 14 fixture tests were
+  run separately and passed on each of Python 3.11.17, 3.12.15 and 3.13.16.
+  The combined discovery now includes 261 tests; this is not a claim that the
+  entire expanded suite was rerun locally on each interpreter. The fixtures
+  do not replace the hosted macOS dependency and AUnit checks.
+- **Source-browser gate rerun.** The first HTTP replay exposed a timing race:
+  Chromium had reached the expected URL before the target line was attached.
+  The test now waits for that exact anchor before asserting uniqueness, text,
+  and highlighting. No generated markup or expected destination changed.
+  Chromium 156.0.8078.4 (Playwright 1.64.1) then passed 22 journeys and 44
+  API returns in each mode, prefixed HTTP and offline `file://`, with
+  JavaScript disabled. Both reports and representative screenshots were
+  retained. The other R1 browser results are reused: those tests and all
+  publication bytes are unchanged.
+- **Syntax and policy rerun.** Actionlint 1.7.12 and shell syntax checks passed.
+  The older actionlint 1.7.7 did not recognize the unchanged `macos-26` label.
+  The documentation build uploads a review artifact on PRs and captures both
+  source-browser reports. Configure/upload for production Pages and the deploy
+  job require a push to `refs/heads/main`. Optional compatibility job conditions
+  are unchanged; no deployment or release action was requested.
+
+R1 hosted evidence was checked against the actual [documentation job log]
+and downloaded artifacts. Review artifact `17334890131` includes all 573 files
+and 362 source pages, plus the source stylesheet. The only difference from the
+Debian publication is the expected staged-config hash in `api/presentation.json`.
+Diagnostics artifact `17334596505` contains both browser reports, each with
+22 journeys and 44 API returns. That run checked out the R1 head, so it does
+not qualify the delivered R2 head.
+
+R2 hosted qualification must verify the actual documentation logs and both
+artifacts, the exact macOS ARM64 four-package baseline and 2,054/2,054 AUnit
+results, Core API audit evidence, cross-configuration controls, GNAT 12
+production, and GNAT 12 aggregate source-unit controls on the delivered head
+or verified merge-preview tree. Independent manual technical review is a
+separate gate. Keep the PR open; neither this record nor a successful local
+run authorizes merging, releasing, or deploying Pages.
+
+[documentation job log]: https://github.com/zackboll/opencv_core_ada/actions/runs/50545565333/job/155962849015
