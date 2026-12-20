@@ -10,7 +10,8 @@ async function visible(page, symbol) {
   const simple = symbol.slice(symbol.lastIndexOf('.') + 1);
   const frame = page.frameLocator('iframe[name="document-content"]');
   await frame.locator('h4:target', {hasText: new RegExp(`^${simple}$`)}).waitFor();
-  assert.match(await frame.locator('h4:target + pre').textContent(),
+  // Schema-2 source links precede the snippet (CORE-DOC-SOURCE-001-R1).
+  assert.match(await frame.locator('h4:target ~ pre').first().textContent(),
     new RegExp(`^type ${simple}\\b`));
   await page.frame({name: 'document-content'}).waitForFunction(() => {
     const r = document.querySelector('h4:target')?.getBoundingClientRect();

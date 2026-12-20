@@ -23,8 +23,16 @@ class CrossReferenceError(ValueError):
 
 IDENT = r"[A-Za-z][A-Za-z0-9_]*"
 NAME = IDENT + r"(?:\." + IDENT + r")*"
+# CORE-DOC-SOURCE-001-R1: tolerate only the exact released schema-2 source
+# links between a native heading and its snippet (non-capturing, so group
+# numbers are unchanged). verify_core_source_view reconstructs every such link
+# from independent evidence and removes it before the publication oracle runs.
+SOURCE_LINKS = (
+    r'(?:<a class="view-source" target="_top" href="source/public/[^"<>#]+\.html#L[1-9][0-9]*">'
+    r'View specification</a>(?: <a class="view-source" target="_top" '
+    r'href="source/public/[^"<>#]+\.html#L[1-9][0-9]*">View body</a>)?)?')
 SECTION = re.compile(
-    r"<h4 id=([^ >]+)>([^<]+)</h4>"
+    r"<h4 id=([^ >]+)>([^<]+)</h4>" + SOURCE_LINKS +
     r"<pre class=ada-code-snippet><code>(.*?)</code></pre>", re.S)
 LINK = re.compile(
     r'<a class="type-reference" href="([^"<>]+)" '

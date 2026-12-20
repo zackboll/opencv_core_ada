@@ -43,7 +43,9 @@ if (evidence) fs.mkdirSync(evidence, {recursive: true});
         }
         for (const expected of oracle.size_references) {
           await page.goto(new URL(expected.page + '#' + expected.anchor, base).href);
-          const reference = page.locator(`h4[id="${expected.anchor}"] + pre a[data-type="opencv.size"]`);
+          // Schema-2 source links precede the snippet (CORE-DOC-SOURCE-001-R1).
+          const reference = page.locator(`h4[id="${expected.anchor}"] ~ pre`).first()
+            .locator('a[data-type="opencv.size"]');
           assert.equal(await reference.getAttribute('href'), expected.destination);
           await reference.click();
           await page.locator('h4:target', {hasText: /^Size$/}).waitFor();

@@ -43,9 +43,9 @@ class Examples(unittest.TestCase):
         self.check()
 
     def test_stylesheet_is_official_wheel_bytes(self):
-        wheel = ROOT / '.doc-tools/enhancer-release/ada_gnatdoc_enhancer-0.1.5-py3-none-any.whl'
+        wheel = ROOT / '.doc-tools/enhancer-release/ada_gnatdoc_enhancer-0.1.10-py3-none-any.whl'
         self.assertEqual(digest(wheel.read_bytes()),
-                         'd712d330f213fc1909a66c47bc2c7e5e15d5ec687222bea3c4922f5243db4247')
+                         'a330ad5f13ebef89032af80ea6ce170caf4ce78ea0e845e32d4659807ec1c553')
         with zipfile.ZipFile(wheel) as archive:
             css = archive.read('ada_gnatdoc_enhancer/' + STYLESHEET)
         self.assertEqual(digest(css), CSS_SHA)
@@ -155,7 +155,13 @@ class Examples(unittest.TestCase):
             self.check()
 
     def test_wrong_enhancer_version(self):
-        self.mutation('api/presentation.json', lambda text: text.replace('0.1.5', '0.1.3'))
+        path = self.site / 'api/presentation.json'
+        original = path.read_bytes()
+        for version in ('0.1.3', '0.1.5', '0.1.9'):
+            with self.subTest(version=version):
+                self.mutation('api/presentation.json',
+                              lambda text: text.replace('"0.1.10"', f'"{version}"'))
+                path.write_bytes(original)
 
     def test_ambiguous_or_changed_home_source_rejected(self):
         root = Path(self.temp.name) / 'inputs'
