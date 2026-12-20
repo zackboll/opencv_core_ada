@@ -16,6 +16,12 @@ package body Module_Bridge_Probe is
      Convention    => C,
      External_Name => "opencv_core_module_probe_version_major";
 
+   function Probe_Version_Minor return C_Int32
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_module_probe_version_minor";
+
    function Probe_Input
      (Handle  : OpenCV.Core.Module_Interop.Input_Mat_Handle;
       Rows    : access C_Int32;
@@ -130,6 +136,15 @@ package body Module_Bridge_Probe is
    begin
       return Natural (Probe_Version_Major);
    end OpenCV_Major_Version;
+
+   function OpenCV_Version_At_Least (Major, Minor : Natural) return Boolean is
+      Actual_Major : constant Natural := Natural (Probe_Version_Major);
+   begin
+      return
+        Actual_Major > Major
+        or else (Actual_Major = Major
+                 and then Natural (Probe_Version_Minor) >= Minor);
+   end OpenCV_Version_At_Least;
 
    procedure Inspect
      (Handle      : OpenCV.Core.Module_Interop.Input_Mat_Handle;

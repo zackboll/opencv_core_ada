@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased — OpenCV 5.1 compatibility (CORE-COMPAT-510-001)
+
+- Supported range extended to **OpenCV 4.1 through 5.1**. No public Ada,
+  C ABI, header or SONAME change; see the
+  [qualification record](docs/core-compat-510-001.md). The pinned authored
+  README/guide range statements are updated by a separate documentation
+  requalification.
+- Shim compatibility on OpenCV ≥ 5.1 keeps documented contracts: empty
+  `Reduce` returns one row/column; empty `Insert_Channel`/`Extract_Channel`
+  and zero-border `Copy_Make_Border` keep working; floating `Abs_Diff` never
+  returns −0; UMat `Sqrt` gives NaN for negative inputs, including −∞, when
+  OpenCL is inactive; masked UMat bitwise operations zero the unselected
+  elements of a reallocated destination with OpenCL active.
+- Empty-result metadata for `Convert_To`, `Normalize`, `Multiply`, `Minimum`
+  and `Maximum` destinations follows native OpenCV 5.1, as already
+  documented.
+- New required CI lanes: Debian 13 OpenCV 5.1.0 (digest-verified) and
+  rolling current-Homebrew macOS ARM64. The pinned historical macOS 5.0 lane
+  is unchanged. Ten focused regressions (2,064 tests), native and actual-shim
+  probes, and a clean external Alire consumer qualification were added.
+
 ## 0.5.2 — source-release candidate, not published or indexed
 
 Based on main `2267853c089b4fcbc2c7496ae97f862db9dd1234`, incorporating merged

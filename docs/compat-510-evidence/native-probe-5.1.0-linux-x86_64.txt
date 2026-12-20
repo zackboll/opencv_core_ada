@@ -1,0 +1,489 @@
+opencv_version=5.1.0
+have_opencl=1
+threads=32
+build|Baseline:                    SSE SSE2 SSE3
+build|Dispatched code generation:  SSE4_1 SSE4_2 AVX FP16 AVX2 AVX_VNNI AVX512_SKX AVX512_CLX
+build|Parallel framework:            pthreads
+build|Custom HAL:                  YES (ipp (ver 0.0.1))
+build|OpenCL:                        YES (no extra features)
+build|Lapack:                      YES (Built-In libclapack)
+absdiff_half_Mat_w1|optimized=0 opencl_active=0|ok asymmetric=0 negative_zero=0 fwd=4400 rev=4400
+absdiff_half_Mat_w1|optimized=0 opencl_active=1 device=gfx1100|ok asymmetric=0 negative_zero=0 fwd=4400 rev=4400
+absdiff_half_Mat_w1|optimized=1 opencl_active=0|ok asymmetric=0 negative_zero=0 fwd=4400 rev=4400
+absdiff_half_Mat_w1|optimized=1 opencl_active=1 device=gfx1100|ok asymmetric=0 negative_zero=0 fwd=4400 rev=4400
+absdiff_half_Mat_w64|optimized=0 opencl_active=0|ok asymmetric=0 negative_zero=0 fwd=4400,4700,2,7bff,0,0,0,0 rev=4400,4700,2,7bff,0,0,0,0
+absdiff_half_Mat_w64|optimized=0 opencl_active=1 device=gfx1100|ok asymmetric=0 negative_zero=0 fwd=4400,4700,2,7bff,0,0,0,0 rev=4400,4700,2,7bff,0,0,0,0
+absdiff_half_Mat_w64|optimized=1 opencl_active=0|ok asymmetric=0 negative_zero=0 fwd=4400,4700,2,7bff,0,0,0,0 rev=4400,4700,2,7bff,0,0,0,0
+absdiff_half_Mat_w64|optimized=1 opencl_active=1 device=gfx1100|ok asymmetric=0 negative_zero=0 fwd=4400,4700,2,7bff,0,0,0,0 rev=4400,4700,2,7bff,0,0,0,0
+absdiff_half_Mat_w67|optimized=0 opencl_active=0|ok asymmetric=0 negative_zero=0 fwd=4400,4700,2,7bff,0,0,0,0 rev=4400,4700,2,7bff,0,0,0,0
+absdiff_half_Mat_w67|optimized=0 opencl_active=1 device=gfx1100|ok asymmetric=0 negative_zero=0 fwd=4400,4700,2,7bff,0,0,0,0 rev=4400,4700,2,7bff,0,0,0,0
+absdiff_half_Mat_w67|optimized=1 opencl_active=0|ok asymmetric=0 negative_zero=0 fwd=4400,4700,2,7bff,0,0,0,0 rev=4400,4700,2,7bff,0,0,0,0
+absdiff_half_Mat_w67|optimized=1 opencl_active=1 device=gfx1100|ok asymmetric=0 negative_zero=0 fwd=4400,4700,2,7bff,0,0,0,0 rev=4400,4700,2,7bff,0,0,0,0
+absdiff_half_Mat_w8|optimized=0 opencl_active=0|ok asymmetric=2 negative_zero=2 fwd=4400,4700,2,7bff,0,0,0,8000 rev=4400,4700,2,7bff,0,0,8000,0
+absdiff_half_Mat_w8|optimized=0 opencl_active=1 device=gfx1100|ok asymmetric=2 negative_zero=2 fwd=4400,4700,2,7bff,0,0,0,8000 rev=4400,4700,2,7bff,0,0,8000,0
+absdiff_half_Mat_w8|optimized=1 opencl_active=0|ok asymmetric=2 negative_zero=2 fwd=4400,4700,2,7bff,0,0,0,8000 rev=4400,4700,2,7bff,0,0,8000,0
+absdiff_half_Mat_w8|optimized=1 opencl_active=1 device=gfx1100|ok asymmetric=2 negative_zero=2 fwd=4400,4700,2,7bff,0,0,0,8000 rev=4400,4700,2,7bff,0,0,8000,0
+absdiff_half_UMat_w1|optimized=0 opencl_active=0|ok asymmetric=0 negative_zero=0 fwd=4400 rev=4400
+absdiff_half_UMat_w1|optimized=0 opencl_active=1 device=gfx1100|ok asymmetric=0 negative_zero=0 fwd=4400 rev=4400
+absdiff_half_UMat_w1|optimized=1 opencl_active=0|ok asymmetric=0 negative_zero=0 fwd=4400 rev=4400
+absdiff_half_UMat_w1|optimized=1 opencl_active=1 device=gfx1100|ok asymmetric=0 negative_zero=0 fwd=4400 rev=4400
+absdiff_half_UMat_w64|optimized=0 opencl_active=0|ok asymmetric=0 negative_zero=0 fwd=4400,4700,2,7bff,0,0,0,0 rev=4400,4700,2,7bff,0,0,0,0
+absdiff_half_UMat_w64|optimized=0 opencl_active=1 device=gfx1100|ok asymmetric=0 negative_zero=0 fwd=4400,4700,2,7bff,0,0,0,0 rev=4400,4700,2,7bff,0,0,0,0
+absdiff_half_UMat_w64|optimized=1 opencl_active=0|ok asymmetric=0 negative_zero=0 fwd=4400,4700,2,7bff,0,0,0,0 rev=4400,4700,2,7bff,0,0,0,0
+absdiff_half_UMat_w64|optimized=1 opencl_active=1 device=gfx1100|ok asymmetric=0 negative_zero=0 fwd=4400,4700,2,7bff,0,0,0,0 rev=4400,4700,2,7bff,0,0,0,0
+absdiff_half_UMat_w67|optimized=0 opencl_active=0|ok asymmetric=0 negative_zero=0 fwd=4400,4700,2,7bff,0,0,0,0 rev=4400,4700,2,7bff,0,0,0,0
+absdiff_half_UMat_w67|optimized=0 opencl_active=1 device=gfx1100|ok asymmetric=0 negative_zero=0 fwd=4400,4700,2,7bff,0,0,0,0 rev=4400,4700,2,7bff,0,0,0,0
+absdiff_half_UMat_w67|optimized=1 opencl_active=0|ok asymmetric=0 negative_zero=0 fwd=4400,4700,2,7bff,0,0,0,0 rev=4400,4700,2,7bff,0,0,0,0
+absdiff_half_UMat_w67|optimized=1 opencl_active=1 device=gfx1100|ok asymmetric=0 negative_zero=0 fwd=4400,4700,2,7bff,0,0,0,0 rev=4400,4700,2,7bff,0,0,0,0
+absdiff_half_UMat_w8|optimized=0 opencl_active=0|ok asymmetric=2 negative_zero=2 fwd=4400,4700,2,7bff,0,0,0,8000 rev=4400,4700,2,7bff,0,0,8000,0
+absdiff_half_UMat_w8|optimized=0 opencl_active=1 device=gfx1100|ok asymmetric=2 negative_zero=2 fwd=4400,4700,2,7bff,0,0,0,8000 rev=4400,4700,2,7bff,0,0,8000,0
+absdiff_half_UMat_w8|optimized=1 opencl_active=0|ok asymmetric=2 negative_zero=2 fwd=4400,4700,2,7bff,0,0,0,8000 rev=4400,4700,2,7bff,0,0,8000,0
+absdiff_half_UMat_w8|optimized=1 opencl_active=1 device=gfx1100|ok asymmetric=2 negative_zero=2 fwd=4400,4700,2,7bff,0,0,0,8000 rev=4400,4700,2,7bff,0,0,8000,0
+convertTo_empty_Mat_typed0_scaled0|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_Mat_typed0_scaled0|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_Mat_typed0_scaled0|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_Mat_typed0_scaled0|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_Mat_typed0_scaled1|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_Mat_typed0_scaled1|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_Mat_typed0_scaled1|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_Mat_typed0_scaled1|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_Mat_typed1_scaled0|optimized=0 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=8UC3 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_Mat_typed1_scaled0|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=8UC3 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_Mat_typed1_scaled0|optimized=1 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=8UC3 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_Mat_typed1_scaled0|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=8UC3 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_Mat_typed1_scaled1|optimized=0 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=8UC3 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_Mat_typed1_scaled1|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=8UC3 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_Mat_typed1_scaled1|optimized=1 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=8UC3 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_Mat_typed1_scaled1|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=8UC3 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_UMat_typed0_scaled0|optimized=0 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=8UC1 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_UMat_typed0_scaled0|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=8UC1 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_UMat_typed0_scaled0|optimized=1 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=8UC1 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_UMat_typed0_scaled0|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=8UC1 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_UMat_typed0_scaled1|optimized=0 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=8UC1 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_UMat_typed0_scaled1|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=8UC1 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_UMat_typed0_scaled1|optimized=1 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=8UC1 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_UMat_typed0_scaled1|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=8UC1 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_UMat_typed1_scaled0|optimized=0 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=8UC1 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_UMat_typed1_scaled0|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=8UC1 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_UMat_typed1_scaled0|optimized=1 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=8UC1 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_UMat_typed1_scaled0|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=8UC1 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_UMat_typed1_scaled1|optimized=0 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=8UC1 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_UMat_typed1_scaled1|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=8UC1 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_UMat_typed1_scaled1|optimized=1 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=8UC1 alias_shape=2x3 alias_type=16SC2
+convertTo_empty_UMat_typed1_scaled1|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=8UC1 alias_shape=2x3 alias_type=16SC2
+copyMakeBorder_empty_typed0_border0|optimized=0 opencl_active=0|cv::Exception func=copyMakeBorder code=-215 err=!_src.empty()
+copyMakeBorder_empty_typed0_border0|optimized=0 opencl_active=1 device=gfx1100|cv::Exception func=copyMakeBorder code=-215 err=!_src.empty()
+copyMakeBorder_empty_typed0_border0|optimized=1 opencl_active=0|cv::Exception func=copyMakeBorder code=-215 err=!_src.empty()
+copyMakeBorder_empty_typed0_border0|optimized=1 opencl_active=1 device=gfx1100|cv::Exception func=copyMakeBorder code=-215 err=!_src.empty()
+copyMakeBorder_empty_typed0_border1|optimized=0 opencl_active=0|cv::Exception func=copyMakeBorder code=-215 err=!_src.empty()
+copyMakeBorder_empty_typed0_border1|optimized=0 opencl_active=1 device=gfx1100|cv::Exception func=copyMakeBorder code=-215 err=!_src.empty()
+copyMakeBorder_empty_typed0_border1|optimized=1 opencl_active=0|cv::Exception func=copyMakeBorder code=-215 err=!_src.empty()
+copyMakeBorder_empty_typed0_border1|optimized=1 opencl_active=1 device=gfx1100|cv::Exception func=copyMakeBorder code=-215 err=!_src.empty()
+copyMakeBorder_empty_typed1_border0|optimized=0 opencl_active=0|cv::Exception func=copyMakeBorder code=-215 err=!_src.empty()
+copyMakeBorder_empty_typed1_border0|optimized=0 opencl_active=1 device=gfx1100|cv::Exception func=copyMakeBorder code=-215 err=!_src.empty()
+copyMakeBorder_empty_typed1_border0|optimized=1 opencl_active=0|cv::Exception func=copyMakeBorder code=-215 err=!_src.empty()
+copyMakeBorder_empty_typed1_border0|optimized=1 opencl_active=1 device=gfx1100|cv::Exception func=copyMakeBorder code=-215 err=!_src.empty()
+copyMakeBorder_empty_typed1_border1|optimized=0 opencl_active=0|cv::Exception func=copyMakeBorder code=-215 err=!_src.empty()
+copyMakeBorder_empty_typed1_border1|optimized=0 opencl_active=1 device=gfx1100|cv::Exception func=copyMakeBorder code=-215 err=!_src.empty()
+copyMakeBorder_empty_typed1_border1|optimized=1 opencl_active=0|cv::Exception func=copyMakeBorder code=-215 err=!_src.empty()
+copyMakeBorder_empty_typed1_border1|optimized=1 opencl_active=1 device=gfx1100|cv::Exception func=copyMakeBorder code=-215 err=!_src.empty()
+extractChannel_empty_default|optimized=0 opencl_active=0|cv::Exception func=mixChannels code=-215 err=!src[i].empty() && src[i].size == dst[0].size && src[i].depth() == depth
+extractChannel_empty_default|optimized=0 opencl_active=1 device=gfx1100|cv::Exception func=mixChannels code=-215 err=!src[i].empty() && src[i].size == dst[0].size && src[i].depth() == depth
+extractChannel_empty_default|optimized=1 opencl_active=0|cv::Exception func=mixChannels code=-215 err=!src[i].empty() && src[i].size == dst[0].size && src[i].depth() == depth
+extractChannel_empty_default|optimized=1 opencl_active=1 device=gfx1100|cv::Exception func=mixChannels code=-215 err=!src[i].empty() && src[i].size == dst[0].size && src[i].depth() == depth
+insertChannel_empty_default|optimized=0 opencl_active=0|cv::Exception func=mixChannels code=-215 err=!src[i].empty() && src[i].size == dst[0].size && src[i].depth() == depth
+insertChannel_empty_default|optimized=0 opencl_active=1 device=gfx1100|cv::Exception func=mixChannels code=-215 err=!src[i].empty() && src[i].size == dst[0].size && src[i].depth() == depth
+insertChannel_empty_default|optimized=1 opencl_active=0|cv::Exception func=mixChannels code=-215 err=!src[i].empty() && src[i].size == dst[0].size && src[i].depth() == depth
+insertChannel_empty_default|optimized=1 opencl_active=1 device=gfx1100|cv::Exception func=mixChannels code=-215 err=!src[i].empty() && src[i].size == dst[0].size && src[i].depth() == depth
+insertChannel_empty_typed|optimized=0 opencl_active=0|cv::Exception func=mixChannels code=-215 err=!src[i].empty() && src[i].size == dst[0].size && src[i].depth() == depth
+insertChannel_empty_typed|optimized=0 opencl_active=1 device=gfx1100|cv::Exception func=mixChannels code=-215 err=!src[i].empty() && src[i].size == dst[0].size && src[i].depth() == depth
+insertChannel_empty_typed|optimized=1 opencl_active=0|cv::Exception func=mixChannels code=-215 err=!src[i].empty() && src[i].size == dst[0].size && src[i].depth() == depth
+insertChannel_empty_typed|optimized=1 opencl_active=1 device=gfx1100|cv::Exception func=mixChannels code=-215 err=!src[i].empty() && src[i].size == dst[0].size && src[i].depth() == depth
+max_empty_Mat_16FC1_mode0_fresh|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_16FC1_mode0_fresh|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_16FC1_mode0_fresh|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_16FC1_mode0_fresh|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_16FC1_mode0|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_16FC1_mode0|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_16FC1_mode0|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_16FC1_mode0|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_16FC1_mode1_fresh|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_16FC1_mode1_fresh|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_16FC1_mode1_fresh|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_16FC1_mode1_fresh|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_16FC1_mode1|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_16FC1_mode1|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_16FC1_mode1|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_16FC1_mode1|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_32FC1_mode0_fresh|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_32FC1_mode0_fresh|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_32FC1_mode0_fresh|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_32FC1_mode0_fresh|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_32FC1_mode0|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_32FC1_mode0|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_32FC1_mode0|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_32FC1_mode0|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_32FC1_mode1_fresh|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_32FC1_mode1_fresh|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_32FC1_mode1_fresh|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_32FC1_mode1_fresh|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_32FC1_mode1|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_32FC1_mode1|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_32FC1_mode1|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_32FC1_mode1|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_8UC1_mode0_fresh|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_8UC1_mode0_fresh|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_8UC1_mode0_fresh|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_8UC1_mode0_fresh|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_8UC1_mode0|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_8UC1_mode0|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_8UC1_mode0|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_8UC1_mode0|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_8UC1_mode1_fresh|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_8UC1_mode1_fresh|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_8UC1_mode1_fresh|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_8UC1_mode1_fresh|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_8UC1_mode1|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_8UC1_mode1|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_8UC1_mode1|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_8UC1_mode1|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_8UC1_mode2_fresh|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_8UC1_mode2_fresh|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_8UC1_mode2_fresh|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_8UC1_mode2_fresh|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_8UC1_mode2|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_8UC1_mode2|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_8UC1_mode2|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_8UC1_mode2|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_8UC1_mode3_fresh|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_8UC1_mode3_fresh|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_8UC1_mode3_fresh|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_8UC1_mode3_fresh|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+max_empty_Mat_8UC1_mode3|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_8UC1_mode3|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_8UC1_mode3|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+max_empty_Mat_8UC1_mode3|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_16FC1_mode0_fresh|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_16FC1_mode0_fresh|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_16FC1_mode0_fresh|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_16FC1_mode0_fresh|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_16FC1_mode0|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_16FC1_mode0|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_16FC1_mode0|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_16FC1_mode0|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_16FC1_mode1_fresh|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_16FC1_mode1_fresh|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_16FC1_mode1_fresh|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_16FC1_mode1_fresh|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_16FC1_mode1|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_16FC1_mode1|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_16FC1_mode1|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_16FC1_mode1|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_32FC1_mode0_fresh|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_32FC1_mode0_fresh|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_32FC1_mode0_fresh|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_32FC1_mode0_fresh|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_32FC1_mode0|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_32FC1_mode0|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_32FC1_mode0|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_32FC1_mode0|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_32FC1_mode1_fresh|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_32FC1_mode1_fresh|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_32FC1_mode1_fresh|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_32FC1_mode1_fresh|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_32FC1_mode1|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_32FC1_mode1|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_32FC1_mode1|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_32FC1_mode1|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_8UC1_mode0_fresh|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_8UC1_mode0_fresh|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_8UC1_mode0_fresh|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_8UC1_mode0_fresh|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_8UC1_mode0|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_8UC1_mode0|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_8UC1_mode0|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_8UC1_mode0|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_8UC1_mode1_fresh|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_8UC1_mode1_fresh|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_8UC1_mode1_fresh|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_8UC1_mode1_fresh|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_8UC1_mode1|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_8UC1_mode1|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_8UC1_mode1|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_8UC1_mode1|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_8UC1_mode2_fresh|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_8UC1_mode2_fresh|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_8UC1_mode2_fresh|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_8UC1_mode2_fresh|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_8UC1_mode2|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_8UC1_mode2|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_8UC1_mode2|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_8UC1_mode2|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_8UC1_mode3_fresh|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_8UC1_mode3_fresh|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_8UC1_mode3_fresh|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_8UC1_mode3_fresh|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+min_empty_Mat_8UC1_mode3|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_8UC1_mode3|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_8UC1_mode3|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+min_empty_Mat_8UC1_mode3|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+mixChannels_empty_default|optimized=0 opencl_active=0|cv::Exception func=mixChannels code=-215 err=!src[i].empty() && src[i].size == dst[0].size && src[i].depth() == depth
+mixChannels_empty_default|optimized=0 opencl_active=1 device=gfx1100|cv::Exception func=mixChannels code=-215 err=!src[i].empty() && src[i].size == dst[0].size && src[i].depth() == depth
+mixChannels_empty_default|optimized=1 opencl_active=0|cv::Exception func=mixChannels code=-215 err=!src[i].empty() && src[i].size == dst[0].size && src[i].depth() == depth
+mixChannels_empty_default|optimized=1 opencl_active=1 device=gfx1100|cv::Exception func=mixChannels code=-215 err=!src[i].empty() && src[i].size == dst[0].size && src[i].depth() == depth
+multiply_empty_Mat_16FC1_mode0_fresh|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_16FC1_mode0_fresh|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_16FC1_mode0_fresh|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_16FC1_mode0_fresh|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_16FC1_mode0|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_16FC1_mode0|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_16FC1_mode0|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_16FC1_mode0|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_16FC3_mode1_fresh|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_16FC3_mode1_fresh|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_16FC3_mode1_fresh|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_16FC3_mode1_fresh|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_16FC3_mode1|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_16FC3_mode1|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_16FC3_mode1|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_16FC3_mode1|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_32FC1_mode0_fresh|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_32FC1_mode0_fresh|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_32FC1_mode0_fresh|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_32FC1_mode0_fresh|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_32FC1_mode0|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_32FC1_mode0|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_32FC1_mode0|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_32FC1_mode0|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_32FC3_mode1_fresh|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_32FC3_mode1_fresh|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_32FC3_mode1_fresh|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_32FC3_mode1_fresh|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_32FC3_mode1|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_32FC3_mode1|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_32FC3_mode1|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_32FC3_mode1|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_8UC1_mode0_fresh|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_8UC1_mode0_fresh|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_8UC1_mode0_fresh|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_8UC1_mode0_fresh|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_8UC1_mode0|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_8UC1_mode0|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_8UC1_mode0|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_8UC1_mode0|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_8UC1_mode2_fresh|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_8UC1_mode2_fresh|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_8UC1_mode2_fresh|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_8UC1_mode2_fresh|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_8UC1_mode2|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_8UC1_mode2|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_8UC1_mode2|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_8UC1_mode2|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_8UC1_mode3_fresh|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_8UC1_mode3_fresh|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_8UC1_mode3_fresh|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_8UC1_mode3_fresh|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_8UC1_mode3|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_8UC1_mode3|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_8UC1_mode3|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_8UC1_mode3|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_8UC3_mode1_fresh|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_8UC3_mode1_fresh|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_8UC3_mode1_fresh|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_8UC3_mode1_fresh|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+multiply_empty_Mat_8UC3_mode1|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_8UC3_mode1|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_8UC3_mode1|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+multiply_empty_Mat_8UC3_mode1|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC2 alias_shape=2x3 alias_type=16SC2
+normalize_empty_Mat_src16FC1_INF|optimized=0 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=16FC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src16FC1_INF|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=16FC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src16FC1_INF|optimized=1 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=16FC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src16FC1_INF|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=16FC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src16FC1_L1|optimized=0 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=16FC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src16FC1_L1|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=16FC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src16FC1_L1|optimized=1 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=16FC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src16FC1_L1|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=16FC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src16FC1_L2|optimized=0 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=16FC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src16FC1_L2|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=16FC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src16FC1_L2|optimized=1 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=16FC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src16FC1_L2|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=16FC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src16FC1_MINMAX|optimized=0 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=16FC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src16FC1_MINMAX|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=16FC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src16FC1_MINMAX|optimized=1 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=16FC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src16FC1_MINMAX|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=16FC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src32FC3_INF|optimized=0 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=32FC3 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src32FC3_INF|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=32FC3 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src32FC3_INF|optimized=1 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=32FC3 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src32FC3_INF|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=32FC3 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src32FC3_L1|optimized=0 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=32FC3 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src32FC3_L1|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=32FC3 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src32FC3_L1|optimized=1 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=32FC3 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src32FC3_L1|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=32FC3 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src32FC3_L2|optimized=0 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=32FC3 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src32FC3_L2|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=32FC3 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src32FC3_L2|optimized=1 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=32FC3 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src32FC3_L2|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=32FC3 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src32FC3_MINMAX|optimized=0 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=32FC3 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src32FC3_MINMAX|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=32FC3 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src32FC3_MINMAX|optimized=1 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=32FC3 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_src32FC3_MINMAX|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=32FC3 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_srcdefault_INF|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_srcdefault_INF|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_srcdefault_INF|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_srcdefault_INF|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_srcdefault_L1|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_srcdefault_L1|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_srcdefault_L1|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_srcdefault_L1|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_srcdefault_L2|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_srcdefault_L2|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_srcdefault_L2|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_srcdefault_L2|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_srcdefault_MINMAX|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_srcdefault_MINMAX|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_srcdefault_MINMAX|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_Mat_srcdefault_MINMAX|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_src16FC1_INF|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_src16FC1_INF|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=16FC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_src16FC1_INF|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_src16FC1_INF|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=16FC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_src16FC1_L1|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_src16FC1_L1|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=16FC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_src16FC1_L1|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_src16FC1_L1|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=16FC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_src16FC1_L2|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_src16FC1_L2|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=16FC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_src16FC1_L2|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_src16FC1_L2|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=16FC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_src16FC1_MINMAX|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_src16FC1_MINMAX|optimized=0 opencl_requested=1|crash exit=139
+normalize_empty_UMat_src16FC1_MINMAX|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_src16FC1_MINMAX|optimized=1 opencl_requested=1|crash exit=139
+normalize_empty_UMat_src32FC3_INF|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_src32FC3_INF|optimized=0 opencl_requested=1|crash exit=139
+normalize_empty_UMat_src32FC3_INF|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_src32FC3_INF|optimized=1 opencl_requested=1|crash exit=139
+normalize_empty_UMat_src32FC3_L1|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_src32FC3_L1|optimized=0 opencl_requested=1|crash exit=139
+normalize_empty_UMat_src32FC3_L1|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_src32FC3_L1|optimized=1 opencl_requested=1|crash exit=139
+normalize_empty_UMat_src32FC3_L2|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_src32FC3_L2|optimized=0 opencl_requested=1|crash exit=139
+normalize_empty_UMat_src32FC3_L2|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_src32FC3_L2|optimized=1 opencl_requested=1|crash exit=139
+normalize_empty_UMat_src32FC3_MINMAX|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_src32FC3_MINMAX|optimized=0 opencl_requested=1|crash exit=139
+normalize_empty_UMat_src32FC3_MINMAX|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_src32FC3_MINMAX|optimized=1 opencl_requested=1|crash exit=139
+normalize_empty_UMat_srcdefault_INF|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_srcdefault_INF|optimized=0 opencl_requested=1|crash exit=139
+normalize_empty_UMat_srcdefault_INF|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_srcdefault_INF|optimized=1 opencl_requested=1|crash exit=139
+normalize_empty_UMat_srcdefault_L1|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_srcdefault_L1|optimized=0 opencl_requested=1|crash exit=139
+normalize_empty_UMat_srcdefault_L1|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_srcdefault_L1|optimized=1 opencl_requested=1|crash exit=139
+normalize_empty_UMat_srcdefault_L2|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_srcdefault_L2|optimized=0 opencl_requested=1|crash exit=139
+normalize_empty_UMat_srcdefault_L2|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_srcdefault_L2|optimized=1 opencl_requested=1|crash exit=139
+normalize_empty_UMat_srcdefault_MINMAX|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_srcdefault_MINMAX|optimized=0 opencl_requested=1|crash exit=139
+normalize_empty_UMat_srcdefault_MINMAX|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=16SC1 alias_shape=2x3 alias_type=16SC1
+normalize_empty_UMat_srcdefault_MINMAX|optimized=1 opencl_requested=1|crash exit=139
+pow05_Mat_w3|optimized=0 opencl_active=0|ok negative_not_nan=1 bits=ffc00000,7f800000,7f800000
+pow05_Mat_w3|optimized=0 opencl_active=1 device=gfx1100|ok negative_not_nan=1 bits=ffc00000,7f800000,7f800000
+pow05_Mat_w3|optimized=1 opencl_active=0|ok negative_not_nan=1 bits=ffc00000,7f800000,7f800000
+pow05_Mat_w3|optimized=1 opencl_active=1 device=gfx1100|ok negative_not_nan=1 bits=ffc00000,7f800000,7f800000
+pow05_Mat_w4099|optimized=0 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+pow05_Mat_w4099|optimized=0 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+pow05_Mat_w4099|optimized=1 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+pow05_Mat_w4099|optimized=1 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+pow05_Mat_w64|optimized=0 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+pow05_Mat_w64|optimized=0 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+pow05_Mat_w64|optimized=1 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+pow05_Mat_w64|optimized=1 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+pow05_Mat_w67|optimized=0 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+pow05_Mat_w67|optimized=0 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+pow05_Mat_w67|optimized=1 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+pow05_Mat_w67|optimized=1 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+pow05_Mat_w8|optimized=0 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+pow05_Mat_w8|optimized=0 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+pow05_Mat_w8|optimized=1 opencl_active=0|ok negative_not_nan=1 bits=ffc00000,7f800000,7f800000,0,40000000,7fc00000,0,ffc00000
+pow05_Mat_w8|optimized=1 opencl_active=1 device=gfx1100|ok negative_not_nan=1 bits=ffc00000,7f800000,7f800000,0,40000000,7fc00000,0,ffc00000
+pow05_UMat_w3|optimized=0 opencl_active=0|ok negative_not_nan=1 bits=ffc00000,7f800000,7f800000
+pow05_UMat_w3|optimized=0 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000
+pow05_UMat_w3|optimized=1 opencl_active=0|ok negative_not_nan=1 bits=ffc00000,7f800000,7f800000
+pow05_UMat_w3|optimized=1 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000
+pow05_UMat_w4099|optimized=0 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+pow05_UMat_w4099|optimized=0 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+pow05_UMat_w4099|optimized=1 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+pow05_UMat_w4099|optimized=1 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+pow05_UMat_w64|optimized=0 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+pow05_UMat_w64|optimized=0 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+pow05_UMat_w64|optimized=1 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+pow05_UMat_w64|optimized=1 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+pow05_UMat_w67|optimized=0 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+pow05_UMat_w67|optimized=0 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+pow05_UMat_w67|optimized=1 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+pow05_UMat_w67|optimized=1 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+pow05_UMat_w8|optimized=0 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+pow05_UMat_w8|optimized=0 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+pow05_UMat_w8|optimized=1 opencl_active=0|ok negative_not_nan=1 bits=ffc00000,7f800000,7f800000,0,40000000,7fc00000,0,ffc00000
+pow05_UMat_w8|optimized=1 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+reduce_empty_typed0_axis0_avg|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+reduce_empty_typed0_axis0_avg|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+reduce_empty_typed0_axis0_avg|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+reduce_empty_typed0_axis0_avg|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+reduce_empty_typed0_axis1_avg|optimized=0 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+reduce_empty_typed0_axis1_avg|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+reduce_empty_typed0_axis1_avg|optimized=1 opencl_active=0|ok empty=1 dims=0 shape=- type=8UC1
+reduce_empty_typed0_axis1_avg|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=0 shape=- type=8UC1
+reduce_empty_typed1_axis0_avg|optimized=0 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=8UC1
+reduce_empty_typed1_axis0_avg|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=8UC1
+reduce_empty_typed1_axis0_avg|optimized=1 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=8UC1
+reduce_empty_typed1_axis0_avg|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=8UC1
+reduce_empty_typed1_axis1_avg|optimized=0 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=8UC1
+reduce_empty_typed1_axis1_avg|optimized=0 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=8UC1
+reduce_empty_typed1_axis1_avg|optimized=1 opencl_active=0|ok empty=1 dims=2 shape=0x0 type=8UC1
+reduce_empty_typed1_axis1_avg|optimized=1 opencl_active=1 device=gfx1100|ok empty=1 dims=2 shape=0x0 type=8UC1
+sqrt_Mat_w3|optimized=0 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000
+sqrt_Mat_w3|optimized=0 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000
+sqrt_Mat_w3|optimized=1 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000
+sqrt_Mat_w3|optimized=1 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000
+sqrt_Mat_w4099|optimized=0 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_Mat_w4099|optimized=0 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_Mat_w4099|optimized=1 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_Mat_w4099|optimized=1 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_Mat_w64|optimized=0 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_Mat_w64|optimized=0 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_Mat_w64|optimized=1 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_Mat_w64|optimized=1 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_Mat_w67|optimized=0 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_Mat_w67|optimized=0 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_Mat_w67|optimized=1 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_Mat_w67|optimized=1 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_Mat_w8|optimized=0 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_Mat_w8|optimized=0 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_Mat_w8|optimized=1 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_Mat_w8|optimized=1 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_UMat_w3|optimized=0 opencl_active=0|ok negative_not_nan=1 bits=ffc00000,7f800000,7f800000
+sqrt_UMat_w3|optimized=0 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000
+sqrt_UMat_w3|optimized=1 opencl_active=0|ok negative_not_nan=1 bits=ffc00000,7f800000,7f800000
+sqrt_UMat_w3|optimized=1 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000
+sqrt_UMat_w4099|optimized=0 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_UMat_w4099|optimized=0 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_UMat_w4099|optimized=1 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_UMat_w4099|optimized=1 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_UMat_w64|optimized=0 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_UMat_w64|optimized=0 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_UMat_w64|optimized=1 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_UMat_w64|optimized=1 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_UMat_w67|optimized=0 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_UMat_w67|optimized=0 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_UMat_w67|optimized=1 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_UMat_w67|optimized=1 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_UMat_w8|optimized=0 opencl_active=0|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_UMat_w8|optimized=0 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000
+sqrt_UMat_w8|optimized=1 opencl_active=0|ok negative_not_nan=1 bits=ffc00000,7f800000,7f800000,0,40000000,7fc00000,0,ffc00000
+sqrt_UMat_w8|optimized=1 opencl_active=1 device=gfx1100|ok negative_not_nan=0 bits=ffc00000,ffc00000,7f800000,80000000,40000000,7fc00000,0,ffc00000

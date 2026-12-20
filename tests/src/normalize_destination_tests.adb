@@ -442,9 +442,20 @@ package body Normalize_Destination_Tests is
          for Typed in Boolean loop
             for Kind in Normalize_Kind loop
                declare
-                  Source      : Image;
-                  Destination : Image := New_Image (2, 3, (Int16, 1));
-                  Alias       : Image := Destination;
+                  Source             : Image;
+                  Destination        : Image := New_Image (2, 3, (Int16, 1));
+                  Alias              : Image := Destination;
+                  --  Native OpenCV 5.1 unmasked normalize reaches the
+                  --  changed Mat::convertTo: a default source releases
+                  --  Destination (zero dimensions, old type) instead of
+                  --  recreating 5.0's typed 0x0 (CORE-COMPAT-510-001 probe
+                  --  normalize_empty_Mat_srcdefault_*). Typed sources keep
+                  --  the 5.0 recreation. Empty metadata follows OpenCV.
+                  Native_5_1_Release : constant Boolean :=
+                    not Is_UMat
+                    and then not Typed
+                    and then Module_Bridge_Probe.OpenCV_Version_At_Least
+                               (5, 1);
                begin
                   if Typed then
                      Source := New_Image (0, 0, (Float32, 3));
@@ -454,6 +465,7 @@ package body Normalize_Destination_Tests is
                   Assert (Is_Empty (Destination), "empty releases storage");
                   if Is_UMat
                     or else Module_Bridge_Probe.OpenCV_Major_Version < 5
+                    or else Native_5_1_Release
                   then
                      Assert
                        (Depth (Destination) = Int16
@@ -467,8 +479,9 @@ package body Normalize_Destination_Tests is
                                  = (if Typed then 3 else 1),
                         "5.0 Mat recreates source empty type");
                   end if;
-                  if Is_UMat
-                    and then Module_Bridge_Probe.OpenCV_Major_Version >= 5
+                  if (Is_UMat
+                      and then Module_Bridge_Probe.OpenCV_Major_Version >= 5)
+                    or else Native_5_1_Release
                   then
                      Assert
                        (Shape (Destination)'Length = 0,
@@ -524,19 +537,37 @@ package body Normalize_Destination_Tests is
                      Attempt;
                      Function_Attempt;
                      if Empty_Source then
-                        Assert (Is_Empty (Destination), "half empty released");
-                        Assert
-                          (Depth (Destination)
-                           = (if (Is_UMat and then Kind /= Min_Max)
-                                or else Module_Bridge_Probe
-                                          .OpenCV_Major_Version
-                                        < 5
-                              then Int16
-                              else Float16)
-                           and then Channels (Destination) = 1,
-                           "half empty metadata from native/helper release");
+                        declare
+                           --  Shim helper release (UMat non-MinMax), or
+                           --  native OpenCV 5.1 UMat MinMax, which releases
+                           --  instead of recreating 5.0's typed half 0x0
+                           --  (CORE-COMPAT-510-001 probe
+                           --  normalize_empty_UMat_src16FC1_MINMAX).
+                           UMat_Released : constant Boolean :=
+                             Is_UMat
+                             and then (Kind /= Min_Max
+                                       or else Module_Bridge_Probe
+                                                 .OpenCV_Version_At_Least
+                                                    (5, 1));
+                        begin
+                           Assert
+                             (Is_Empty (Destination), "half empty released");
+                           Assert
+                             (Depth (Destination)
+                              = (if UMat_Released
+                                   or else Module_Bridge_Probe
+                                             .OpenCV_Major_Version
+                                           < 5
+                                 then Int16
+                                 else Float16)
+                              and then Channels (Destination) = 1,
+                              "half empty metadata from native/helper"
+                              & " release");
+                        end;
                         if Is_UMat
-                          and then Kind /= Min_Max
+                          and then (Kind /= Min_Max
+                                    or else Module_Bridge_Probe
+                                              .OpenCV_Version_At_Least (5, 1))
                           and then Module_Bridge_Probe.OpenCV_Major_Version
                                    >= 5
                         then

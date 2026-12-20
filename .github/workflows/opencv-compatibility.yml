@@ -38,6 +38,11 @@ jobs:
             image: opencv-core-ci-5.0
             expected_opencv: "5.0.0"
 
+          - name: OpenCV 5.1
+            container_dir: containers/debian13-opencv-5.1
+            image: opencv-core-ci-5.1
+            expected_opencv: "5.1.0"
+
     name: ${{ matrix.name }}
 
     steps:
@@ -107,6 +112,10 @@ jobs:
               echo "=== Numerical norms native parity and actual-shim sanitizers ==="
               sh scripts/run_numerical_norms_probes.sh
               sh scripts/run_runtime_identity_probes.sh
+
+              echo "=== CORE-COMPAT-510-001 native probes and actual-shim controls ==="
+              sh scripts/run_compat_510_native_probe.sh
+              sh scripts/run_compat_510_shim_probes.sh
               alr -C tests -n exec -- gprbuild -P probes/runtime_identity_controls.gpr -p
               tests/probes/bin-runtime-controls/runtime_identity_controls
               alr -C tests -n exec -- gprbuild -P probes/numerical_norms_example.gpr -p
@@ -831,6 +840,164 @@ jobs:
       - name: Reverify Homebrew baseline after all macOS gates
         if: ${{ always() && steps.root-build.outcome == 'success' }}
         run: python3 scripts/verify_macos_opencv_baseline.py --shim-dir lib
+
+  # Required rolling lane: current Homebrew OpenCV with normal dependency
+  # resolution and no historical downgrade or pin. The pinned 5.0 lane above
+  # remains the reproducible historical baseline.
+  macos-arm64-rolling:
+    name: OpenCV macOS ARM64 (rolling Homebrew)
+    runs-on: macos-26
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Report source and runner
+        run: |
+          set -eu
+          git rev-parse HEAD
+          git log -1 --oneline
+          uname -a
+          sw_vers
+          printf 'ImageOS=%s ImageVersion=%s\n' "${ImageOS-}" "${ImageVersion-}"
+
+      - name: Rolling dependency verifier regression tests
+        run: python3 -m unittest discover -s scripts -p 'test_verify_macos_opencv_rolling.py' -v
+
+      # Install before Alire setup so alr exec cannot provision a different
+      # OpenCV first. Plain install/upgrade uses the current Homebrew catalog.
+      - name: Install current Homebrew OpenCV
+        run: |
+          set -eu
+          brew --version
+          brew update
+          brew install pkgconf opencv
+          brew upgrade opencv tbb || true
+          brew list --formula --versions opencv tbb hwloc openblas
+          brew info opencv
+
+      - name: Verify and record rolling Homebrew installation
+        run: |
+          set -eu
+          export PKG_CONFIG_PATH=/opt/homebrew/opt/opencv/lib/pkgconfig:/opt/homebrew/lib/pkgconfig
+          mkdir -p "$RUNNER_TEMP/rolling-evidence"
+          python3 scripts/verify_macos_opencv_rolling.py \
+            --record "$RUNNER_TEMP/rolling-evidence/homebrew-inventory.json"
+          cat "$RUNNER_TEMP/rolling-evidence/homebrew-inventory.json"
+          printf 'PKG_CONFIG_PATH=%s\nOPENCV_PKG=opencv5\n' "$PKG_CONFIG_PATH" >> "$GITHUB_ENV"
+
+      - name: Set up Alire
+        uses: alire-project/setup-alire@latest
+        with:
+          version: "2.1.1"
+          toolchain: "gnat_native gprbuild"
+
+      - name: Select and prove Ada toolchain
+        run: |
+          set -eu
+          alr -n --force toolchain --select \
+            gnat_native=16.1.0 \
+            gprbuild=26.0.1
+          alr version
+          alr toolchain
+          alr exec -- gnat --version
+          alr exec -- gprbuild --version
+          xcrun clang++ --version
+
+      - name: Probe native GNAT linker and Apple SDK selection
+        run: |
+          set -eu
+          alr -n exec -- sh scripts/probe_macos_native_link.sh
+          python3 scripts/verify_macos_opencv_rolling.py
+
+      - name: Record OpenCV build configuration and backends
+        env:
+          CXX: /usr/bin/clang++
+        run: |
+          set -eu
+          sh scripts/run_compat_510_native_probe.sh \
+            "$RUNNER_TEMP/rolling-evidence/native-probe.txt"
+          grep '^build|\|^opencv_version\|^have_opencl\|^threads\|^skip' \
+            "$RUNNER_TEMP/rolling-evidence/native-probe.txt"
+
+      - name: Build current source
+        id: root-build
+        run: |
+          set -eu
+          alr -n build
+          python3 scripts/verify_macos_opencv_rolling.py --shim-dir lib
+
+      - name: Run test suite
+        id: tests
+        if: ${{ always() && steps.root-build.outcome == 'success' }}
+        run: |
+          set -eu
+          alr -n -C tests run
+          python3 scripts/verify_macos_opencv_rolling.py --shim-dir lib
+
+      - name: Recursive installed and relocated Core Mat consumer
+        run: |
+          set -eu
+          sh scripts/validate_installed_mat_consumer.sh
+          python3 scripts/verify_macos_opencv_rolling.py --shim-dir lib
+
+      - name: CORE-COMPAT-510-001 actual-shim controls
+        env:
+          CXX: /usr/bin/clang++
+        run: sh scripts/run_compat_510_shim_probes.sh
+
+      - name: Numerical norms native parity and actual-shim sanitizers
+        env:
+          CXX: /usr/bin/clang++
+        run: sh scripts/run_numerical_norms_probes.sh
+
+      - name: Runtime identity native parity and actual-shim sanitizers
+        env:
+          CXX: /usr/bin/clang++
+        run: sh scripts/run_runtime_identity_probes.sh
+
+      - name: Independent macOS sanitizer lifetime controls
+        if: ${{ always() && steps.root-build.outcome == 'success' }}
+        env:
+          NORM_SANITIZER_EVIDENCE: ${{ runner.temp }}/rolling-evidence/norm-sanitizer-controls
+        run: sh scripts/qualify_macos_norm_sanitizers.sh
+
+      - name: Smoke test relocatable Ada library
+        run: |
+          set -eu
+          OPENCV_CORE_LIBRARY_TYPE=relocatable alr -n build
+          ada_library=""
+          for candidate in lib/libopencv_core_ada.dylib lib/libopencv_core_ada.*.dylib; do
+            if [ -e "${candidate}" ]; then
+              ada_library="${candidate}"
+              break
+            fi
+          done
+          test -n "${ada_library}"
+          otool -L "${ada_library}"
+          otool -L "${ada_library}" | grep -F 'libopencv_core_shim'
+          if otool -L "${ada_library}" | grep -E 'libopencv_core\.[0-9][^[:space:]]*\.dylib'; then
+            echo "error: relocatable Ada library depends directly on OpenCV Core" >&2
+            exit 1
+          fi
+
+      - name: Clean external Alire consumer (normal system dependency)
+        if: ${{ always() && steps.root-build.outcome == 'success' }}
+        run: sh scripts/qualify_alire_consumer.sh "$RUNNER_TEMP/rolling-evidence/alire-consumer"
+
+      - name: Reverify rolling Homebrew after all macOS gates
+        if: ${{ always() && steps.root-build.outcome == 'success' }}
+        run: python3 scripts/verify_macos_opencv_rolling.py --shim-dir lib
+
+      - name: Preserve rolling Homebrew evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-rolling-homebrew-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/rolling-evidence/
+          if-no-files-found: error
 
   macos-arm64-macports:
     name: OpenCV macOS ARM64 (MacPorts)

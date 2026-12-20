@@ -681,11 +681,19 @@ package body Min_Max_Destination_Tests is
                      A, B     : Image;
                      Dest     : Image := New_Image (2, 3, (Int16, 2));
                      Alias    : Image := Dest;
+                     --  OpenCV 5.1 moved the Mat min/max overloads to the
+                     --  elementwise engine, which releases Destination for
+                     --  every empty operand pair without recreating for an
+                     --  implicit depth (CORE-COMPAT-510-001 probe
+                     --  min_empty_Mat_*_mode1). Empty metadata follows OpenCV.
                      Released : constant Boolean :=
                        (if Is_UMat
                         then Mode = 0
                         else
-                          Mode /= 1 or else (D = Float16 and then Major < 5));
+                          Mode /= 1
+                          or else (D = Float16 and then Major < 5)
+                          or else Module_Bridge_Probe.OpenCV_Version_At_Least
+                                    (5, 1));
                   begin
                      if Mode in 1 | 3 then
                         A := New_Image (0, 0, (D, 1));
