@@ -605,6 +605,166 @@ Browser, GNAT 12, release and consumer lanes run in hosted CI.
   ARM64 uses distribution OpenCV 4.6.
 - MacPorts and MSYS2 conditions are unchanged; skipped jobs are not passes.
 - Hosted results apply only to the delivered head (see the PR checks).
+## R2 — macOS Alire consumer filesystem identity
+
+R1 head `052b38b0…` (tree `de4f3877…`), [run 50682535330][r2-run]: every lane
+passed except **OpenCV macOS ARM64 (rolling Homebrew)**, which passed
+2,066/2,066 AUnit tests and every native, sanitizer and installed-consumer
+gate, then failed the external Alire consumer verifier:
+
+```
+error: GPR project-search-paths outside the consumer and toolchain:
+/users/runner/.local/share/alire/toolchains/gnat_native_16.1.0_657cf254/aarch64-darwin/share/gpr/
+```
+
+The consumer itself had built and run (`OpenCV 5.1.0`, `PASS core consumer`,
+`libopencv_core.501.dylib`). Its retained evidence is preserved byte-identical
+in [`compat-510-evidence/hosted-run-50682535330-alire-consumer/`](compat-510-evidence/hosted-run-50682535330-alire-consumer/).
+
+### Confirmed root cause
+
+**Filesystem case**, not symbolic links or normalization.
+`qualify_alire_consumer.sh` derived toolchain roots from
+`command -v gnat gprbuild`, which follows `PATH`; `environment.txt` records
+PATH as `/Users/runner/.local/share/alire/toolchains/…/bin`. GPRinspect
+reports all seven toolchain search paths (four project, one source, one
+object) as `/users/runner/…` — GNAT folds file names on macOS, where it
+treats the file system as case-insensitive (it also wrote that spelling into
+the executable's LC_RPATH). The 16 consumer-work search paths agree
+lexically. On the runner's case-insensitive APFS volume both spellings are
+one directory; R1's `inside()` compared `PurePosixPath` parents and rejected
+it. Four of the `/users` project search paths (`aarch64-darwin/…`,
+`share/gpr`, `lib/gnat`) also do not exist on the runner — GPR tools skip
+absent default directories — so a purely existence-based check would also
+have been insufficient.
+
+Replaying the exact retained evidence (paths relocated below a scratch root,
+spelling preserved, only the `/Users` directories created) reproduces the
+cause: the R1 verifier fails with the hosted message on both a
+case-insensitive (exFAT) and a case-sensitive (ext4) volume; the R2 verifier
+passes on the case-insensitive volume and still fails with the hosted
+message on the case-sensitive one, where `/users/runner` really is a
+different, nonexistent directory.
+
+### Correction
+
+Confined to [`verify_alire_consumer_isolation.py`](../scripts/verify_alire_consumer_isolation.py),
+[`qualify_alire_consumer.sh`](../scripts/qualify_alire_consumer.sh), their
+test and the workflow.
+
+- **Identity, not spelling.** Each path is resolved component by component;
+  existing components through `realpath` (the kernel resolves symbolic links
+  and `..`). Containment means the `(st_dev, st_ino)` of an authorized or
+  prohibited root is the resolved path or one of its ancestors. Nothing is
+  lowercased, no string prefix decides containment, and HOME, `/Users` and
+  the Alire directory are not whitelisted. Case equivalence is accepted
+  exactly when the volume makes it the same inode, so Linux and
+  case-sensitive APFS stay case-sensitive.
+- **Nonexistent paths.** An absent GPR search path is accepted only below an
+  existing directory inside an authorized root. Rejected: `..` after a
+  missing component (ambiguous), dangling or looping links, relative search
+  paths, empty sections, missing project files, project directories or path
+  attributes, and missing checkout, work or toolchain roots.
+- **Authorized roots.** The consumer work directory (consumer crate and the
+  exported snapshot; the Alire pin must resolve to the snapshot inode) and
+  toolchain roots derived independently from `command -v`. A root must
+  exist, provide an executable `bin/gnat` or `bin/gprbuild` whose `bin` is
+  on the consumer PATH by identity, and contain neither HOME, the checkout
+  nor the consumer — rejecting HOME, the Alire cache or `toolchains/` itself.
+- **Checkout prohibition** by spelling and identity in GPR project files,
+  directories, path attributes and search paths; include and library
+  switches; every absolute token of the build log and loader evidence,
+  including `@loader_path`, `@executable_path` and `$ORIGIN` entries
+  resolved from the object that carries them; search and loader environment
+  variables and tool PATH entries. `--checkout` is repeatable, so a
+  disposable qualification clone and the development tree are both
+  prohibited. Runner metadata remains recorded, not rejected.
+- **Consumer qualification.** Roots are de-duplicated; `--alire` is passed;
+  `work.txt` and `toolchains.txt` are retained; ELF linkage carries object
+  headers for `$ORIGIN`. `CORE_CONSUMER_PROHIBITED` adds checkouts.
+  `CORE_CONSUMER_WITHDRAW_CHECKOUT=1` renames the checkout aside right after
+  `git archive` and restores it (same inode) before verification, so `alr
+  init`, `with`, resolution, build, `printenv`, GPRinspect and the run happen
+  with the source tree unavailable. The rolling lane now uses it.
+
+### Regression tests
+
+[`test_verify_alire_consumer_isolation.py`](../scripts/test_verify_alire_consumer_isolation.py)
+now has 69 controls (from 20). Each builds real directory trees and calls the
+production `verify()` (or the CLI); the volume class is probed by creating
+`CaseProbe` and comparing the inode of `caseprobe` — nothing is mocked.
+`CORE_REQUIRE_FILESYSTEM_CONTROLS` turns an unavailable class into a failure
+instead of a skip.
+
+| Class | Positive | Negative |
+| --- | --- | --- |
+| Hosted replay | exact run 50682535330 evidence accepted on a case-insensitive volume | same evidence rejected with the hosted message on a case-sensitive volume; `/users/…` checkout spelling added to linkage rejected |
+| Case-insensitive | GPRinspect `/users` vs PATH `/Users` toolchain; lowercase root argument | alternate-case checkout in Source_Dirs and LIBRARY_PATH |
+| Case-sensitive | case-distinct checkout name is a different directory | case-distinct toolchain directory with its own `bin/gnat`; lowercase-spelled (nonexistent) toolchain |
+| Symbolic links | link into toolchain; toolchain root given as a link | link into checkout (Source_Dirs, search path, linkage); snapshot replaced by link; checkout given as a link; dangling link |
+| Normalization | `bin/../lib/./gcc//…`, `./obj/../obj/…` | `..` escape from toolchain; `..` into checkout (attribute, `$ORIGIN`); `./`/`//` checkout spelling; `..` after a missing component |
+| Containment | Linux layout, six projects | `-shadow` toolchain and `x` consumer siblings; missing path outside roots; project outside consumer; HOME, Alire cache, `toolchains/`, off-PATH or in-checkout root; overlap; second prohibited checkout |
+| Evidence | R1 runner-metadata and sibling-prefix controls | missing project file, attribute, section or required project; relative search path; missing toolchain or checkout; wrong runtime version; wrong or missing OpenCV Core linkage; all R1 negatives |
+
+Platform classes run on the applicable hosted platform: the rolling macOS
+lane gains **macOS filesystem identity regression controls** (default
+case-insensitive APFS plus an unprivileged `hdiutil` **Case-sensitive APFS**
+image, personalities logged, all three classes required) and Release entry
+point gains **Linux consumer isolation filesystem identity controls**
+(case-sensitive and symlink classes required).
+
+### Local qualification (Linux x86-64, R2 commit `a51c1cfb…`)
+
+| Gate | Result |
+| --- | --- |
+| Isolation suite, `/tmp` ext4 only | 63 pass, 6 case-insensitive skips |
+| Isolation suite, real exFAT loop volume + ext4, all classes required | **69/69** |
+| Hosted replay, R1 verifier | rejected on exFAT and ext4 (reproduces hosted failure) |
+| Hosted replay, R2 verifier | **accepted on exFAT**, rejected on ext4 |
+| External Alire consumer, Debian `libopencv-dev` 4.10 | PASS — `OpenCV 4.10.0`, `.so.410` |
+| External Alire consumer, upstream 5.1.0 via pkg-config | PASS — `OpenCV 5.1.0`, `.so.501` † |
+| Real-evidence mutations (5.1) | rejected: link into development tree, `..` CPATH into it, runtime 5.0.0 |
+| Rolling / baseline verifier suites | 21/21, 14/14 |
+| `scripts/test_*.py` (documentation enhancer Python) | 360 OK; 6 skips are the case-insensitive controls on ext4, run above on exFAT |
+| `sh -n`/`dash -n`, workflow YAML parse, `git diff --check` | pass |
+
+Both consumers ran from a disposable `git clone --no-hardlinks` of the exact
+commit, withdrawn (renamed) during the run and prohibited together with the
+development worktree and main checkout. Inside an unprivileged user/mount
+namespace both development trees were additionally overmounted with empty
+tmpfs, so the development source tree was unavailable throughout; no other
+worktree was renamed or disturbed.
+
+† As in R1, Debian packages only 4.10, so Alire reports `opencv=4.10.0`; the
+verifier confirmed the 5.1 soname and runtime. Alire's own resolution to 5.1
+is qualified by the hosted rolling lane.
+
+### Reused versus rerun
+
+`git diff 052b38b a51c1cf` touches only the two consumer scripts, their test,
+the workflow and the new evidence directory. Nothing under `src/`, `cpp/`,
+`tests/`, `config/`, `containers/`, the GPR files, `alire.toml` or any
+authored or pinned documentation input changed. **Reused** from R1: AUnit
+2,066/2,066 (4.10, 5.0, 5.1), native and actual-shim probes, ASan/UBSan,
+OpenCL controls, the 626-symbol export hash, validation-boundary review,
+GNATdoc generation and requalification, audit and portable-scope checks.
+**Rerun**: everything exercising a changed file — isolation suite, both
+external consumers, verifier suites, script suite, shell/YAML/diff checks.
+The production shim is untouched: **no public semantic validation is
+duplicated in the C++ shim** (R1 review stands).
+
+### Remaining limitations
+
+- Local case-insensitive controls used exFAT; APFS case-insensitive and
+  case-sensitive controls are hosted-only (macOS lane).
+- Local consumers resolve Debian `opencv=4.10.0`; Alire resolution to
+  Homebrew `opencv` 5.1 is hosted-only.
+- R1 limitations (OpenCL Float16 min/max, single accelerator, MacPorts and
+  MSYS2) are unchanged.
+
+[r2-run]: https://github.com/zackboll/opencv_core_ada/actions/runs/50682535330
+
+
 
 [r1-run]: https://github.com/zackboll/opencv_core_ada/actions/runs/50656954513
 [replay]: https://github.com/zackboll/opencv_core_ada/actions/runs/50552741678/job/155985272204
