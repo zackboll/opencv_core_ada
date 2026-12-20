@@ -82,6 +82,58 @@ Ada contracts to preserve before changing any expectations; review ABI safety
 and run full compatibility, consumer, and sanitizer qualification before
 extending the supported range.
 
+## R1 — enforce all four pins after provisioning
+
+The six PR workflows passed on reviewed head
+`92f8fed195ce1d445947066e71fe42ddf45bd2a5`, including 2,054/2,054 AUnit tests
+with no failed assertions or unexpected errors on the [reviewed macOS job][r1-job].
+That result is not evidence of an exact four-package baseline. Homebrew 7.0.21
+logged `Upgrading tbb dependency: hwloc (2.15.0 -> 2.16.0)` after the original
+hwloc check. The final inventory reported both versions and the [sanitizer
+artifact][r1-artifact] records `linked_keg: 2.16.0` for hwloc. Disabling Homebrew
+auto-update did not stop the dependency solver from using its current catalog.
+The original compiler probe also let Alire install the latest OpenCV before
+baseline provisioning, while synchronizing system packages during `alr exec`.
+
+R1 provisions before Alire setup and workspace synchronization. It verifies
+all four archive digests and their package paths using the shared
+[bottle manifest](../scripts/macos_opencv_baseline_bottles.txt). The installer
+removes runner-provided copies, disables uninstall autoremove, installs the
+unpinned GCC/libomp/pkgconf prerequisites first, and uses `brew pin` on each
+poured keg. Normal dependency resolution remains enabled for the prerequisites,
+OpenBLAS and hwloc. The unsupported `brew install --ignore-dependencies` is
+limited to pouring the two historical TBB and OpenCV archives: the current
+catalog would replace or reject historical hwloc for TBB, and this Core-only
+job does not need the other OpenCV modules' dependencies. Removing any existing
+baseline formulas uses `brew uninstall --ignore-dependencies --force` only on
+this disposable runner, to allow replacement of kegs used by other runner
+packages. There is no global bypass of installed-dependent linkage checks.
+
+The [verifier](../scripts/verify_macos_opencv_baseline.py) requires exactly one
+installed and pinned version per formula, confirms each active `opt` path
+resolves into the exact Cellar keg, checks the actual `opencv5.pc` file and
+version, and validates Mach-O linkage and physical targets: production shim →
+OpenCV Core → TBB and OpenBLAS; TBB binding → hwloc; and the allocator aliases
+used by the sanitizer probes. It verifies the expected OpenBLAS GCC/libomp
+links and that they resolve within their active Homebrew kegs; GCC and libomp
+are not themselves version-pinned. The workflow repeats verification after the
+Alire linker probe, library build, AUnit, installed/relocated consumers, and
+all macOS gates. The verifier logs the inventory and resolved paths and fails
+on mismatch rather than restoring the pins and hiding drift.
+
+Local validation covers workflow and shell syntax, all four bottle digests
+against immutable Homebrew formula metadata, and verifier regression tests
+using command fixtures and real symlinks. The regressions include the exact
+late hwloc upgrade pattern, missing/wrong/competing kegs, wrong active links,
+wrong pkg-config resolution and wrong library paths or Mach-O versions.
+Native installation, loader behavior and the full macOS suite must be checked
+on the corrected hosted head; the historical green result does not carry over.
+
+[r1-job]: https://github.com/zackboll/opencv_core_ada/actions/runs/50553527885/job/155987715288
+[r1-artifact]: https://github.com/zackboll/opencv_core_ada/actions/runs/50553527885/artifacts/17335479492
+
+
+
 [green]: https://github.com/zackboll/opencv_core_ada/actions/runs/41549115034/job/125631909647
 [failed]: https://github.com/zackboll/opencv_core_ada/actions/runs/50545565422/job/155962849583
 [replay]: https://github.com/zackboll/opencv_core_ada/actions/runs/50552741678/job/155985272204

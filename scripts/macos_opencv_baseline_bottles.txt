@@ -1,0 +1,4 @@
+openblas 0.3.34 openblas--0.3.34.arm64_tahoe.bottle.tar.gz 8cc0a53629065fb114b2e9514d03c661764ef6b40607a273267e86d5086253f7
+hwloc 2.15.0 hwloc--2.15.0.arm64_tahoe.bottle.tar.gz 57c2792ce1624499ce1b5dabe5af80179ff6e722ed7d14ffa882835636bdd7c5
+tbb 2023.1.0 tbb--2023.1.0.arm64_tahoe.bottle.1.tar.gz 5977af4c4c89fae7f009db5bd7d2135812f2c221292a807c647ab38a3bd304e0
+opencv 5.0.0_12 opencv--5.0.0_12.arm64_tahoe.bottle.tar.gz 6ceb6151229e97923224fe300668250bb8d6da3512f8d9850f3eef833b6bbcc7

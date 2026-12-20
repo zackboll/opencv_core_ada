@@ -637,6 +637,20 @@ jobs:
           uname -m
           sw_vers
 
+      - name: Dependency drift verifier regression tests
+        run: python3 -m unittest discover -s scripts -p test_verify_macos_opencv_baseline.py -v
+
+      # alr exec synchronizes the workspace and can provision system packages.
+      - name: Install authenticated OpenCV 5.0.0 bottles
+        run: sh scripts/install_macos_opencv_baseline.sh
+
+      - name: Verify final Homebrew baseline after provisioning
+        run: |
+          set -eu
+          export PKG_CONFIG_PATH=/opt/homebrew/opt/opencv/lib/pkgconfig:/opt/homebrew/lib/pkgconfig
+          python3 scripts/verify_macos_opencv_baseline.py
+          printf 'PKG_CONFIG_PATH=%s\nOPENCV_PKG=opencv5\n' "$PKG_CONFIG_PATH" >> "$GITHUB_ENV"
+
       - name: Set up Alire
         uses: alire-project/setup-alire@latest
         with:
@@ -669,52 +683,31 @@ jobs:
           xcrun clang++ --version || true
 
       - name: Probe native GNAT linker and Apple SDK selection
-        run: alr -n exec -- sh scripts/probe_macos_native_link.sh
-
-      - name: Install authenticated OpenCV 5.0.0 bottles
-        run: sh scripts/install_macos_opencv_baseline.sh
-
-      - name: Verify pinned OpenCV and pkg-config
         run: |
           set -eu
-          opencv_prefix="$(brew --prefix opencv)"
-          brew_pkgconfig="$(brew --prefix)/lib/pkgconfig"
-          opencv_pkgconfig="${opencv_prefix}/lib/pkgconfig"
-
-          if [ -d "${brew_pkgconfig}" ]; then
-            export PKG_CONFIG_PATH="${brew_pkgconfig}${PKG_CONFIG_PATH:+:${PKG_CONFIG_PATH}}"
-          fi
-          if [ -d "${opencv_pkgconfig}" ]; then
-            export PKG_CONFIG_PATH="${opencv_pkgconfig}${PKG_CONFIG_PATH:+:${PKG_CONFIG_PATH}}"
-          fi
-
-          echo "PKG_CONFIG_PATH=${PKG_CONFIG_PATH:-}"
-          echo "PKG_CONFIG_PATH=${PKG_CONFIG_PATH:-}" >> "$GITHUB_ENV"
-
-          echo "=== pkg-config ==="
-          pkg-config --version
-
-          test "$(pkg-config --modversion opencv5)" = 5.0.0
-          test "$(pkg-config --variable=prefix opencv5)" = "$opencv_prefix"
-          echo "OPENCV_PKG=opencv5" >> "$GITHUB_ENV"
-          pkg-config --modversion opencv5
-          pkg-config --cflags opencv5
-          pkg-config --libs-only-L opencv5
-          ls -l "${opencv_prefix}/lib"/libopencv_core*.dylib
+          alr -n exec -- sh scripts/probe_macos_native_link.sh
+          python3 scripts/verify_macos_opencv_baseline.py
 
       - name: Build current source
         id: root-build
         run: |
           set -eu
           alr -n build
+          python3 scripts/verify_macos_opencv_baseline.py --shim-dir lib
 
       - name: Run test suite
         id: tests
         if: ${{ always() && steps.root-build.outcome == 'success' }}
-        run: alr -n -C tests run
+        run: |
+          set -eu
+          alr -n -C tests run
+          python3 scripts/verify_macos_opencv_baseline.py --shim-dir lib
 
       - name: Recursive installed and relocated Core Mat consumer
-        run: sh scripts/validate_installed_mat_consumer.sh
+        run: |
+          set -eu
+          sh scripts/validate_installed_mat_consumer.sh
+          python3 scripts/verify_macos_opencv_baseline.py --shim-dir lib
 
       - name: Numerical norms native parity and actual-shim sanitizers
         env:
@@ -834,6 +827,10 @@ jobs:
 
           echo "=== Ada/GNAT runtime dependencies (allowed) ==="
           printf '%s\n' "${dependencies}" | grep -E 'libstdc\+\+\.6\.dylib|libgcc_s\.1\.1\.dylib|libgnat-16\.dylib|libgnarl-16\.dylib' || echo "none"
+
+      - name: Reverify Homebrew baseline after all macOS gates
+        if: ${{ always() && steps.root-build.outcome == 'success' }}
+        run: python3 scripts/verify_macos_opencv_baseline.py --shim-dir lib
 
   macos-arm64-macports:
     name: OpenCV macOS ARM64 (MacPorts)
