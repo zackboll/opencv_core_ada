@@ -13,6 +13,47 @@ const css = fs.readFileSync(path.join(root, 'docs/assets/gnatdoc-theme.css'));
 assert.equal(createHash('sha256').update(css).digest('hex'),
   'fa265d63e73436a6a449fd16011c3db68a5430e7fa6a98ea8eb0fd6821dca9b2');
 fs.mkdirSync(evidence, {recursive: true});
+const sha256 = payload => createHash('sha256').update(payload).digest('hex');
+
+// CORE-COMPAT-510-001-R3: the only authorized historical homepage change is the
+// pinned CORE-COMPAT-510-001-R1 support-range sentence. It is applied to an
+// independent in-memory comparison copy; the historical artifact is never written.
+const R1_RECORD = 'docs/enhancer-qualification/core-compat-510-001-r1-requalification.json';
+const R1_RECORD_SHA = '0d9d2e206ad7427f85f6f0b3b277df8cd9e10f64d735758892b2b9f93f136a1b';
+const r1Payload = fs.readFileSync(path.join(root, R1_RECORD));
+assert.equal(sha256(r1Payload), R1_RECORD_SHA, 'unreviewed R1 requalification record');
+const r1 = JSON.parse(r1Payload);
+
+function authorizedComparison(historical, record = r1) {
+  const homepage = record.authored['docs/index.html'], landing = record.landing;
+  assert.equal(sha256(historical), homepage.before, 'historical homepage identity');
+  const text = historical.toString('utf8');
+  assert.equal(text.split(landing.before).length - 1, 1, 'exactly one pinned R1 predecessor sentence');
+  const comparison = Buffer.from(text.replace(landing.before, () => landing.after), 'utf8');
+  assert.equal(sha256(comparison), homepage.after, 'comparison copy equals the reviewed R1 successor');
+  return comparison;
+}
+
+// Pure negative controls: the authorization accepts nothing but the pinned delta.
+function rejectUnauthorizedTransforms(historical) {
+  const text = historical.toString('utf8'), landing = r1.landing;
+  assert.throws(() => authorizedComparison(Buffer.from(text.replace(landing.before, ''))),
+    /historical homepage identity/, 'modified historical input rejected');
+  const tampered = JSON.parse(JSON.stringify(r1));
+  tampered.landing.after = landing.after.replace('5.1', '5.2');
+  assert.throws(() => authorizedComparison(historical, tampered),
+    /reviewed R1 successor/, 'unreviewed successor text rejected');
+  const duplicated = JSON.parse(JSON.stringify(r1));
+  duplicated.authored['docs/index.html'].before = sha256(text + landing.before);
+  assert.throws(() => authorizedComparison(Buffer.from(text + landing.before), duplicated),
+    /exactly one pinned R1 predecessor sentence/, 'ambiguous predecessor sentence rejected');
+}
+
+async function fetchHistorical(url) {
+  const response = await fetch(url);
+  assert.equal(response.status, 200, 'historical homepage available');
+  return Buffer.from(await response.arrayBuffer());
+}
 
 function pixels(before, after, authorized) {
   const a = PNG.sync.read(before), b = PNG.sync.read(after);
@@ -100,7 +141,7 @@ function qualify(metrics, width) {
         const context = await browser.newContext({viewport: {width, height: 900}, colorScheme, javaScriptEnabled});
         await context.route('**/favicon.ico', route => route.fulfill({status: 204}));
         const label = `landing-${width}-${colorScheme}-${javaScriptEnabled ? 'js' : 'nojs'}`;
-        async function capture(kind, url, override) {
+        async function capture(kind, url, override, html) {
           const page = await context.newPage(), errors = [], resources = [];
           page.on('pageerror', e => errors.push(e.message));
           page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
@@ -114,6 +155,8 @@ function qualify(metrics, width) {
           if (kind === 'original' || kind === 'missing-rules') await page.route(url, route =>
             route.fulfill({status: 200, contentType: 'text/html',
               body: fs.readFileSync(path.join(root, 'docs/index.html'))}));
+          else if (html) await page.route(url, route =>
+            route.fulfill({status: 200, contentType: 'text/html', body: html}));
           await page.goto(url);
           await page.evaluate(() => document.fonts.ready);
           const metrics = await layout(page);
@@ -170,7 +213,37 @@ function qualify(metrics, width) {
           originalPixelDifference: difference,
           missingRulesRejected: true, unauthorizedCSSRejected: true, unauthorizedDelta};
         if (process.env.DOC_BEFORE_URL) {
-          const before = await capture('before', process.env.DOC_BEFORE_URL);
+          // Render an independent R1-authorized copy; the served artifact is unchanged.
+          const historical = await fetchHistorical(process.env.DOC_BEFORE_URL);
+          const historicalSha = sha256(historical);
+          rejectUnauthorizedTransforms(historical);
+          const authorized = authorizedComparison(historical);
+          const before = await capture('before', process.env.DOC_BEFORE_URL, undefined, authorized);
+          assert.equal(sha256(await fetchHistorical(process.env.DOC_BEFORE_URL)), historicalSha,
+            'historical artifact preserved byte-for-byte');
+          // Negative controls: unauthorized text and layout changes on top of the
+          // authorized copy must still break strict parity with the candidate.
+          const authorizedText = authorized.toString('utf8');
+          const textMutation = authorizedText.replace('4.1 through 5.1', '4.1 through 5.2');
+          assert.notEqual(textMutation, authorizedText);
+          const text = await capture('unauthorized-text', process.env.DOC_BEFORE_URL, undefined,
+            Buffer.from(textMutation));
+          const textDelta = pixels(text.image, after.image, text.example);
+          assert.ok(textDelta.outsideChangedPixels > 0, 'unauthorized homepage text change detected');
+          delete textDelta.image;
+          const layoutMutation = authorizedText.replace('<h2>Install with Alire</h2>',
+            '<p>Unauthorized paragraph.</p>\n<h2>Install with Alire</h2>');
+          assert.notEqual(layoutMutation, authorizedText);
+          const shifted = await capture('unauthorized-layout', process.env.DOC_BEFORE_URL, undefined,
+            Buffer.from(layoutMutation));
+          const layoutDelta = pixels(shifted.image, after.image, shifted.example);
+          assert.ok(layoutDelta.outsideChangedPixels > 0, 'unauthorized homepage layout change: pixels');
+          assert.notDeepEqual(shifted.metrics, after.metrics, 'unauthorized homepage layout change: geometry');
+          delete layoutDelta.image;
+          result.historicalSha256 = historicalSha;
+          result.authorizedComparisonSha256 = sha256(authorized);
+          result.unauthorizedTextRejected = textDelta;
+          result.unauthorizedLayoutRejected = layoutDelta;
           const delta = pixels(before.image, after.image, before.example);
           fs.writeFileSync(`${evidence}/${label}-diff.png`, delta.image);
           delete delta.image;

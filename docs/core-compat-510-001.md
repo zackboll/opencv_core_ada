@@ -762,6 +762,78 @@ duplicated in the C++ shim** (R1 review stands).
 - R1 limitations (OpenCL Float16 min/max, single accelerator, MacPorts and
   MSYS2) are unchanged.
 
+## R3 — historical homepage browser parity
+
+Hosted `Ada API Documentation` [run 50694597117][r3-failure] on `26c20e0d…`
+failed at `scripts/test_gnatdoc_landing_browser.cjs:182` with 197,469 changed
+pixels outside the Ada example. The comparison rendered the authenticated
+historical homepage (`index.html` `3b859c15…`, run 41163519341) against the
+candidate unchanged, even though the support-range sentence had been changed
+under the R1 authorization (Finding 5). The new sentence wraps onto one more
+line and moves everything below it. The byte-level gate in
+`compare_core_doc_examples.py` already applied the same authorization; only the
+browser gate did not.
+
+### Correction
+
+The only change is in `test_gnatdoc_landing_browser.cjs`:
+
+- The pinned R1 record (`core-compat-510-001-r1-requalification.json`,
+  `0d9d2e20…`) is loaded and checked against its hash.
+- The served historical homepage must hash to the record's
+  `authored["docs/index.html"].before` (`3b859c15…`).
+- It must contain exactly one copy of `landing.before`.
+- That sentence is replaced by `landing.after` in an independent in-memory
+  copy, which must then hash to the reviewed successor `ae5ebdca…`.
+- The browser renders this copy by fulfilling the `before` navigation with it.
+  The historical files and archive are never written, and a second fetch
+  proves the served artifact is unchanged.
+- The `before` comparison still requires 0 pixels changed outside the
+  authorized Ada example and deep-equal layout metrics. There are no new
+  exclusions or tolerances.
+- The original/after, missing-rules and unauthorized-CSS controls are
+  unchanged.
+
+### New negative controls
+
+Transform controls (pure, every configuration):
+
+- Modified historical input is rejected by its identity check.
+- Successor text that differs from the reviewed text is rejected by its
+  successor hash.
+- An ambiguous (duplicated) predecessor sentence is rejected.
+
+Rendered controls, applied on top of the authorized copy:
+
+| Control | Change | Pixels outside the example (1280 / 390) |
+| --- | --- | --- |
+| Unauthorized text | `4.1 through 5.1` → `5.2` | 58 / 61 |
+| Unauthorized layout | one extra paragraph | ≥ 253,903 / ≥ 131,050 |
+
+The layout control also requires the layout metrics to differ.
+
+### Local qualification (Linux x86-64, Playwright 1.64.1 Chromium)
+
+- Fresh `generate_docs.sh`, then `compare_core_doc_examples.py`: 11 authorized
+  changes, 198 byte-identical resources. The historical archive (`23d77064…`)
+  and `index.html` (`3b859c15…`) are unchanged after the runs.
+- Landing gate with `DOC_BEFORE_URL`: all 8 width × scheme × JavaScript
+  configurations pass, with 0 historical pixels outside the example and equal
+  layout metrics.
+- The navigation, symbols, search, cross-origin, oracle, migration, guides and
+  examples browser suites all pass.
+- The complete documentation Python suite passes: 360 tests, OK, 6 skipped.
+
+### Reused versus rerun
+
+No production source, shim, AUnit test, Alire consumer verification, Homebrew
+provisioning, workflow, or authored or pinned documentation input changed.
+All R1/R2 compatibility qualification is reused. The production shim is
+untouched, so **no public semantic validation is duplicated in the C++ shim**
+(the R1 review stands). The Pages-prefix source browser gate does not use the
+landing script. It was not rerun locally and is covered by the hosted run.
+
+[r3-failure]: https://github.com/zackboll/opencv_core_ada/actions/runs/50694597117/job/156429378284
 [r2-run]: https://github.com/zackboll/opencv_core_ada/actions/runs/50682535330
 
 
