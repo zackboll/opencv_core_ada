@@ -1,0 +1,46 @@
+source_alr=/Users/runner/work/opencv_core_ada/opencv_core_ada/alire_install/bin/alr
+consumer_alr=/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/core-alire-consumer.loJLRsoN/tools/alr
+removed_checkout_path_entries=/Users/runner/work/opencv_core_ada/opencv_core_ada/alire_install/bin
+APPLICATION
+alr version:               2.1.1
+libalire version:          2.1.1
+source commit:             fa9a1a9971d159f8cb2b8007dbb73e9e029fc109
+source changes:            clean
+compilation date:          2026-05-25 12:39:38
+compiled with version:     15.0.1 20250418 (prerelease)
+
+CONFIGURATION
+home folder:               /Users/runner
+settings folder:           /Users/runner/.config/alire
+cache folder:              /Users/runner/.local/share/alire
+vault folder:              /Users/runner/.local/share/alire/releases
+build folder:              /Users/runner/.local/share/alire/builds
+temp folder:               /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T
+force flag:                FALSE
+non-interactive flag:      FALSE
+community index branch:    stable-1.4.0
+compatible index versions: ^1.1 & <=1.4.0
+indexes folder:            /Users/runner/.config/alire/indexes
+indexes metadata:          OK
+index #1:                  (community) git+https://github.com/alire-project/alire-index#stable-1.4.0
+toolchain folder:          /Users/runner/.local/share/alire/toolchains
+toolchain assistant:       disabled
+tool #1 gnat:              gnat_native=16.1.0
+tool #2 gprbuild:          gprbuild=26.0.1
+system package manager:    /opt/homebrew/bin/brew
+distro detection disabled: FALSE
+
+WORKSPACE
+root status:               VALID
+root release:              opencv_core=0.5.2
+root load error:           none
+root folder:               /Users/runner/work/opencv_core_ada/opencv_core_ada
+current folder:            /Users/runner/work/opencv_core_ada/opencv_core_ada
+
+SYSTEM
+distribution:              HOMEBREW
+host-arch:                 AARCH64
+os:                        MACOS
+target:                    NATIVE
+toolchain:                 USER
+word-size:                 BITS_64

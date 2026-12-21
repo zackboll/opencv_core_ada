@@ -1,0 +1,37 @@
+# CORE-COMPAT-510-001 hosted run 50656954513 on 2300aab0ca66716477f9e8931624382fe4137602
+# (tree c3a8acf87444c94185ed375854274e9fa7868dce). Excerpts from the three failed jobs,
+# retrieved with `gh api repos/zackboll/opencv_core_ada/actions/jobs/<id>/logs`.
+# Full-log SHA-256:
+#   156310938906 e56905601079f37a7712bd94e4b48de6ef396e5db85d122b13ea0e63cd3c997f
+#   156310939040 d879fb96a08ffbc7c3ba6266dc28f31fc3b395693f1457541d05ff3c90ca32f9
+#   156310938947 495844da4fddd939e3b6fe111cd66bec51689dad898a7cfb836904b0648734a5
+
+## Job 156310938906 — OpenCV macOS ARM64 (pinned Homebrew opencv 5.0.0_12)
+2026-12-20T17:33:41.9456620Z FAIL Compat 5.1 Abs_Diff signed zero symmetry
+2026-12-20T17:33:41.9456770Z     Float32 Mat, UMat and destination Abs_Diff are +0
+2026-12-20T17:33:41.9456870Z     at compat_510_tests.adb:146
+2026-12-20T17:33:41.9456950Z Total Tests Run:   2064
+2026-12-20T17:33:41.9457030Z Successful Tests:  2063
+2026-12-20T17:33:41.9457120Z Failed Assertions: 1
+2026-12-20T17:33:41.9466400Z ##[error]Process completed with exit code 1.
+
+## Job 156310939040 — OpenCV 5.1 (Debian 13 container)
+2026-12-20T17:37:31.3521408Z Total Tests Run:   2064
+2026-12-20T17:37:31.3521489Z Successful Tests:  2064
+2026-12-20T17:37:31.3521560Z Failed Assertions: 0
+2026-12-20T17:37:32.1457803Z PASS native scalar modes 5.1.0: 7 depths, C1..C4, 6 operations, exact/shallow/ROI/rebind, comparisons
+2026-12-20T17:37:49.2432228Z terminate called after throwing an instance of 'std::runtime_error'
+2026-12-20T17:37:49.2432756Z   what():  OpenCV exception contained
+2026-12-20T17:37:49.4529275Z Aborted (core dumped)
+2026-12-20T17:37:51.4752348Z ##[error]Process completed with exit code 134.
+
+## Job 156310938947 — OpenCV macOS ARM64 (rolling Homebrew opencv 5.1.0_5)
+2026-12-20T17:39:05.6796930Z Total Tests Run:   2064
+2026-12-20T17:39:05.6797020Z Successful Tests:  2064
+2026-12-20T17:39:05.6797100Z Failed Assertions: 0
+2026-12-20T17:42:22.3082490Z OpenCV 5.1.0
+2026-12-20T17:42:22.3133540Z PASS core consumer
+2026-12-20T17:42:22.3271240Z error: consumer references the development checkout (/Users/runner/work/_temp/rolling-evidence/alire-consumer/environment.txt)
+2026-12-20T17:42:22.3277260Z GITHUB_WORKSPACE=/Users/runner/work/opencv_core_ada/opencv_core_ada
+2026-12-20T17:42:22.3278140Z _=/Users/runner/work/opencv_core_ada/opencv_core_ada/alire_install/bin/alr
+2026-12-20T17:42:22.3288450Z ##[error]Process completed with exit code 1.

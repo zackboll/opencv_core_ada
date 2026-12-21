@@ -10,7 +10,9 @@ from verify_core_examples import STYLESHEET
 from core_verified_examples import compiler_destinations, staged_config, PUBLIC
 from acquire_core_doc_v014 import ARCHIVE_SHA, ARTIFACT, RUN
 from verify_core_enhancer import EXAMPLES_SHA
-from core_doc_requalification import requalification, prose_only
+from core_doc_requalification import (requalification, prose_only,
+                                      publication as requalified_publication,
+                                      r1_requalification)
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -44,10 +46,17 @@ def compare_site(site):
     changed = {name: {'before': before[name], 'after': after[name]}
                for name in sorted(before.keys() & after.keys()) if before[name] != after[name]}
     requalified = requalification()
-    require(changed.keys() == EXAMPLE_CHANGES | requalified['publication'].keys() and
+    # VER-001R1 composed with the CORE-COMPAT-510-001-R1 reviewed delta.
+    publication = requalified_publication()
+    require(changed.keys() == EXAMPLE_CHANGES | publication.keys() and
             after.keys() - before.keys() == {STYLESHEET}
             and not before.keys() - after.keys(), 'unexpected publication delta')
-    for name, change in requalified['publication'].items():
+    for name, change in publication.items():
+        # R1 guide pages are also historical example-adoption changes; their
+        # frozen "before" is the v0.1.4 examples hash, checked in compare_v014,
+        # exactly as verify_core_enhancer exempts EXAMPLE_CHANGES here.
+        if name in EXAMPLE_CHANGES:
+            continue
         require(changed[name] == {'before': change['before'], 'after': change['after']},
                 'requalified publication delta differs from reviewed record: ' + name)
     prose = requalified_native_prose(directory / 'publication', site, requalified)
@@ -93,10 +102,11 @@ def compare_v014(site):
     after = {p.relative_to(site).as_posix(): digest(p.read_bytes()) for p in site.rglob('*') if p.is_file()}
     changed = {name for name in before.keys() & after.keys() if before[name] != after[name]}
     requalified = requalification()
+    publication = requalified_publication()
     require(before.keys() == after.keys() and
-            changed == {'index.html', 'api/presentation.json'} | requalified['publication'].keys(),
+            changed == {'index.html', 'api/presentation.json'} | publication.keys(),
             'unexpected v0.1.4 adoption publication delta')
-    for name, change in requalified['publication'].items():
+    for name, change in publication.items():
         require((before[name], after[name]) == (change['before'], change['after']),
                 'requalified v0.1.4 publication delta differs from reviewed record: ' + name)
     candidate = (site / 'index.html').read_text()
@@ -104,6 +114,10 @@ def compare_v014(site):
         anchor = f'<a class="ada-api-reference" href="api/{call["href"]}">{call["text"]}</a>'
         require(candidate.count(anchor) == 1, 'missing/duplicate authenticated homepage call')
         candidate = candidate.replace(anchor, call['text'])
+    # CORE-COMPAT-510-001-R1: exactly the reviewed support-range sentence.
+    landing = r1_requalification()['landing']
+    require(candidate.count(landing['after']) == 1, 'R1 homepage support-range text missing')
+    candidate = candidate.replace(landing['after'], landing['before'])
     require(candidate.encode() == (directory / 'publication/index.html').read_bytes(),
             'homepage differs beyond four authenticated call wrappers')
     previous = json.loads((directory / 'publication/api/presentation.json').read_bytes())
@@ -122,7 +136,7 @@ def compare_v014(site):
                 digest(normalized['original_api_html'][name].encode()) == change['after'],
                 'requalified original native page differs: ' + name)
         normalized['original_api_html'][name] = previous['original_api_html'][name]
-    for name, change in requalified['publication'].items():
+    for name, change in publication.items():
         require((previous['output_sha256'][name], normalized['output_sha256'][name]) ==
                 (change['before'], change['after']), 'requalified output hash differs: ' + name)
         normalized['output_sha256'][name] = previous['output_sha256'][name]
@@ -137,13 +151,14 @@ def compare_v014(site):
               'baseline_files': len(before), 'candidate_files': len(after),
               'changed': {n: {'before': before[n], 'after': after[n]} for n in sorted(changed)},
               'unchanged_files': len(before) - len(changed), 'added': [], 'removed': [],
-              'requalified': sorted(requalified['publication']),
+              'requalified': sorted(publication),
               'homepage_change': 'Exactly four independently reconstructed call anchor wrappers',
               'metadata_changes': ['enhancer_version', 'public source path prefix',
                                    'staged configuration hash', 'homepage output hash']}
     (ROOT / 'obj/docs/v015-publication-comparison.json').write_text(json.dumps(result, indent=2) + '\n')
-    print(f'v0.1.4 comparison: 210 files; 2 adoption changes; {len(requalified["publication"])} '
-          f'CORE-DOC-VER-001R1 requalified changes; {len(before) - len(changed)} byte-identical files')
+    print(f'v0.1.4 comparison: 210 files; 2 adoption changes; {len(publication)} '
+          f'CORE-DOC-VER-001R1 + CORE-COMPAT-510-001-R1 requalified changes; '
+          f'{len(before) - len(changed)} byte-identical files')
 
 
 if __name__ == '__main__':

@@ -475,11 +475,19 @@ package body Multiply_Destination_Tests is
                      Destination : Image := New_Image (2, 3, (Int16, 2));
                      Alias       : Image := Destination;
                      Typed       : constant Boolean := Mode /= 0;
+                     --  OpenCV 5.1's elementwise engine releases Destination
+                     --  for every empty operand pair and recreates only for
+                     --  an explicit dtype (arithm.cpp; CORE-COMPAT-510-001
+                     --  probe multiply_empty_Mat_*_mode1), so the typed 0x0
+                     --  pair is also released. Empty metadata follows OpenCV.
                      Released    : constant Boolean :=
                        (if Is_UMat
                         then not Typed
                         else
-                          Mode /= 1 or else (D = Float16 and then Major < 5));
+                          Mode /= 1
+                          or else (D = Float16 and then Major < 5)
+                          or else Module_Bridge_Probe.OpenCV_Version_At_Least
+                                    (5, 1));
                      Ch          : constant Channel_Count :=
                        (if Mode = 1 then 3 else 1);
                   begin

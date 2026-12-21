@@ -1,0 +1,54 @@
+FAIL Convert destination Mat empty
+    default/typed empty releases destination pixels
+    at convert_destination_tests.adb:274
+FAIL Normalize destination Mat empty metadata
+    5.0 Mat recreates source empty type
+    at normalize_destination_tests.adb:463
+FAIL Normalize destination UMat Float16 compatibility
+    half empty metadata from native/helper release
+    at normalize_destination_tests.adb:528
+FAIL Multiply destination Mat empty parity
+    native dimension count after release/create
+    at multiply_destination_tests.adb:542
+FAIL Minimum destination Mat empty parity
+    version-native empty dimensions
+    at min_max_destination_tests.adb:704
+FAIL Minimum destination Mat OpenCL disabled
+    version-native empty dimensions
+    at min_max_destination_tests.adb:704
+FAIL Maximum destination Mat empty parity
+    version-native empty dimensions
+    at min_max_destination_tests.adb:704
+FAIL Maximum destination Mat OpenCL disabled
+    version-native empty dimensions
+    at min_max_destination_tests.adb:704
+FAIL Mat Float16 Abs_Diff symmetry and signed zero
+    Float16 Abs_Diff must be symmetric (got 0, expected 32768)
+    at mat_arithmetic_tests.adb:82
+FAIL Reduce handles empty and invalid depth combinations
+    Reduce must preserve OpenCV's empty result shape and default depth
+    at mat_reduction_tests.adb:275
+FAIL UMat sqrt special values
+    negative sqrt is NaN
+    at umat_math_tests.adb:161
+
+ERROR Insert channel Extract round trip and empty behavior
+    OPENCV.OPENCV_ERROR
+    Exception Message: Mat insert channel operation failed: OpenCV(5.1.0) modules/core/src/channels.cpp:118: error: (-215:Assertion failed) !src[i].empty() && src[i].size == dst[0].size && src[i].depth() == depth in functio
+    Traceback:
+        Load address: 0x0000000102F84000
+        0x000000010492DE68 0x000000010492DEC8 0x00000001036B7914 0x000000010314C924 0x000000010314B1AC 0x00000001036F051C 0x00000001036F08E4 0x00000001036F3F24 0x00000001036F3F24 0x00000001036F0248 0x0000000102F87764 0x0000000102F87A68 0x00000001036F5178
+
+ERROR Copy_Make_Border Region isolation, lifetime, empty Mat, and validation
+    OPENCV.OPENCV_ERROR
+    Exception Message: Mat copy make border failed: OpenCV(5.1.0) modules/core/src/copy.cpp:1247: error: (-215:Assertion failed) !_src.empty() in function 'copyMakeBorder'
+
+    Traceback:
+        Load address: 0x0000000102F84000
+        0x000000010492DE68 0x000000010492DEC8 0x00000001036B7914 0x00000001036DF4AC 0x0000000103254064 0x00000001032389D0 0x00000001036F051C 0x00000001036F08E4 0x00000001036F3F24 0x00000001036F3F24 0x00000001036F0248 0x0000000102F87764 0x0000000102F87A68 0x00000001036F5178
+
+
+Total Tests Run:   2054
+Successful Tests:  2041
+Failed Assertions: 11
+Unexpected Errors: 2

@@ -33,7 +33,11 @@ INDEX = 'api/gnatdoc-search-index.json'
 # CORE-DOC-VER-001R1: search records embed source comment text, so the
 # comment-only edits requalify these bytes. The predecessor digest is frozen.
 PREDECESSOR_INDEX_SHA = '91f0b80713ecad655e5560330a794244745ea0c19a71e60ce175f1adaac00bba'
-INDEX_SHA = 'd861a99d234fdfdfa1e96bb83ab2e36c0d3945b4d2c1395f00b19345b4a76b3c'
+# CORE-COMPAT-510-001-R1: guide search records embed guide text, so the
+# reviewed support-range edits requalify the index again. The VER-001R1
+# digest d861a99d234fdfdfa1e96bb83ab2e36c0d3945b4d2c1395f00b19345b4a76b3c
+# is the R1 record's frozen "before" value.
+INDEX_SHA = '3590d3da9d64edb2466c6841659dd4a8d06d2d5a61d594115194333f7fa94294'
 STYLE = '<link rel="stylesheet" href="gnatdoc-search.css">'
 
 

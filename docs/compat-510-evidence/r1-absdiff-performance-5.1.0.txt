@@ -1,0 +1,10 @@
+OpenCV 5.1.0 threads=32
+depth=7 64x64 native_ms=0.00032 shim_ms=0.001163 r0_add_ms=0.000931 overhead=263.437% bit_identical=1
+depth=7 1024x1024 native_ms=0.045876 shim_ms=0.136877 r0_add_ms=0.084839 overhead=198.363% bit_identical=1
+depth=7 4096x4096 native_ms=2.11644 shim_ms=3.34991 r0_add_ms=3.01318 overhead=58.2808% bit_identical=1
+depth=5 64x64 native_ms=0.00039 shim_ms=0.001242 r0_add_ms=0.000912 overhead=218.462% bit_identical=1
+depth=5 1024x1024 native_ms=0.05875 shim_ms=0.155472 r0_add_ms=0.126728 overhead=164.633% bit_identical=1
+depth=5 4096x4096 native_ms=5.33851 shim_ms=7.55333 r0_add_ms=7.46591 overhead=41.4876% bit_identical=1
+depth=6 64x64 native_ms=0.001212 shim_ms=0.003236 r0_add_ms=0.001412 overhead=166.997% bit_identical=1
+depth=6 1024x1024 native_ms=0.186881 shim_ms=0.315533 r0_add_ms=0.268053 overhead=68.8417% bit_identical=1
+depth=6 4096x4096 native_ms=12.491 shim_ms=18.6507 r0_add_ms=18.8761 overhead=49.3129% bit_identical=1

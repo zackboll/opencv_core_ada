@@ -71,6 +71,10 @@ package Module_Bridge_Probe is
 
    function OpenCV_Major_Version return Natural;
 
+   --  True when the linked OpenCV is at least Major.Minor. Used only to
+   --  select native, version-specific test expectations.
+   function OpenCV_Version_At_Least (Major, Minor : Natural) return Boolean;
+
    type Input_Observation is record
       Rows    : Integer;
       Columns : Integer;

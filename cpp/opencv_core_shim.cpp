@@ -1,6 +1,7 @@
 #include "opencv_core_shim.h"
 
 #include <opencv2/core.hpp>
+#include <opencv2/core/ocl.hpp>
 #include <opencv2/core/optim.hpp>
 
 #include <climits>
@@ -4466,6 +4467,19 @@ opencv_core_mat_copy_make_border(const opencv_core_mat_handle *source,
                 "bordered column count would exceed the signed 32-bit range");
         }
         cv::Mat bordered;
+#if CV_VERSION_MAJOR > 5 || (CV_VERSION_MAJOR == 5 && CV_VERSION_MINOR >= 1)
+        // OpenCV compatibility: OpenCV 5.1 copyMakeBorder asserts
+        // !_src.empty() (copy.cpp). OpenCV 4.1-5.0 returned an empty 0x0
+        // result of the source type for an empty source with all borders
+        // zero, which the Ada contract documents. Reproduce exactly that
+        // result; nonzero borders on an empty source keep native behavior.
+        if (source->value.empty() && source->value.dims <= 2 && top == 0 &&
+            bottom == 0 && left == 0 && right == 0) {
+            *out_mat =
+                new opencv_core_mat_handle(cv::Mat(0, 0, source->value.type()));
+            return OPENCV_CORE_OK;
+        }
+#endif
         cv::copyMakeBorder(source->value, bordered, top, bottom, left, right,
                            opencv_border_kind, to_opencv_scalar(*value));
         *out_mat = new opencv_core_mat_handle(bordered);
@@ -4627,7 +4641,36 @@ opencv_core_mat_reduce(const opencv_core_mat_handle *source, int32_t axis,
         }
 
         cv::Mat reduced;
-#if CV_VERSION_MAJOR > 4 || (CV_VERSION_MAJOR == 4 && CV_VERSION_MINOR >= 8)
+#if CV_VERSION_MAJOR > 5 || (CV_VERSION_MAJOR == 5 && CV_VERSION_MINOR >= 1)
+        // OpenCV compatibility: OpenCV 5.1 cv::reduce sends every empty
+        // source through convertTo, so an empty R x C source keeps its
+        // R x C shape rather than becoming the 1 x C (Across_Rows) or
+        // R x 1 (Across_Columns) result of OpenCV 4.x-5.0 that the Ada
+        // contract documents ("one row" / "one column"). Native probes
+        // (CORE-COMPAT-510-001) recorded both shapes. Only when that
+        // documented reduced shape is itself empty (Across_Rows with zero
+        // columns, Across_Columns with zero rows), determine the native
+        // result type and dtype/kernel support by reducing a 1x1 zero Mat of
+        // the source type through cv::reduce (unsupported combinations raise
+        // the same native exception as before), then publish the empty
+        // documented shape. No storage is exposed. Every other source,
+        // including a 0 x C source reduced Across_Rows, keeps native 5.1
+        // behavior.
+        if (reduce_source->empty() && reduce_source->dims == 2 &&
+            ((opencv_axis == 0 && reduce_source->cols == 0) ||
+             (opencv_axis == 1 && reduce_source->rows == 0))) {
+            const cv::Mat unit = cv::Mat::zeros(1, 1, reduce_source->type());
+            cv::Mat unit_result;
+            cv::reduce(unit, unit_result, opencv_axis, opencv_kind,
+                       opencv_depth);
+            reduced = opencv_axis == 0
+                          ? cv::Mat(1, reduce_source->cols, unit_result.type())
+                          : cv::Mat(reduce_source->rows, 1, unit_result.type());
+        } else {
+            cv::reduce(*reduce_source, reduced, opencv_axis, opencv_kind,
+                       opencv_depth);
+        }
+#elif CV_VERSION_MAJOR > 4 || (CV_VERSION_MAJOR == 4 && CV_VERSION_MINOR >= 8)
         cv::reduce(*reduce_source, reduced, opencv_axis, opencv_kind,
                    opencv_depth);
 #else
@@ -5055,7 +5098,31 @@ static bool empty_float_math(const cv::UMat &source, cv::UMat &dst) {
     return false;
 }
 static void dense_sqrt(const cv::UMat &source, cv::UMat &dst) {
-    if (!empty_float_math(source, dst)) cv::sqrt(source, dst);
+    if (empty_float_math(source, dst)) return;
+#if CV_VERSION_MAJOR > 5 || (CV_VERSION_MAJOR == 5 && CV_VERSION_MINOR >= 1)
+    // OpenCV compatibility: OpenCV 5.1 routes 2-D UMat sqrt through
+    // pow(x, 0.5). When OpenCL is not active, pow's CPU engine evaluates
+    // small arrays with std::pow, where pow(-Infinity, 0.5) is +Infinity
+    // (CORE-COMPAT-510-001 native probes), unlike the Mat sqrt kernel and
+    // the OpenCL kernel, which both return NaN for every negative input.
+    // Only for the inactive-OpenCL CPU route, run OpenCV's own Mat sqrt
+    // kernel on the UMat's host storage. OpenCL execution is unchanged and
+    // never disabled. Destination storage is reused as by cv::sqrt; a source
+    // sharing the destination's storage is read from an independent copy.
+    if (!cv::ocl::useOpenCL()) {
+        cv::Mat input;
+        if (source.u != nullptr && source.u == dst.u) {
+            source.copyTo(input);
+        } else {
+            input = source.getMat(cv::ACCESS_READ);
+        }
+        dst.create(source.dims, source.size.p, source.type());
+        cv::Mat output = dst.getMat(cv::ACCESS_WRITE);
+        cv::sqrt(input, output);
+        return;
+    }
+#endif
+    cv::sqrt(source, dst);
 }
 static void dense_exp(const cv::UMat &source, cv::UMat &dst) {
     if (!empty_float_math(source, dst)) cv::exp(source, dst);
@@ -6262,6 +6329,106 @@ static void abs_diff_float16(const Dense &left, const Dense &right,
     result32.convertTo(result, CV_16F);
 #endif
 }
+// OpenCV compatibility: |a - b| is never negative zero, but several native
+// absdiff kernels return -0 for one operand order of a +0/-0 pair because
+// their scalar code computes (a > b ? a - b : b - a) or (a >= b ? ...):
+//   * OpenCV 5.1's elementwise engine scalar kernel (CV_16F/32F/64F, every
+//     row narrower than the vector body; CORE-COMPAT-510-001 native probes);
+//   * the ARM carotene HAL absdiff32f scalar remainder (hal/carotene/src/
+//     absdiff.cpp), used by every OpenCV version built with carotene, e.g.
+//     the pinned Homebrew 5.0.0_12 ARM64 lane (CORE-COMPAT-510-001-R1), for
+//     the columns after the last 2-float NEON chunk; Float16 widened to
+//     Float32 on OpenCV 4.x inherits it.
+// The correction therefore applies on every supported version. It rewrites
+// only elements whose bit pattern is exactly negative zero, using integer
+// comparison so it is independent of the floating-point environment
+// (rounding mode, flush-to-zero, denormals-are-zero, signaling NaN): finite
+// values, subnormals, infinities and NaN payloads stay bit-identical. Adding
+// +0 (the previous correction) is not exact under round-toward-negative or
+// flush-to-zero, so it is no longer used. This is not public semantic
+// validation.
+// Branchless integer select over a span; compilers vectorize it.
+template <typename Bits>
+static void clear_negative_zero_span(uchar *data, size_t count) {
+    constexpr Bits negative_zero = Bits(Bits(1) << (sizeof(Bits) * 8 - 1));
+    for (size_t index = 0; index < count; ++index) {
+        Bits bits;
+        std::memcpy(&bits, data + index * sizeof(Bits), sizeof bits);
+        bits = bits == negative_zero ? Bits(0) : bits;
+        std::memcpy(data + index * sizeof(Bits), &bits, sizeof bits);
+    }
+}
+template <typename Bits> static void clear_negative_zero(cv::Mat &result) {
+    const size_t channels = static_cast<size_t>(result.channels());
+    if (result.isContinuous()) {
+        // One flat span, split across OpenCV's parallel backend.
+        const size_t count = result.total() * channels;
+        constexpr size_t chunk = 1 << 16;
+        const int chunks = static_cast<int>((count + chunk - 1) / chunk);
+        uchar *data = result.data;
+        cv::parallel_for_(cv::Range(0, chunks), [&](const cv::Range &range) {
+            for (int c = range.start; c < range.end; ++c) {
+                const size_t first = static_cast<size_t>(c) * chunk;
+                clear_negative_zero_span<Bits>(data + first * sizeof(Bits),
+                                               std::min(chunk, count - first));
+            }
+        });
+    } else if (result.dims == 2) {
+        // Noncontiguous Region: each row separately, never padding bytes.
+        const size_t count = static_cast<size_t>(result.cols) * channels;
+        cv::parallel_for_(cv::Range(0, result.rows), [&](const cv::Range &range) {
+            for (int row = range.start; row < range.end; ++row)
+                clear_negative_zero_span<Bits>(result.ptr(row), count);
+        });
+    } else {
+        const cv::Mat *arrays[] = {&result, nullptr};
+        uchar *planes[1] = {nullptr};
+        // N-dimensional noncontiguous: every element of every plane.
+        cv::NAryMatIterator iterator(arrays, planes, 1);
+        const size_t count = iterator.size * channels;
+        for (size_t plane = 0; plane < iterator.nplanes; ++plane, ++iterator)
+            clear_negative_zero_span<Bits>(planes[0], count);
+    }
+}
+static void clear_negative_zero_host(cv::Mat &result) {
+    switch (result.depth()) {
+    case CV_16F: clear_negative_zero<uint16_t>(result); break;
+    case CV_32F: clear_negative_zero<uint32_t>(result); break;
+    case CV_64F: clear_negative_zero<uint64_t>(result); break;
+    default: break;
+    }
+}
+static bool abs_diff_float_result(int depth) {
+    return depth == CV_16F || depth == CV_32F || depth == CV_64F;
+}
+static void canonicalize_abs_diff_zero(cv::Mat &result) {
+    if (!result.empty() && abs_diff_float_result(result.depth()))
+        clear_negative_zero_host(result);
+}
+static void canonicalize_abs_diff_zero(cv::UMat &result) {
+    const int depth = result.depth();
+    if (result.empty() || !abs_diff_float_result(depth)) return;
+    // With OpenCL genuinely active, keep the pass on the device when the
+    // device compares the result depth with denormals honored: compare(x, 0,
+    // EQ) then selects exactly +0 and -0, and setTo writes +0 bits. Float16
+    // (no compare kernel on OpenCV 4.x) and devices without denormal support
+    // for the depth use the exact host integer pass instead.
+    if (depth != CV_16F && cv::ocl::useOpenCL()) {
+        const cv::ocl::Device &device = cv::ocl::Device::getDefault();
+        const int fp_config = depth == CV_32F ? device.singleFPConfig()
+                                              : device.doubleFPConfig();
+        if (fp_config & cv::ocl::Device::FP_DENORM) {
+            cv::UMat flat = result.reshape(1);
+            cv::UMat zero_mask;
+            cv::compare(flat, cv::Scalar::all(0.0), zero_mask, cv::CMP_EQ);
+            flat.setTo(cv::Scalar::all(0.0), zero_mask);
+            return;
+        }
+    }
+    cv::Mat host = result.getMat(cv::ACCESS_RW);
+    clear_negative_zero_host(host);
+}
+
 template <typename Dense>
 static void dense_abs_diff(const Dense &left, const Dense &right,
                            Dense &result) {
@@ -6271,8 +6438,10 @@ static void dense_abs_diff(const Dense &left, const Dense &right,
         make_empty_arithmetic_result(left, right, result);
     } else if (left.depth() == CV_16F) {
         abs_diff_float16(left, right, result);
+        canonicalize_abs_diff_zero(result);
     } else {
         cv::absdiff(left, right, result);
+        canonicalize_abs_diff_zero(result);
     }
 }
 }
@@ -6792,6 +6961,36 @@ static bool bitwise_empty_bypass(const cv::UMat &a, const cv::UMat &b,
     return a.empty() && b.empty() && (mask == nullptr || mask->empty());
 }
 
+// OpenCV compatibility: OpenCV 4.x-5.0 binary_op zero-filled a destination
+// it (re)allocated for a masked bitwise operation, so unselected elements of
+// a new result are zero, as the Ada contract documents. OpenCV 5.1's
+// bitwise_op_ocl (taken for UMat while OpenCL is active) creates the output
+// without that fill, leaving unselected elements uninitialized
+// (CORE-COMPAT-510-001 native probe: masked fresh UMat bitwise_and mismatches
+// only with OpenCL active on 5.1). Reproduce 5.0's own reallocate-and-zero
+// step before the native call. Compatible destinations are not touched, so
+// their unselected elements keep their values.
+static void zero_reallocated_masked_output(const cv::Mat &, cv::Mat &) {}
+static void zero_reallocated_masked_output(const cv::UMat &source,
+                                           cv::UMat &dst) {
+#if CV_VERSION_MAJOR > 5 || (CV_VERSION_MAJOR == 5 && CV_VERSION_MINOR >= 1)
+    if (source.empty() ||
+        (dst.dims == source.dims && dst.type() == source.type() &&
+         dst.size == source.size)) {
+        return;
+    }
+    // Rebind to a fresh, independently owned zero buffer before assigning,
+    // exactly as native create() would: the old header storage (which may be
+    // shared with an operand or mask view) is released, never written.
+    cv::UMat fresh(source.dims, source.size.p, source.type());
+    fresh.setTo(cv::Scalar::all(0));
+    dst = fresh;
+#else
+    (void)source;
+    (void)dst;
+#endif
+}
+
 template <typename Dense>
 static void dense_bitwise_binary(const Dense &a, const Dense &b, Dense &dst,
                                  bitwise_operation operation,
@@ -6811,6 +7010,7 @@ static void dense_bitwise_binary(const Dense &a, const Dense &b, Dense &dst,
         }
         return;
     }
+    if (mask) zero_reallocated_masked_output(a, dst);
     switch (operation) {
     case bitwise_operation::bit_and:
         if (mask) cv::bitwise_and(a, b, dst, *mask);
@@ -6838,6 +7038,7 @@ static void dense_bitwise_not(const Dense &source, Dense &dst,
         make_empty_dense_like(source, dst);
         return;
     }
+    if (mask) zero_reallocated_masked_output(source, dst);
     if (mask) cv::bitwise_not(source, dst, *mask);
     else cv::bitwise_not(source, dst);
 }
@@ -15312,6 +15513,20 @@ opencv_core_mat_extract_channel(const opencv_core_mat_handle *source,
         if (is_default_empty_mat(source->value)) {
             return make_empty_like(source->value, out_mat);
         }
+#if CV_VERSION_MAJOR > 5 || (CV_VERSION_MAJOR == 5 && CV_VERSION_MINOR >= 1)
+        // OpenCV compatibility: OpenCV 5.1 mixChannels rejects empty arrays,
+        // so extractChannel fails on a typed 0x0 source. OpenCV 4.1-5.0
+        // returned a 0x0 single-channel Mat of the source depth (native
+        // probes, CORE-COMPAT-510-001). Reproduce that result for channel
+        // indices OpenCV accepts; invalid indices still reach OpenCV.
+        if (source->value.empty() && source->value.dims == 2 && channel >= 0 &&
+            channel < source->value.channels()) {
+            *out_mat = new opencv_core_mat_handle(
+                cv::Mat(source->value.rows, source->value.cols,
+                        CV_MAKETYPE(source->value.depth(), 1)));
+            return OPENCV_CORE_OK;
+        }
+#endif
 
         cv::Mat extracted;
         cv::extractChannel(source->value, extracted, channel);
@@ -15334,6 +15549,25 @@ opencv_core_mat_insert_channel(const opencv_core_mat_handle *source,
     }
 
     try {
+#if CV_VERSION_MAJOR > 5 || (CV_VERSION_MAJOR == 5 && CV_VERSION_MINOR >= 1)
+        // OpenCV compatibility: OpenCV 5.1 mixChannels asserts that every
+        // array is nonempty (channels.cpp), so insertChannel now rejects an
+        // empty source. OpenCV 4.1-5.0 treated an empty source and empty
+        // destination as a no-op, as the Ada contract documents. Preserve
+        // that no-op only when both are empty and insertChannel's own
+        // preconditions (sameSize, equal depth, one source channel, channel
+        // in range) hold, so the bypass accepts exactly what OpenCV 4.1-5.0
+        // accepted; everything else stays native. This mirrors native
+        // preconditions for the bypass, not the public Ada policy, which
+        // remains in Ada.
+        if (source->value.empty() && destination->value.empty() &&
+            cv::_InputArray(source->value).sameSize(destination->value) &&
+            source->value.channels() == 1 &&
+            source->value.depth() == destination->value.depth() &&
+            channel >= 0 && channel < destination->value.channels()) {
+            return OPENCV_CORE_OK;
+        }
+#endif
         cv::insertChannel(source->value, destination->value, channel);
         return OPENCV_CORE_OK;
     } catch (...) {

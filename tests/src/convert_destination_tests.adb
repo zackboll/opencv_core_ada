@@ -272,10 +272,27 @@ package body Convert_Destination_Tests is
                      UInt8,
                      (if Scaled then 2.0 else 1.0));
                   Assert
-                    (Is_Empty (Destination)
-                     and then Shape (Destination) = (0, 0),
+                    (Is_Empty (Destination),
                      "default/typed empty releases destination pixels");
-                  if Module_Bridge_Probe.OpenCV_Major_Version >= 5 then
+                  if not Typed
+                    and then not Is_UMat
+                    and then Module_Bridge_Probe.OpenCV_Version_At_Least (5, 1)
+                  then
+                     --  Native OpenCV 5.1 Mat::convertTo creates the empty
+                     --  result with the source MatShape: a default source
+                     --  releases Destination to zero dimensions and keeps
+                     --  its old type (CORE-COMPAT-510-001 native probe
+                     --  convertTo_empty_Mat_typed0_*). The public contract
+                     --  says empty metadata follows OpenCV.
+                     Assert
+                       (Shape (Destination)'Length = 0
+                        and then Depth (Destination) = Int16
+                        and then Channels (Destination) = 2,
+                        "5.1 native default-empty source release");
+                  elsif Module_Bridge_Probe.OpenCV_Major_Version >= 5 then
+                     Assert
+                       (Shape (Destination) = (0, 0),
+                        "5.x typed or UMat empty geometry");
                      Assert
                        (Depth (Destination) = UInt8
                         and then Channels (Destination)
@@ -283,7 +300,8 @@ package body Convert_Destination_Tests is
                         "5.0 native empty metadata recreation pinned");
                   else
                      Assert
-                       (Depth (Destination) = Int16
+                       (Shape (Destination) = (0, 0)
+                        and then Depth (Destination) = Int16
                         and then Channels (Destination) = 2,
                         "4.x release retains destination type metadata");
                   end if;

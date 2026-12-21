@@ -1,0 +1,29 @@
+Enter a short description of the crate: (default: '')
+Using default: ''
+
+Alire needs some user information to prepare the crate for eventual submission 
+to an index, which will be interactively requested now.
+
+You can edit this information at any time with 'alr settings'
+
+Please enter your full name: (default: 'Your Name')
+Using default: 'Your Name'
+If you intend to publish this crate to the community index, you will need a 
+GitHub account with which to submit a pull request, which can optionally be 
+configured now (leave blank to skip).
+Please enter your GitHub login: (default: '')
+Using default: ''
+Please enter your email address: (default: 'example@example.com')
+Using default: 'example@example.com'
+
+Alire needs some further crate-specific information to help other people who 
+want to use your crate.
+
+Select a software license for the crate?
+Using default choice in non-interactive mode: MIT OR Apache-2.0 WITH LLVM-exception
+Warning: FALSE
+Enter a comma (',') separated list of tags to help people find your crate: (default: '')
+Using default: ''
+Enter an optional Website URL for the crate: (default: '')
+Using default: ''
+Success: core_consumer initialized successfully.
