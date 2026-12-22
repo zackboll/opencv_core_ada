@@ -8,4 +8,7 @@
 /probes/obj-compat-510/
 /probes/obj-compat-510-shim/
 /probes/obj-quaternion/
+/probes/obj-affine/
+/probes/obj-affine-example/
+/probes/bin-affine-example/
 /probes/obj-scalar-native/

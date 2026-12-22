@@ -3,7 +3,9 @@
 with Ada.Text_IO;
 with OpenCV;
 with OpenCV.Core;
+with OpenCV.Core.Affine_Transforms;
 with OpenCV.Core.Float32_Access;
+with OpenCV.Core.Float32_Vec3;
 with OpenCV.Core.UInt8_Access;
 
 procedure Core_Consumer is
@@ -56,6 +58,24 @@ begin
       Require
         (Destination.Is_Empty and then Destination.Channels = 3,
          "empty insert channel");
+   end;
+   --  CORE-AFFINE-001: native affine transformations through the crate.
+   declare
+      use OpenCV.Core.Affine_Transforms;
+      Pose : constant Float32_Affine3 :=
+        From_Linear
+          (((0.0, -1.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)),
+           (5.0, 0.0, 0.0));
+      Back : constant OpenCV.Core.Float32_Vec3.Vector :=
+        Transform_Point
+          (Inverse (Pose), Transform_Point (Pose, (1.0, 2.0, 3.0)));
+   begin
+      Require (Is_Rigid (Pose), "affine rigid pose");
+      Require
+        (abs (Back (0) - 1.0) < 1.0E-5
+         and then abs (Back (1) - 2.0) < 1.0E-5
+         and then abs (Back (2) - 3.0) < 1.0E-5,
+         "affine round trip");
    end;
    Ada.Text_IO.Put_Line ("PASS core consumer");
 end Core_Consumer;

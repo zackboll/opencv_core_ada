@@ -119,6 +119,11 @@ jobs:
 
               echo "=== CORE-QUAT-001 native quaternion probe and actual-shim controls ==="
               sh scripts/run_quaternion_probes.sh
+
+              echo "=== CORE-AFFINE-001 native affine probe, shim controls and example ==="
+              sh scripts/run_affine_probes.sh
+              alr -C tests -n exec -- gprbuild -P probes/affine_example.gpr -p
+              tests/probes/bin-affine-example/affine_example
               alr -C tests -n exec -- gprbuild -P probes/runtime_identity_controls.gpr -p
               tests/probes/bin-runtime-controls/runtime_identity_controls
               alr -C tests -n exec -- gprbuild -P probes/numerical_norms_example.gpr -p

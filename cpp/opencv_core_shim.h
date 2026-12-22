@@ -3747,6 +3747,67 @@ OPENCV_CORE_DECLARE_QUATERNION_API(opencv_core_float64_quaternion,
                                    opencv_core_float64_vec3,
                                    opencv_core_float64_matx33, double)
 
+/*
+ * Native cv::Affine3f / cv::Affine3d values (CORE-AFFINE-001).
+ *
+ * Transformations are plain value structs holding the row-major 4 x 4
+ * homogeneous matrix (values[row * 4 + column]) acting on column vectors;
+ * no handle or ownership exists. cv::Affine3 is present on every supported
+ * OpenCV release.
+ *
+ * Every function clears the error state, zeroes *out when out is non-null,
+ * returns OPENCV_CORE_ERROR_INVALID_ARGUMENT for a null pointer, and
+ * publishes *out only after the native operation succeeds. multiply is the
+ * matrix product left * right. inverse uses cv::DECOMP_LU and yields a zero
+ * matrix when native LU rejects a pivot. rotate_vector evaluates the native
+ * rotation in the transformation's own precision.
+ * opencv_core_affine3_linear_singular_values returns the singular values of
+ * a 3 x 3 matrix, largest first (cv::SVD::compute).
+ */
+typedef struct {
+    float values[16];
+} opencv_core_float32_matx44;
+
+typedef struct {
+    double values[16];
+} opencv_core_float64_matx44;
+
+#define OPENCV_CORE_DECLARE_AFFINE3_API(p, vec3, matx33, matx44)              \
+    opencv_core_status p##_identity(matx44 *out);                             \
+    opencv_core_status p##_from_matrix(const matx44 *matrix, matx44 *out);    \
+    opencv_core_status p##_from_linear(const matx33 *linear,                  \
+                                       const vec3 *translation, matx44 *out); \
+    opencv_core_status p##_from_rotation_vector(                              \
+        const vec3 *rotation, const vec3 *translation, matx44 *out);          \
+    opencv_core_status p##_linear(const matx44 *value, matx33 *out);          \
+    opencv_core_status p##_translation(const matx44 *value, vec3 *out);       \
+    opencv_core_status p##_multiply(const matx44 *left, const matx44 *right,  \
+                                    matx44 *out);                             \
+    opencv_core_status p##_inverse(const matx44 *value, matx44 *out);         \
+    opencv_core_status p##_transform_point(const matx44 *value,               \
+                                           const vec3 *point, vec3 *out);     \
+    opencv_core_status p##_transform_vector(const matx44 *value,              \
+                                            const vec3 *vector, vec3 *out);   \
+    opencv_core_status p##_rotate_vector(const matx44 *value,                 \
+                                         const vec3 *rotation, matx44 *out);  \
+    opencv_core_status p##_rotate_matrix(const matx44 *value,                 \
+                                         const matx33 *rotation,              \
+                                         matx44 *out);                        \
+    opencv_core_status p##_translate(const matx44 *value, const vec3 *offset, \
+                                     matx44 *out);
+
+OPENCV_CORE_DECLARE_AFFINE3_API(opencv_core_float32_affine3,
+                                opencv_core_float32_vec3,
+                                opencv_core_float32_matx33,
+                                opencv_core_float32_matx44)
+OPENCV_CORE_DECLARE_AFFINE3_API(opencv_core_float64_affine3,
+                                opencv_core_float64_vec3,
+                                opencv_core_float64_matx33,
+                                opencv_core_float64_matx44)
+
+opencv_core_status opencv_core_affine3_linear_singular_values(
+    const opencv_core_float64_matx33 *linear, opencv_core_float64_vec3 *out);
+
 #ifdef __cplusplus
 }
 #endif

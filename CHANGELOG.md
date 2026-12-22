@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased — CORE-AFFINE-001 (local checkpoint; documentation blocked)
+
+See [the qualification record](docs/core-affine-001.md).
+
+- **`OpenCV.Core.Affine_Transforms`.** Adds private `Float32_Affine3` and
+  `Float64_Affine3` value types backed by native `cv::Affine3f` /
+  `cv::Affine3d`: construction from a 4 × 4 matrix, linear part, rotation
+  vector or quaternion; extraction; composition; inversion; point and
+  direction transformation; rotate, translate and `Is_Rigid`. Supported on
+  OpenCV 4.1 through 5.1; only the quaternion entry points need 4.5.1.
+- **`OpenCV.Core.Float32_Matx4x4` / `Float64_Matx4x4`.** New
+  `Fixed_Matrices` instances.
+- Native-backed corrections: LU instead of the default SVD inverse, a
+  condition-number test from native singular values, double-precision
+  `Rotate`, and rejection of quaternions whose norm overflows.
+
 ## Unreleased — CORE-QUAT-001 (local checkpoint; documentation blocked)
 
 See [the qualification record](docs/core-quat-001.md).

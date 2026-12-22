@@ -1,6 +1,8 @@
 with Ada.Text_IO;
 with OpenCV;
 with OpenCV.Core;
+with OpenCV.Core.Affine_Transforms;
+with OpenCV.Core.Float64_Vec3;
 with OpenCV.Core.UInt8_Access;
 
 procedure Installed_Mat_Consumer is
@@ -122,6 +124,25 @@ begin
         or else Hamming_Pairwise_Norm (Left, Right, Two_Bits) /= 3.0
       then
          raise Program_Error with "installed numerical norms failed";
+      end if;
+   end;
+   --  CORE-AFFINE-001: the installed projects provide native affine
+   --  composition, inversion and point transformation.
+   declare
+      use OpenCV.Core.Affine_Transforms;
+      use type OpenCV.Core.Float64_Vec3.Vector;
+      Shift : constant Float64_Affine3 :=
+        From_Linear
+          (((2.0, 0.0, 0.0), (0.0, 2.0, 0.0), (0.0, 0.0, 2.0)),
+           (1.0, 2.0, 3.0));
+      Moved : constant OpenCV.Core.Float64_Vec3.Vector :=
+        Transform_Point (Shift, (1.0, 1.0, 1.0));
+   begin
+      if Moved /= (3.0, 4.0, 5.0)
+        or else Transform_Point (Inverse (Shift), Moved) /= (1.0, 1.0, 1.0)
+        or else Is_Rigid (Shift)
+      then
+         raise Program_Error with "installed affine transforms failed";
       end if;
    end;
    Ada.Text_IO.Put_Line ("opencv_core installed Mat consumer ok");

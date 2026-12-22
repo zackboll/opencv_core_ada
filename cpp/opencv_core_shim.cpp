@@ -17107,3 +17107,227 @@ OPENCV_CORE_DEFINE_QUATERNION_API(double, opencv_core_float64_quaternion)
 #undef OPENCV_CORE_QUAT_BINARY
 #undef OPENCV_CORE_QUAT_UNARY
 
+
+// ---------------------------------------------------------------------------
+// Native affine transformations (CORE-AFFINE-001). Value structs only; no
+// ownership. Public semantic policy (finite components, affine last row,
+// rotation orthonormality, singularity and tolerances) is owned by
+// OpenCV.Core.Affine_Transforms. The shim validates only null pointers.
+//
+// cv::Affine3 is present on every supported release (4.1 through 5.1). The
+// header is included here, beside its only user, so earlier shim lines keep
+// their recorded Core API audit coordinates.
+// ---------------------------------------------------------------------------
+#include <opencv2/core/affine.hpp>
+
+namespace {
+
+template <typename T> struct affine_abi;
+
+template <> struct affine_abi<float> {
+    using matx44 = opencv_core_float32_matx44;
+};
+
+template <> struct affine_abi<double> {
+    using matx44 = opencv_core_float64_matx44;
+};
+
+// Matrices cross the ABI row-major, matching cv::Matx::val.
+template <typename T> struct affine_ops {
+    using A = cv::Affine3<T>;
+    using V = typename quaternion_abi<T>::vec3;
+    using M3 = typename quaternion_abi<T>::matx;
+    using M4 = typename affine_abi<T>::matx44;
+
+    static cv::Vec<T, 3> in(const V &value) {
+        return cv::Vec<T, 3>(value.component_0, value.component_1,
+                             value.component_2);
+    }
+    static cv::Matx<T, 3, 3> in(const M3 &value) {
+        cv::Matx<T, 3, 3> result;
+        for (int index = 0; index < 9; ++index)
+            result.val[index] = value.values[index];
+        return result;
+    }
+    static A in(const M4 &value) {
+        cv::Matx<T, 4, 4> matrix;
+        for (int index = 0; index < 16; ++index)
+            matrix.val[index] = value.values[index];
+        return A(matrix);
+    }
+    static V out(const cv::Vec<T, 3> &value) {
+        V result{};
+        result.component_0 = value[0];
+        result.component_1 = value[1];
+        result.component_2 = value[2];
+        return result;
+    }
+    static M3 out(const cv::Matx<T, 3, 3> &value) {
+        M3 result{};
+        for (int index = 0; index < 9; ++index)
+            result.values[index] = value.val[index];
+        return result;
+    }
+    static M4 out(const A &value) {
+        M4 result{};
+        for (int index = 0; index < 16; ++index)
+            result.values[index] = value.matrix.val[index];
+        return result;
+    }
+
+    static M4 identity() { return out(A::Identity()); }
+    static M4 from_matrix(const M4 &matrix) { return out(in(matrix)); }
+    static M4 from_linear(const M3 &linear, const V &translation) {
+        return out(A(in(linear), in(translation)));
+    }
+    static M4 from_rotation_vector(const V &rotation, const V &translation) {
+        return out(A(in(rotation), in(translation)));
+    }
+    static M3 linear(const M4 &value) { return out(in(value).linear()); }
+    static V translation(const M4 &value) {
+        return out(in(value).translation());
+    }
+    // cv::operator* on Affine3 is the matrix product left * right.
+    static M4 multiply(const M4 &left, const M4 &right) {
+        return out(in(left) * in(right));
+    }
+    static M4 inverse(const M4 &value) {
+        // Compatibility: the native default (DECOMP_SVD) returns a
+        // non-affine pseudo-inverse for large translations. LU keeps the
+        // last row exact and returns a zero matrix when it fails.
+        return out(in(value).inv(cv::DECOMP_LU));
+    }
+    static V transform_point(const M4 &value, const V &point) {
+        return out(in(value) * in(point));
+    }
+    static V transform_vector(const M4 &value, const V &vector) {
+        return out(cv::Vec<T, 3>(in(value).linear() * in(vector)));
+    }
+    static M4 rotate_vector(const M4 &value, const V &rotation) {
+        // Compatibility: native rotate(Vec3) evaluates the rotation through
+        // cv::Affine3f, rounding double transforms to single precision.
+        // Evaluate the same native operations in T.
+        return out(in(value).rotate(A(in(rotation)).rotation()));
+    }
+    static M4 rotate_matrix(const M4 &value, const M3 &rotation) {
+        return out(in(value).rotate(in(rotation)));
+    }
+    static M4 translate(const M4 &value, const V &offset) {
+        return out(in(value).translate(in(offset)));
+    }
+};
+
+template <typename Out, typename Operation, typename... Inputs>
+opencv_core_status affine_call(Out *out, Operation operation,
+                               const Inputs *...inputs) noexcept {
+    clear_error();
+    if (out == nullptr) return invalid_argument("out must not be null");
+    *out = Out{};
+    if (!((inputs != nullptr) && ...))
+        return invalid_argument("affine operand must not be null");
+    try {
+        const Out result = operation(*inputs...);
+        *out = result;
+        return OPENCV_CORE_OK;
+    } catch (...) {
+        return translate_current_exception();
+    }
+}
+
+} // namespace
+
+
+#define OPENCV_CORE_DEFINE_AFFINE3_API(T, p)                                  \
+    opencv_core_status p##_identity(affine_abi<T>::matx44 *out) {             \
+        return affine_call(out, &affine_ops<T>::identity);                    \
+    }                                                                         \
+    opencv_core_status p##_from_matrix(const affine_abi<T>::matx44 *matrix,   \
+                                       affine_abi<T>::matx44 *out) {          \
+        return affine_call(out, &affine_ops<T>::from_matrix, matrix);         \
+    }                                                                         \
+    opencv_core_status p##_from_linear(                                       \
+        const quaternion_abi<T>::matx *linear,                                \
+        const quaternion_abi<T>::vec3 *translation,                           \
+        affine_abi<T>::matx44 *out) {                                         \
+        return affine_call(out, &affine_ops<T>::from_linear, linear,          \
+                           translation);                                      \
+    }                                                                         \
+    opencv_core_status p##_from_rotation_vector(                              \
+        const quaternion_abi<T>::vec3 *rotation,                              \
+        const quaternion_abi<T>::vec3 *translation,                           \
+        affine_abi<T>::matx44 *out) {                                         \
+        return affine_call(out, &affine_ops<T>::from_rotation_vector,         \
+                           rotation, translation);                            \
+    }                                                                         \
+    opencv_core_status p##_linear(const affine_abi<T>::matx44 *value,         \
+                                  quaternion_abi<T>::matx *out) {             \
+        return affine_call(out, &affine_ops<T>::linear, value);               \
+    }                                                                         \
+    opencv_core_status p##_translation(const affine_abi<T>::matx44 *value,    \
+                                       quaternion_abi<T>::vec3 *out) {        \
+        return affine_call(out, &affine_ops<T>::translation, value);          \
+    }                                                                         \
+    opencv_core_status p##_multiply(const affine_abi<T>::matx44 *left,        \
+                                    const affine_abi<T>::matx44 *right,       \
+                                    affine_abi<T>::matx44 *out) {             \
+        return affine_call(out, &affine_ops<T>::multiply, left, right);       \
+    }                                                                         \
+    opencv_core_status p##_inverse(const affine_abi<T>::matx44 *value,        \
+                                   affine_abi<T>::matx44 *out) {              \
+        return affine_call(out, &affine_ops<T>::inverse, value);              \
+    }                                                                         \
+    opencv_core_status p##_transform_point(                                   \
+        const affine_abi<T>::matx44 *value,                                   \
+        const quaternion_abi<T>::vec3 *point, quaternion_abi<T>::vec3 *out) { \
+        return affine_call(out, &affine_ops<T>::transform_point, value,       \
+                           point);                                            \
+    }                                                                         \
+    opencv_core_status p##_transform_vector(                                  \
+        const affine_abi<T>::matx44 *value,                                   \
+        const quaternion_abi<T>::vec3 *vector,                                \
+        quaternion_abi<T>::vec3 *out) {                                       \
+        return affine_call(out, &affine_ops<T>::transform_vector, value,      \
+                           vector);                                           \
+    }                                                                         \
+    opencv_core_status p##_rotate_vector(                                     \
+        const affine_abi<T>::matx44 *value,                                   \
+        const quaternion_abi<T>::vec3 *rotation,                              \
+        affine_abi<T>::matx44 *out) {                                         \
+        return affine_call(out, &affine_ops<T>::rotate_vector, value,         \
+                           rotation);                                         \
+    }                                                                         \
+    opencv_core_status p##_rotate_matrix(                                     \
+        const affine_abi<T>::matx44 *value,                                   \
+        const quaternion_abi<T>::matx *rotation,                              \
+        affine_abi<T>::matx44 *out) {                                         \
+        return affine_call(out, &affine_ops<T>::rotate_matrix, value,         \
+                           rotation);                                         \
+    }                                                                         \
+    opencv_core_status p##_translate(const affine_abi<T>::matx44 *value,      \
+                                     const quaternion_abi<T>::vec3 *offset,   \
+                                     affine_abi<T>::matx44 *out) {            \
+        return affine_call(out, &affine_ops<T>::translate, value, offset);    \
+    }
+
+extern "C" {
+OPENCV_CORE_DEFINE_AFFINE3_API(float, opencv_core_float32_affine3)
+OPENCV_CORE_DEFINE_AFFINE3_API(double, opencv_core_float64_affine3)
+
+opencv_core_status opencv_core_affine3_linear_singular_values(
+    const opencv_core_float64_matx33 *linear, opencv_core_float64_vec3 *out) {
+    return affine_call(
+        out,
+        [](const opencv_core_float64_matx33 &value) {
+            cv::Matx31d singular_values;
+            cv::SVD::compute(affine_ops<double>::in(value), singular_values);
+            opencv_core_float64_vec3 result{};
+            result.component_0 = singular_values(0);
+            result.component_1 = singular_values(1);
+            result.component_2 = singular_values(2);
+            return result;
+        },
+        linear);
+}
+} // extern "C"
+
+#undef OPENCV_CORE_DEFINE_AFFINE3_API
