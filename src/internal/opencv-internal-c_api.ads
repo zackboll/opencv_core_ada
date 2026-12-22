@@ -5338,4 +5338,288 @@ package OpenCV.Internal.C_API is
      Convention    => C,
      External_Name => "opencv_core_sparse_const_iterator_next_float64_vec4";
 
+   --  Native quaternion values (CORE-QUAT-001); see opencv_core_shim.h.
+
+   type Float32_Quaternion is record
+      W, X, Y, Z : C_Float32;
+   end record
+   with Convention => C;
+
+   type Float64_Quaternion is record
+      W, X, Y, Z : C_Float64;
+   end record
+   with Convention => C;
+   pragma
+     Compile_Time_Error
+       (Float64_Quaternion'Size /= 256, "C quaternion size mismatch");
+
+   --  Row-major 3 x 3 matrix: Values (Row * 3 + Column).
+   type Float32_Matx33_Values is array (0 .. 8) of C_Float32
+   with Convention => C;
+   type Float32_Matx33 is record
+      Values : Float32_Matx33_Values;
+   end record
+   with Convention => C;
+
+   type Float64_Matx33_Values is array (0 .. 8) of C_Float64
+   with Convention => C;
+   type Float64_Matx33 is record
+      Values : Float64_Matx33_Values;
+   end record
+   with Convention => C;
+
+   function Quaternion_Available return C_UInt8
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_quaternion_available";
+
+   function Float32_Quaternion_Add
+     (Left, Right : access constant Float32_Quaternion;
+      Result      : access Float32_Quaternion) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_quaternion_add";
+   function Float32_Quaternion_Subtract
+     (Left, Right : access constant Float32_Quaternion;
+      Result      : access Float32_Quaternion) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_quaternion_subtract";
+   function Float32_Quaternion_Negate
+     (Value  : access constant Float32_Quaternion;
+      Result : access Float32_Quaternion) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_quaternion_negate";
+   function Float32_Quaternion_Multiply
+     (Left, Right : access constant Float32_Quaternion;
+      Result      : access Float32_Quaternion) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_quaternion_multiply";
+   function Float32_Quaternion_Conjugate
+     (Value  : access constant Float32_Quaternion;
+      Result : access Float32_Quaternion) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_quaternion_conjugate";
+   function Float32_Quaternion_Inverse
+     (Value  : access constant Float32_Quaternion;
+      Result : access Float32_Quaternion) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_quaternion_inverse";
+   function Float32_Quaternion_Normalize
+     (Value  : access constant Float32_Quaternion;
+      Result : access Float32_Quaternion) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_quaternion_normalize";
+   function Float32_Quaternion_Norm
+     (Value : access constant Float32_Quaternion; Result : access C_Float32)
+      return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_quaternion_norm";
+   function Float32_Quaternion_Dot
+     (Left, Right : access constant Float32_Quaternion;
+      Result      : access C_Float32) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_quaternion_dot";
+   function Float32_Quaternion_From_Axis_Angle
+     (Angle  : C_Float32;
+      Axis   : access constant Float32_Vec3;
+      Result : access Float32_Quaternion) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_quaternion_from_axis_angle";
+   function Float32_Quaternion_From_Rotation_Vector
+     (Rotation : access constant Float32_Vec3;
+      Result   : access Float32_Quaternion) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_quaternion_from_rotation_vector";
+   function Float32_Quaternion_To_Rotation_Vector
+     (Value  : access constant Float32_Quaternion;
+      Result : access Float32_Vec3) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_quaternion_to_rotation_vector";
+   function Float32_Quaternion_From_Rotation_Matrix
+     (Matrix : access constant Float32_Matx33;
+      Result : access Float32_Quaternion) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_quaternion_from_rotation_matrix";
+   function Float32_Quaternion_To_Rotation_Matrix
+     (Value  : access constant Float32_Quaternion;
+      Result : access Float32_Matx33) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_quaternion_to_rotation_matrix";
+   function Float32_Quaternion_Rotate
+     (Value  : access constant Float32_Quaternion;
+      Vector : access constant Float32_Vec3;
+      Result : access Float32_Vec3) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_quaternion_rotate";
+   function Float32_Quaternion_Slerp
+     (Start, Finish : access constant Float32_Quaternion;
+      T             : C_Float32;
+      Result        : access Float32_Quaternion) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_quaternion_slerp";
+   function Float32_Quaternion_Nlerp
+     (Start, Finish : access constant Float32_Quaternion;
+      T             : C_Float32;
+      Result        : access Float32_Quaternion) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_quaternion_nlerp";
+
+   function Float64_Quaternion_Add
+     (Left, Right : access constant Float64_Quaternion;
+      Result      : access Float64_Quaternion) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_quaternion_add";
+   function Float64_Quaternion_Subtract
+     (Left, Right : access constant Float64_Quaternion;
+      Result      : access Float64_Quaternion) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_quaternion_subtract";
+   function Float64_Quaternion_Negate
+     (Value  : access constant Float64_Quaternion;
+      Result : access Float64_Quaternion) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_quaternion_negate";
+   function Float64_Quaternion_Multiply
+     (Left, Right : access constant Float64_Quaternion;
+      Result      : access Float64_Quaternion) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_quaternion_multiply";
+   function Float64_Quaternion_Conjugate
+     (Value  : access constant Float64_Quaternion;
+      Result : access Float64_Quaternion) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_quaternion_conjugate";
+   function Float64_Quaternion_Inverse
+     (Value  : access constant Float64_Quaternion;
+      Result : access Float64_Quaternion) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_quaternion_inverse";
+   function Float64_Quaternion_Normalize
+     (Value  : access constant Float64_Quaternion;
+      Result : access Float64_Quaternion) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_quaternion_normalize";
+   function Float64_Quaternion_Norm
+     (Value : access constant Float64_Quaternion; Result : access C_Float64)
+      return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_quaternion_norm";
+   function Float64_Quaternion_Dot
+     (Left, Right : access constant Float64_Quaternion;
+      Result      : access C_Float64) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_quaternion_dot";
+   function Float64_Quaternion_From_Axis_Angle
+     (Angle  : C_Float64;
+      Axis   : access constant Float64_Vec3;
+      Result : access Float64_Quaternion) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_quaternion_from_axis_angle";
+   function Float64_Quaternion_From_Rotation_Vector
+     (Rotation : access constant Float64_Vec3;
+      Result   : access Float64_Quaternion) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_quaternion_from_rotation_vector";
+   function Float64_Quaternion_To_Rotation_Vector
+     (Value  : access constant Float64_Quaternion;
+      Result : access Float64_Vec3) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_quaternion_to_rotation_vector";
+   function Float64_Quaternion_From_Rotation_Matrix
+     (Matrix : access constant Float64_Matx33;
+      Result : access Float64_Quaternion) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_quaternion_from_rotation_matrix";
+   function Float64_Quaternion_To_Rotation_Matrix
+     (Value  : access constant Float64_Quaternion;
+      Result : access Float64_Matx33) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_quaternion_to_rotation_matrix";
+   function Float64_Quaternion_Rotate
+     (Value  : access constant Float64_Quaternion;
+      Vector : access constant Float64_Vec3;
+      Result : access Float64_Vec3) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_quaternion_rotate";
+   function Float64_Quaternion_Slerp
+     (Start, Finish : access constant Float64_Quaternion;
+      T             : C_Float64;
+      Result        : access Float64_Quaternion) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_quaternion_slerp";
+   function Float64_Quaternion_Nlerp
+     (Start, Finish : access constant Float64_Quaternion;
+      T             : C_Float64;
+      Result        : access Float64_Quaternion) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_quaternion_nlerp";
+
 end OpenCV.Internal.C_API;

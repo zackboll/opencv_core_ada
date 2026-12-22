@@ -307,7 +307,7 @@ Confirmed distinctions from inspected sources:
 | `flipND`, `broadcast` | absent | absent | present | present | Missing Ada modes; older-version fallback unproven |
 | Core `divSpectrums` | absent | absent | absent | present | Not the real elementwise Divide operation |
 | `finiteMask` | absent | absent | absent | present | Check_Range and scalar Is_Finite are not equivalent |
-| Quat / DualQuat headers | absent | present | present | present | Value-type/numerical API research needed |
+| Quat / DualQuat headers | absent | present | present | present | Quat: `OpenCV.Core.Quaternions` (CORE-QUAT-001, [record](core-quat-001.md)); first native release 4.5.1, unavailable on 4.1. DualQuat: not bound |
 | AsyncArray header | absent | present | present | present | Presence does not prove portable execution backend |
 | Requested version/build/thread/optimization/tick APIs | present | present | present | present | No public Ada equivalents found in inspected spec search |
 | General pairwise/relative/squared/Hamming norms | present | present | present | present | General Norm only exposes unary/masked L1/L2/Infinity |

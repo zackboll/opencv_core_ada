@@ -116,6 +116,9 @@ jobs:
               echo "=== CORE-COMPAT-510-001 native probes and actual-shim controls ==="
               sh scripts/run_compat_510_native_probe.sh
               sh scripts/run_compat_510_shim_probes.sh
+
+              echo "=== CORE-QUAT-001 native quaternion probe and actual-shim controls ==="
+              sh scripts/run_quaternion_probes.sh
               alr -C tests -n exec -- gprbuild -P probes/runtime_identity_controls.gpr -p
               tests/probes/bin-runtime-controls/runtime_identity_controls
               alr -C tests -n exec -- gprbuild -P probes/numerical_norms_example.gpr -p

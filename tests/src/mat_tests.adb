@@ -83,6 +83,7 @@ with Sparse_Extrema_Tests;
 with UMat_Tests;
 with UMat_Math_Tests;
 with Compat_510_Tests;
+with Quaternion_Tests;
 
 package body Mat_Tests is
 
@@ -175,6 +176,7 @@ package body Mat_Tests is
       Result.Add_Test (UMat_Tests.Suite);
       Result.Add_Test (UMat_Math_Tests.Suite);
       Result.Add_Test (Compat_510_Tests.Suite);
+      Result.Add_Test (Quaternion_Tests.Suite);
       return Result'Access;
    end Suite;
 

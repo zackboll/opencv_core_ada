@@ -3653,6 +3653,100 @@ opencv_core_file_storage_read_string_at(
     const opencv_core_file_storage_handle *storage, uint64_t index,
     char *buffer, uint64_t capacity, uint64_t *out_length);
 
+/*
+ * Native cv::Quatf / cv::Quatd values (CORE-QUAT-001).
+ *
+ * Quaternions are plain value structs; no handle or ownership exists. w is
+ * the scalar component. Products are Hamilton products evaluated by
+ * cv::Quat::operator*. Rotation matrices are row-major cv::Matx<T, 3, 3>
+ * values (values[row * 3 + column]) acting on column vectors.
+ *
+ * opencv_core_quaternion_available reports whether this shim was compiled
+ * against OpenCV headers providing cv::Quat (4.5.1 or newer). It cannot
+ * fail. When it reports 0, every other quaternion function returns
+ * OPENCV_CORE_ERROR_OPENCV with a "requires OpenCV 4.5.1" diagnostic.
+ *
+ * Every other function clears the error state, zeroes *out when out is
+ * non-null, returns OPENCV_CORE_ERROR_INVALID_ARGUMENT for a null pointer,
+ * and publishes *out only after the native operation succeeds. Native
+ * cv::Exception failures (for example normalizing a quaternion whose norm
+ * is below cv::Quat::CV_QUAT_EPS) are reported as OPENCV_CORE_ERROR_OPENCV.
+ */
+typedef struct {
+    float w;
+    float x;
+    float y;
+    float z;
+} opencv_core_float32_quaternion;
+
+typedef struct {
+    double w;
+    double x;
+    double y;
+    double z;
+} opencv_core_float64_quaternion;
+
+typedef struct {
+    float values[9];
+} opencv_core_float32_matx33;
+
+typedef struct {
+    double values[9];
+} opencv_core_float64_matx33;
+
+uint8_t opencv_core_quaternion_available(void);
+
+#define OPENCV_CORE_DECLARE_QUATERNION_API(quat, vec3, matx33, scalar)        \
+    opencv_core_status quat##_add(const quat *left, const quat *right,        \
+                                  quat *out);                                 \
+    opencv_core_status quat##_subtract(const quat *left, const quat *right,   \
+                                       quat *out);                            \
+    opencv_core_status quat##_negate(const quat *value, quat *out);           \
+    opencv_core_status quat##_multiply(const quat *left, const quat *right,   \
+                                       quat *out);                            \
+    opencv_core_status quat##_conjugate(const quat *value, quat *out);        \
+    opencv_core_status quat##_inverse(const quat *value, quat *out);          \
+    opencv_core_status quat##_normalize(const quat *value, quat *out);        \
+    opencv_core_status quat##_norm(const quat *value, scalar *out);           \
+    opencv_core_status quat##_dot(const quat *left, const quat *right,        \
+                                  scalar *out);                               \
+    opencv_core_status quat##_from_axis_angle(scalar angle,                   \
+                                              const vec3 *axis, quat *out);   \
+    opencv_core_status quat##_from_rotation_vector(const vec3 *rotation,      \
+                                                   quat *out);                \
+    opencv_core_status quat##_to_rotation_vector(const quat *value,           \
+                                                 vec3 *out);                  \
+    opencv_core_status quat##_from_rotation_matrix(const matx33 *matrix,      \
+                                                   quat *out);                \
+    opencv_core_status quat##_to_rotation_matrix(const quat *value,           \
+                                                 matx33 *out);                \
+    opencv_core_status quat##_rotate(const quat *value, const vec3 *vector,   \
+                                     vec3 *out);                              \
+    opencv_core_status quat##_slerp(const quat *start, const quat *finish,    \
+                                    scalar t, quat *out);                     \
+    opencv_core_status quat##_nlerp(const quat *start, const quat *finish,    \
+                                    scalar t, quat *out);
+
+/* Compatibility corrections, each implemented only with native cv::Quat
+ * operations (see docs/core-quat-001.md):
+ * - to_rotation_vector selects the w >= 0 representative (angle in
+ *   [0, pi]) and, below CV_QUAT_EPS vector norm, uses the native unit
+ *   log() first-order branch where toRotVec() divides by zero. It is
+ *   evaluated with cv::Quatd for both precisions.
+ * - from_rotation_vector uses native exp() for positive magnitudes below
+ *   CV_QUAT_EPS, which createFromRvec() rounds to the identity.
+ * - from_rotation_matrix selects the w >= 0 representative.
+ * - slerp and nlerp replace finish with -finish when the native dot product
+ *   is negative, so start keeps its sign. slerp is evaluated with
+ *   cv::Quatd::slerp for both precisions (OpenCV 4.5.1-4.7 cannot
+ *   instantiate Quatf::slerp). */
+OPENCV_CORE_DECLARE_QUATERNION_API(opencv_core_float32_quaternion,
+                                   opencv_core_float32_vec3,
+                                   opencv_core_float32_matx33, float)
+OPENCV_CORE_DECLARE_QUATERNION_API(opencv_core_float64_quaternion,
+                                   opencv_core_float64_vec3,
+                                   opencv_core_float64_matx33, double)
+
 #ifdef __cplusplus
 }
 #endif

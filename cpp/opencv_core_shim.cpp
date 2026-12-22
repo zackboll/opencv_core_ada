@@ -16821,3 +16821,289 @@ opencv_core_status opencv_core_native_build_information(
 }
 } // extern "C"
 
+
+// ---------------------------------------------------------------------------
+// Native quaternions (CORE-QUAT-001). Value structs only; no ownership.
+// Public semantic policy (finite components, interpolation parameter range,
+// rotation-matrix orthonormality) is owned by OpenCV.Core.Quaternions. The
+// shim validates only null pointers and lets cv::Quat reject undefined
+// inputs such as near-zero norms.
+//
+// cv::Quat first shipped in OpenCV 4.5.1 (absent from 4.5.0 and 4.1). The
+// header is included here, beside its only user, so earlier shim lines keep
+// their recorded Core API audit coordinates.
+// ---------------------------------------------------------------------------
+#if CV_VERSION_MAJOR > 4 ||                                                  \
+    (CV_VERSION_MAJOR == 4 &&                                                \
+     (CV_VERSION_MINOR > 5 ||                                                \
+      (CV_VERSION_MINOR == 5 && CV_VERSION_REVISION >= 1)))
+#define OPENCV_CORE_SHIM_HAS_QUATERNION 1
+#include <opencv2/core/quaternion.hpp>
+#else
+#define OPENCV_CORE_SHIM_HAS_QUATERNION 0
+#endif
+
+namespace {
+
+template <typename T> struct quaternion_abi;
+
+template <> struct quaternion_abi<float> {
+    using quat = opencv_core_float32_quaternion;
+    using vec3 = opencv_core_float32_vec3;
+    using matx = opencv_core_float32_matx33;
+};
+
+template <> struct quaternion_abi<double> {
+    using quat = opencv_core_float64_quaternion;
+    using vec3 = opencv_core_float64_vec3;
+    using matx = opencv_core_float64_matx33;
+};
+
+#if OPENCV_CORE_SHIM_HAS_QUATERNION
+template <typename T> struct quaternion_ops {
+    using Q = typename quaternion_abi<T>::quat;
+    using V = typename quaternion_abi<T>::vec3;
+    using M = typename quaternion_abi<T>::matx;
+
+    static cv::Quat<T> in(const Q &value) {
+        return cv::Quat<T>(value.w, value.x, value.y, value.z);
+    }
+    static cv::Vec<T, 3> in(const V &value) {
+        return cv::Vec<T, 3>(value.component_0, value.component_1,
+                             value.component_2);
+    }
+    static cv::Matx<T, 3, 3> in(const M &value) {
+        cv::Matx<T, 3, 3> result;
+        for (int index = 0; index < 9; ++index)
+            result.val[index] = value.values[index];
+        return result;
+    }
+    template <typename U> static Q out(const cv::Quat<U> &value) {
+        Q result{};
+        result.w = static_cast<T>(value.w);
+        result.x = static_cast<T>(value.x);
+        result.y = static_cast<T>(value.y);
+        result.z = static_cast<T>(value.z);
+        return result;
+    }
+    template <typename U> static V out(const cv::Vec<U, 3> &value) {
+        V result{};
+        result.component_0 = static_cast<T>(value[0]);
+        result.component_1 = static_cast<T>(value[1]);
+        result.component_2 = static_cast<T>(value[2]);
+        return result;
+    }
+    static M out(const cv::Matx<T, 3, 3> &value) {
+        M result{};
+        for (int index = 0; index < 9; ++index)
+            result.values[index] = value.val[index];
+        return result;
+    }
+
+    static Q add(const Q &left, const Q &right) {
+        return out(in(left) + in(right));
+    }
+    static Q subtract(const Q &left, const Q &right) {
+        return out(in(left) - in(right));
+    }
+    static Q negate(const Q &value) { return out(-in(value)); }
+    // cv::Quat::operator* is the Hamilton product left * right.
+    static Q multiply(const Q &left, const Q &right) {
+        return out(in(left) * in(right));
+    }
+    static Q conjugate(const Q &value) { return out(in(value).conjugate()); }
+    static Q inverse(const Q &value) { return out(in(value).inv()); }
+    static Q normalize(const Q &value) { return out(in(value).normalize()); }
+    static T norm(const Q &value) { return in(value).norm(); }
+    static T dot(const Q &left, const Q &right) {
+        return in(left).dot(in(right));
+    }
+    static Q from_axis_angle(T angle, const V &axis) {
+        return out(cv::Quat<T>::createFromAngleAxis(angle, in(axis)));
+    }
+    static Q from_rotation_vector(const V &rotation) {
+        const cv::Vec<T, 3> vector = in(rotation);
+        const T magnitude = std::sqrt(vector.dot(vector));
+        if (magnitude > T(0) && magnitude < cv::Quat<T>::CV_QUAT_EPS) {
+            // Compatibility: createFromRvec() returns the exact identity
+            // below CV_QUAT_EPS, discarding a real small rotation. The
+            // native exponential of the pure half-angle quaternion is the
+            // same rotation and keeps the first-order term.
+            const T half(0.5);
+            return out(cv::Quat<T>(T(0), vector[0] * half, vector[1] * half,
+                                   vector[2] * half)
+                           .exp());
+        }
+        return out(cv::Quat<T>::createFromRvec(vector));
+    }
+    static V to_rotation_vector(const Q &value) {
+        // Compatibility: evaluated with cv::Quatd for both precisions.
+        // Native toRotVec() divides by sin(angle / 2): it returns NaN for
+        // the identity and, in float, for every rotation whose half-angle
+        // cosine rounds to one.
+        cv::Quatd unit =
+            cv::Quatd(value.w, value.x, value.y, value.z).normalize();
+        // q and -q are the same rotation; select w >= 0 so the angle is in
+        // [0, pi] and the identity and its negation both map to zero.
+        if (unit.w < 0.0) unit = -unit;
+        const double vector_norm =
+            std::sqrt(unit.x * unit.x + unit.y * unit.y + unit.z * unit.z);
+        if (vector_norm < cv::Quatd::CV_QUAT_EPS) {
+            // Native unit logarithm takes its first-order branch here.
+            const cv::Quatd half = unit.log(cv::QUAT_ASSUME_UNIT);
+            return out(cv::Vec3d(2.0 * half.x, 2.0 * half.y, 2.0 * half.z));
+        }
+        return out(unit.toRotVec(cv::QUAT_ASSUME_UNIT));
+    }
+    static Q from_rotation_matrix(const M &matrix) {
+        cv::Quat<T> result = cv::Quat<T>::createFromRotMat(in(matrix));
+        // Compatibility: createFromRotMat() returns the w <= 0
+        // representative on its positive-trace branch (the identity matrix
+        // yields -1). Publish the equivalent w >= 0 representative.
+        if (result.w < T(0)) result = -result;
+        return out(result);
+    }
+    static M to_rotation_matrix(const Q &value) {
+        return out(in(value).toRotMat3x3());
+    }
+    static V rotate(const Q &value, const V &vector) {
+        const cv::Vec<T, 3> result = in(value).toRotMat3x3() * in(vector);
+        return out(result);
+    }
+    static Q slerp(const Q &start, const Q &finish, T t) {
+        // Compatibility: OpenCV 4.5.1-4.7 Quat<T>::slerp converts through
+        // Quatd, so it cannot be instantiated for float, and returns NaN for
+        // exactly antipodal input; directChange also negates the start.
+        // Evaluate with cv::Quatd and align finish to start beforehand.
+        const cv::Quatd first(start.w, start.x, start.y, start.z);
+        cv::Quatd second(finish.w, finish.x, finish.y, finish.z);
+        if (first.dot(second) < 0.0) second = -second;
+        return out(cv::Quatd::slerp(first, second, static_cast<double>(t),
+                                    cv::QUAT_ASSUME_NOT_UNIT, false));
+    }
+    static Q nlerp(const Q &start, const Q &finish, T t) {
+        // Compatibility: native nlerp negates the start for a negative dot
+        // product; align finish instead so the start keeps its sign.
+        const cv::Quat<T> first = in(start);
+        cv::Quat<T> second = in(finish);
+        if (first.dot(second) < T(0)) second = -second;
+        return out(cv::Quat<T>::nlerp(first, second, t));
+    }
+};
+#else
+opencv_core_status quaternion_unavailable() noexcept {
+    set_error("Quaternion operations require OpenCV 4.5.1 or newer; the "
+              "OpenCV headers used to build the shim do not provide cv::Quat");
+    return OPENCV_CORE_ERROR_OPENCV;
+}
+#endif
+
+// Operation is a generic lambda receiving quaternion_ops<T>; no cv::Quat
+// name is instantiated when the headers lack quaternion support.
+template <typename T, typename Out, typename Operation, typename... Inputs>
+opencv_core_status quaternion_call(Out *out, Operation operation,
+                                   const Inputs *...inputs) noexcept {
+    clear_error();
+    if (out == nullptr) return invalid_argument("out must not be null");
+    *out = Out{};
+    if (!((inputs != nullptr) && ...))
+        return invalid_argument("quaternion operand must not be null");
+#if OPENCV_CORE_SHIM_HAS_QUATERNION
+    try {
+        const Out result = operation(quaternion_ops<T>{});
+        *out = result;
+        return OPENCV_CORE_OK;
+    } catch (...) {
+        return translate_current_exception();
+    }
+#else
+    static_cast<void>(operation);
+    return quaternion_unavailable();
+#endif
+}
+
+} // namespace
+
+// Each exported function forwards to quaternion_ops<T>::NAME through
+// quaternion_call, which owns null checks, output initialization, the
+// availability guard and exception translation.
+#define OPENCV_CORE_QUAT_UNARY(T, prefix, name, In, Out)                     \
+    opencv_core_status prefix##_##name(const In *value, Out *out) {           \
+        return quaternion_call<T>(                                            \
+            out, [&](auto ops) { return decltype(ops)::name(*value); },       \
+            value);                                                           \
+    }
+#define OPENCV_CORE_QUAT_BINARY(T, prefix, name, Left, Right, Out)           \
+    opencv_core_status prefix##_##name(const Left *left, const Right *right,  \
+                                       Out *out) {                            \
+        return quaternion_call<T>(                                            \
+            out,                                                              \
+            [&](auto ops) { return decltype(ops)::name(*left, *right); },     \
+            left, right);                                                     \
+    }
+#define OPENCV_CORE_QUAT_INTERPOLATE(T, prefix, name)                        \
+    opencv_core_status prefix##_##name(const quaternion_abi<T>::quat *start,  \
+                                       const quaternion_abi<T>::quat *finish, \
+                                       T t, quaternion_abi<T>::quat *out) {   \
+        return quaternion_call<T>(                                            \
+            out,                                                              \
+            [&](auto ops) {                                                   \
+                return decltype(ops)::name(*start, *finish, t);               \
+            },                                                                \
+            start, finish);                                                   \
+    }
+#define OPENCV_CORE_DEFINE_QUATERNION_API(T, p)                              \
+    OPENCV_CORE_QUAT_BINARY(T, p, add, quaternion_abi<T>::quat,               \
+                            quaternion_abi<T>::quat, quaternion_abi<T>::quat) \
+    OPENCV_CORE_QUAT_BINARY(T, p, subtract, quaternion_abi<T>::quat,          \
+                            quaternion_abi<T>::quat, quaternion_abi<T>::quat) \
+    OPENCV_CORE_QUAT_UNARY(T, p, negate, quaternion_abi<T>::quat,             \
+                           quaternion_abi<T>::quat)                           \
+    OPENCV_CORE_QUAT_BINARY(T, p, multiply, quaternion_abi<T>::quat,          \
+                            quaternion_abi<T>::quat, quaternion_abi<T>::quat) \
+    OPENCV_CORE_QUAT_UNARY(T, p, conjugate, quaternion_abi<T>::quat,          \
+                           quaternion_abi<T>::quat)                           \
+    OPENCV_CORE_QUAT_UNARY(T, p, inverse, quaternion_abi<T>::quat,            \
+                           quaternion_abi<T>::quat)                           \
+    OPENCV_CORE_QUAT_UNARY(T, p, normalize, quaternion_abi<T>::quat,          \
+                           quaternion_abi<T>::quat)                           \
+    OPENCV_CORE_QUAT_UNARY(T, p, norm, quaternion_abi<T>::quat, T)            \
+    OPENCV_CORE_QUAT_BINARY(T, p, dot, quaternion_abi<T>::quat,               \
+                            quaternion_abi<T>::quat, T)                       \
+    opencv_core_status p##_from_axis_angle(                                   \
+        T angle, const quaternion_abi<T>::vec3 *axis,                         \
+        quaternion_abi<T>::quat *out) {                                       \
+        return quaternion_call<T>(                                            \
+            out,                                                              \
+            [&](auto ops) {                                                   \
+                return decltype(ops)::from_axis_angle(angle, *axis);          \
+            },                                                                \
+            axis);                                                            \
+    }                                                                         \
+    OPENCV_CORE_QUAT_UNARY(T, p, from_rotation_vector,                        \
+                           quaternion_abi<T>::vec3, quaternion_abi<T>::quat)  \
+    OPENCV_CORE_QUAT_UNARY(T, p, to_rotation_vector, quaternion_abi<T>::quat, \
+                           quaternion_abi<T>::vec3)                           \
+    OPENCV_CORE_QUAT_UNARY(T, p, from_rotation_matrix,                        \
+                           quaternion_abi<T>::matx, quaternion_abi<T>::quat)  \
+    OPENCV_CORE_QUAT_UNARY(T, p, to_rotation_matrix, quaternion_abi<T>::quat, \
+                           quaternion_abi<T>::matx)                           \
+    OPENCV_CORE_QUAT_BINARY(T, p, rotate, quaternion_abi<T>::quat,            \
+                            quaternion_abi<T>::vec3, quaternion_abi<T>::vec3) \
+    OPENCV_CORE_QUAT_INTERPOLATE(T, p, slerp)                                 \
+    OPENCV_CORE_QUAT_INTERPOLATE(T, p, nlerp)
+
+extern "C" {
+uint8_t opencv_core_quaternion_available(void) {
+    return OPENCV_CORE_SHIM_HAS_QUATERNION ? 1u : 0u;
+}
+
+OPENCV_CORE_DEFINE_QUATERNION_API(float, opencv_core_float32_quaternion)
+OPENCV_CORE_DEFINE_QUATERNION_API(double, opencv_core_float64_quaternion)
+} // extern "C"
+
+#undef OPENCV_CORE_DEFINE_QUATERNION_API
+#undef OPENCV_CORE_QUAT_INTERPOLATE
+#undef OPENCV_CORE_QUAT_BINARY
+#undef OPENCV_CORE_QUAT_UNARY
+

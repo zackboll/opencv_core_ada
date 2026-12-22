@@ -28,6 +28,8 @@ project Layout_Controls is
          "-Wl,--wrap=opencv_core_mat_borrow_row_data",
          "-Wl,--wrap=opencv_core_mat_borrow_contiguous_data",
          external ("LAYOUT_SHIM", Layout_Controls'Project_Dir & "../../native-shim.o"),
-         "-lopencv_core", "-lstdc++");
+         --  -lm: the shim archive calls libm directly (cv::Quat inline
+         --  math); see opencv_core_shim.gpr Static_PIC Linker_Options.
+         "-lopencv_core", "-lstdc++", "-lm");
    end Linker;
 end Layout_Controls;
