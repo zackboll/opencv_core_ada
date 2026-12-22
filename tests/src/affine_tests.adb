@@ -46,6 +46,7 @@ package body Affine_Tests is
         Infinity           => From_Bits_32 (16#7F80_0000#),
         Big                => 3.0E+38,
         Huge_Quaternion    => (1.0E+30, 0.0, 0.0, 1.0E+30),
+        Excessive_Quaternion => (3.0E+38, 3.0E+38, 3.0E+38, 3.0E+38),
         Same_Rotation      => Equivalent,
         Quaternion_Rotate  => Rotate);
 
@@ -64,6 +65,7 @@ package body Affine_Tests is
         Infinity           => From_Bits_64 (16#7FF0_0000_0000_0000#),
         Big                => 1.0E+308,
         Huge_Quaternion    => (1.0E+200, 0.0, 0.0, 1.0E+200),
+        Excessive_Quaternion => (1.0E+308, 1.0E+308, 1.0E+308, 1.0E+308),
         Same_Rotation      => Equivalent,
         Quaternion_Rotate  => Rotate);
 

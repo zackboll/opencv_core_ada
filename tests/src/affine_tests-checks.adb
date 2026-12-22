@@ -365,22 +365,39 @@ package body Affine_Tests.Checks is
       end if;
 
       declare
-         --  Native toRotMat3x3 would silently yield the identity here.
-         procedure Huge_Construct is
+         --  Native toRotMat3x3 would silently yield the identity for both.
+         --  A representable norm keeps its rotation (CORE-QUAT-001-R1); an
+         --  unrepresentable norm is still rejected.
+         Turned : constant Affine :=
+           From_Quaternion (Huge_Quaternion, Offset);
+
+         procedure Excessive_Construct is
             Ignored : constant Affine :=
-              From_Quaternion (Huge_Quaternion, Offset);
+              From_Quaternion (Excessive_Quaternion, Offset);
          begin
             null;
-         end Huge_Construct;
-         procedure Huge_Turn is
+         end Excessive_Construct;
+         procedure Excessive_Turn is
             Ignored : constant Affine :=
-              Rotate_By_Quaternion (Identity, Huge_Quaternion);
+              Rotate_By_Quaternion (Identity, Excessive_Quaternion);
          begin
             null;
-         end Huge_Turn;
+         end Excessive_Turn;
       begin
-         Assert_Raises_OpenCV_Error (Huge_Construct'Access, "norm overflow");
-         Assert_Raises_OpenCV_Error (Huge_Turn'Access, "norm overflow turn");
+         Check
+           (Close (Linear_Part (Turned), Turn_Z)
+            and then Translation (Turned) = Offset,
+            "huge quaternion keeps its rotation");
+         Check
+           (Close
+              (Linear_Part
+                 (Rotate_By_Quaternion (Identity, Huge_Quaternion)),
+               Turn_Z),
+            "huge quaternion turn");
+         Assert_Raises_OpenCV_Error
+           (Excessive_Construct'Access, "norm overflow");
+         Assert_Raises_OpenCV_Error
+           (Excessive_Turn'Access, "norm overflow turn");
       end;
 
       declare

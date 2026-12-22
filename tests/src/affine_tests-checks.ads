@@ -27,8 +27,10 @@ generic
    NaN : Real;
    Infinity : Real;
    Big : Real;
-   --  Finite components whose norm overflows the precision.
+   --  A quarter turn about Z whose squared norm overflows the precision.
    Huge_Quaternion : Quaternion;
+   --  Finite components whose norm itself is not representable.
+   Excessive_Quaternion : Quaternion;
 
    with function Identity return Affine is <>;
    with function From_Matrix (Matrix : M4.Matrix) return Affine is <>;

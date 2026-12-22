@@ -141,6 +141,33 @@ template <typename T> static void corrected() {
     const Q start(1, 0, 0, 0);
     const Q finish = -Q::createFromAngleAxis(T(CV_PI / 2), V(0, 0, 1));
     record("native_nlerp_negative_dot_t0_w", Q::nlerp(start, finish, 0).w);
+    // CORE-QUAT-001-R1: sums of squares of finite components that leave the
+    // range. A native rejection is recorded as nan.
+    auto attempt = [&](const char *what, auto compute) {
+        double value = 0;
+        try {
+            value = compute();
+        } catch (const cv::Exception &) {
+            value = std::nan("");
+        }
+        record(what, value);
+    };
+    const T huge = static_cast<T>(sizeof(T) == sizeof(float) ? 1e30 : 1e200);
+    const T tiny = static_cast<T>(sizeof(T) == sizeof(float) ? 1e-30 : 1e-200);
+    const Q big(huge, 0, 0, huge);
+    attempt("native_huge_normalize_w",
+            [&] { return double(big.normalize().w); });
+    attempt("native_huge_rotmat_r00",
+            [&] { return double(big.toRotMat3x3()(0, 0)); });
+    attempt("native_huge_inverse_w", [&] { return double(big.inv().w); });
+    attempt("native_huge_norm", [&] { return double(big.norm()); });
+    attempt("native_tiny_norm",
+            [&] { return double(Q(tiny, 0, 0, 0).norm()); });
+    attempt("native_huge_axis_z", [&] {
+        return double(Q::createFromAngleAxis(T(CV_PI / 2), V(0, 0, huge)).z);
+    });
+    attempt("native_tiny_rvec_z",
+            [&] { return double(Q::createFromRvec(V(0, 0, tiny)).z); });
 }
 #endif
 
