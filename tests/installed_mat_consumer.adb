@@ -2,6 +2,7 @@ with Ada.Text_IO;
 with OpenCV;
 with OpenCV.Core;
 with OpenCV.Core.Affine_Transforms;
+with OpenCV.Core.Float64_Matx3x3;
 with OpenCV.Core.Float64_Vec3;
 with OpenCV.Core.UInt8_Access;
 
@@ -128,22 +129,39 @@ begin
    end;
    --  CORE-AFFINE-001: the installed projects provide native affine
    --  composition, inversion and point transformation.
+   --  No array aggregates: GNAT 12 rejects the () form under -gnat2022.
    declare
       use OpenCV.Core.Affine_Transforms;
-      use type OpenCV.Core.Float64_Vec3.Vector;
-      Shift : constant Float64_Affine3 :=
-        From_Linear
-          (((2.0, 0.0, 0.0), (0.0, 2.0, 0.0), (0.0, 0.0, 2.0)),
-           (1.0, 2.0, 3.0));
-      Moved : constant OpenCV.Core.Float64_Vec3.Vector :=
-        Transform_Point (Shift, (1.0, 1.0, 1.0));
+      use type OpenCV.Float64_Value;
+      Linear : OpenCV.Core.Float64_Matx3x3.Matrix;
+      Offset : OpenCV.Core.Float64_Vec3.Vector;
+      One    : OpenCV.Core.Float64_Vec3.Vector;
    begin
-      if Moved /= (3.0, 4.0, 5.0)
-        or else Transform_Point (Inverse (Shift), Moved) /= (1.0, 1.0, 1.0)
-        or else Is_Rigid (Shift)
-      then
-         raise Program_Error with "installed affine transforms failed";
-      end if;
+      for Row in Linear'Range (1) loop
+         for Column in Linear'Range (2) loop
+            Linear (Row, Column) := (if Row = Column then 2.0 else 0.0);
+         end loop;
+         Offset (Row) := OpenCV.Float64_Value (Row + 1);
+         One (Row) := 1.0;
+      end loop;
+      declare
+         Shift : constant Float64_Affine3 := From_Linear (Linear, Offset);
+         Moved : constant OpenCV.Core.Float64_Vec3.Vector :=
+           Transform_Point (Shift, One);
+         Back  : constant OpenCV.Core.Float64_Vec3.Vector :=
+           Transform_Point (Inverse (Shift), Moved);
+      begin
+         if Moved (0) /= 3.0
+           or else Moved (1) /= 4.0
+           or else Moved (2) /= 5.0
+           or else Back (0) /= 1.0
+           or else Back (1) /= 1.0
+           or else Back (2) /= 1.0
+           or else Is_Rigid (Shift)
+         then
+            raise Program_Error with "installed affine transforms failed";
+         end if;
+      end;
    end;
    Ada.Text_IO.Put_Line ("opencv_core installed Mat consumer ok");
 end Installed_Mat_Consumer;
