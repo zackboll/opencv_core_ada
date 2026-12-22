@@ -1,0 +1,8 @@
+OpenCV 4.10.0 affine native probe
+f32 native_svd_inverse_t1e8_m33=1e-16 lu_m33=1
+f32 native_lu_max_linear_h_inv00=1 native_lu_max_translation_y=-nan
+f32 native_rotate_rvec_drift=0
+f64 native_svd_inverse_t1e8_m33=1e-16 lu_m33=1
+f64 native_lu_max_linear_h_inv00=1 native_lu_max_translation_y=-nan
+f64 native_rotate_rvec_drift=2.72769e-08
+PASS 48 checks quaternion_interop=checked
