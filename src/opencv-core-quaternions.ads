@@ -63,6 +63,19 @@ with OpenCV.Core.Float64_Vec3;
 --  finite; violations raise OpenCV_Error. Inputs native OpenCV cannot
 --  interpret, such as a quaternion or axis whose norm is below 1.0E-6, also
 --  raise OpenCV_Error.
+--
+--  Numerical range. Norm, Normalize, Inverse, Same_Rotation, From_Axis_Angle,
+--  From_Rotation_Vector, To_Rotation_Vector, To_Rotation_Matrix, Rotate,
+--  Slerp and Nlerp accept finite quaternion, axis and rotation-vector
+--  components of any magnitude: an internal sum of squares that would
+--  overflow or underflow does not change the result. A result too large for
+--  its precision raises OpenCV_Error, and one too small rounds to a
+--  subnormal value or zero. The documented 1.0E-6 rejection limits still
+--  apply. "+", "-", "*", Compose, Dot and the product of the rotation matrix
+--  with the vector in Rotate are evaluated directly in the component
+--  precision: an overflowing intermediate term raises OpenCV_Error even when
+--  the exact result would be representable, and tiny terms can underflow.
+--  For Rotate this needs a vector longer than the largest finite value.
 package OpenCV.Core.Quaternions is
 
    --  Single-precision quaternion W + X i + Y j + Z k (native cv::Quatf).
@@ -199,8 +212,8 @@ package OpenCV.Core.Quaternions is
    --  keep their first-order rotation and are not rounded to the identity.
    --  @param Rotation The rotation vector.
    --  @return The corresponding unit quaternion.
-   --  @exception OpenCV_Error Raised when quaternions are unavailable or an
-   --  input is not finite.
+   --  @exception OpenCV_Error Raised when quaternions are unavailable, an
+   --  input is not finite, or the rotation angle overflows.
    function From_Rotation_Vector
      (Rotation : OpenCV.Core.Float32_Vec3.Vector) return Float32_Quaternion;
 

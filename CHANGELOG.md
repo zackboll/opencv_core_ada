@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased — CORE-QUAT-001-R1 (local checkpoint; documentation blocked)
+
+See [the qualification record](docs/core-quat-001-r1.md).
+
+- **Quaternion range correction.** Finite components whose sums of squares
+  overflow no longer make `Normalize` or `Inverse` return zero,
+  `To_Rotation_Matrix` return the identity, or `Rotate` return its input.
+  Sums that underflow no longer give a zero `Norm` or lose a tiny rotation
+  vector. The shim rescales operands by exact powers of two and native
+  `cv::Quat` still does the mathematics.
+- **Unchanged.** The public API, value layout and C ABI, and the `1.0E-6`
+  rejection limits.
+
 ## Unreleased — CORE-QUAT-001 (local checkpoint; documentation blocked)
 
 See [the qualification record](docs/core-quat-001.md).

@@ -16860,6 +16860,36 @@ template <> struct quaternion_abi<double> {
 };
 
 #if OPENCV_CORE_SHIM_HAS_QUATERNION
+// Range compatibility (CORE-QUAT-001-R1). Native cv::Quat forms plain sums of
+// squares, so finite components overflow them (normalize() then yields zero
+// and toRotMat3x3() the identity) or underflow them (norm() yields zero).
+// Scaling by a power of two is exact, so the helpers below only move operands
+// into range; native cv::Quat still performs all of the quaternion math.
+
+// Binary exponent of the largest component magnitude; 0 when that magnitude
+// is zero or not finite, which leaves the value untouched.
+template <typename T> int quaternion_exponent(const cv::Quat<T> &value) {
+    const T largest = std::max({std::abs(value.w), std::abs(value.x),
+                                std::abs(value.y), std::abs(value.z)});
+    return std::isfinite(largest) && largest > T(0) ? std::ilogb(largest) : 0;
+}
+
+// value * 2 ** exponent.
+template <typename T>
+cv::Quat<T> quaternion_scaled(const cv::Quat<T> &value, int exponent) {
+    return cv::Quat<T>(
+        std::ldexp(value.w, exponent), std::ldexp(value.x, exponent),
+        std::ldexp(value.y, exponent), std::ldexp(value.z, exponent));
+}
+
+// Same direction with every magnitude below 2. Values already in that range
+// are returned unchanged, never enlarged, so the native CV_QUAT_EPS rejection
+// of small norms is unaffected.
+template <typename T>
+cv::Quat<T> quaternion_bounded(const cv::Quat<T> &value) {
+    return quaternion_scaled(value, -std::max(0, quaternion_exponent(value)));
+}
+
 template <typename T> struct quaternion_ops {
     using Q = typename quaternion_abi<T>::quat;
     using V = typename quaternion_abi<T>::vec3;
@@ -16912,19 +16942,55 @@ template <typename T> struct quaternion_ops {
         return out(in(left) * in(right));
     }
     static Q conjugate(const Q &value) { return out(in(value).conjugate()); }
-    static Q inverse(const Q &value) { return out(in(value).inv()); }
-    static Q normalize(const Q &value) { return out(in(value).normalize()); }
-    static T norm(const Q &value) { return in(value).norm(); }
+    static Q inverse(const Q &value) {
+        // inverse(q) = 2 ** -k * inverse(q * 2 ** -k).
+        const cv::Quat<T> operand = in(value);
+        const int shift = std::max(0, quaternion_exponent(operand));
+        return out(quaternion_scaled(
+            quaternion_scaled(operand, -shift).inv(), -shift));
+    }
+    static Q normalize(const Q &value) {
+        return out(quaternion_bounded(in(value)).normalize());
+    }
+    static T norm(const Q &value) {
+        // norm() has no rejection threshold, so scale in both directions and
+        // restore the magnitude; an unrepresentable norm becomes infinity.
+        const cv::Quat<T> operand = in(value);
+        const int exponent = quaternion_exponent(operand);
+        return std::ldexp(quaternion_scaled(operand, -exponent).norm(),
+                          exponent);
+    }
     static T dot(const Q &left, const Q &right) {
         return in(left).dot(in(right));
     }
     static Q from_axis_angle(T angle, const V &axis) {
-        return out(cv::Quat<T>::createFromAngleAxis(angle, in(axis)));
+        // Only the direction of the axis matters.
+        const cv::Vec<T, 3> vector = in(axis);
+        const cv::Quat<T> direction = quaternion_bounded(
+            cv::Quat<T>(T(0), vector[0], vector[1], vector[2]));
+        return out(cv::Quat<T>::createFromAngleAxis(
+            angle, cv::Vec<T, 3>(direction.x, direction.y, direction.z)));
     }
     static Q from_rotation_vector(const V &rotation) {
         const cv::Vec<T, 3> vector = in(rotation);
         const T magnitude = std::sqrt(vector.dot(vector));
-        if (magnitude > T(0) && magnitude < cv::Quat<T>::CV_QUAT_EPS) {
+        if (!std::isfinite(magnitude)) {
+            // The sum of squares overflowed although the angle itself may be
+            // representable. Take the angle from the rescaled native norm. An
+            // unrepresentable angle gives a non-finite native result, which
+            // the thick layer reports like every other one.
+            const cv::Quat<T> pure(T(0), vector[0], vector[1], vector[2]);
+            const int exponent = quaternion_exponent(pure);
+            const cv::Quat<T> axis = quaternion_scaled(pure, -exponent);
+            const T angle = std::ldexp(axis.norm(), exponent);
+            return out(cv::Quat<T>::createFromAngleAxis(
+                angle, cv::Vec<T, 3>(axis.x, axis.y, axis.z)));
+        }
+        // Test the components, not the magnitude: the sum of squares of a
+        // tiny nonzero vector underflows to zero.
+        const bool nonzero =
+            vector[0] != T(0) || vector[1] != T(0) || vector[2] != T(0);
+        if (nonzero && magnitude < cv::Quat<T>::CV_QUAT_EPS) {
             // Compatibility: createFromRvec() returns the exact identity
             // below CV_QUAT_EPS, discarding a real small rotation. The
             // native exponential of the pure half-angle quaternion is the
@@ -16941,8 +17007,9 @@ template <typename T> struct quaternion_ops {
         // Native toRotVec() divides by sin(angle / 2): it returns NaN for
         // the identity and, in float, for every rotation whose half-angle
         // cosine rounds to one.
-        cv::Quatd unit =
-            cv::Quatd(value.w, value.x, value.y, value.z).normalize();
+        cv::Quatd unit = quaternion_bounded(cv::Quatd(value.w, value.x,
+                                                      value.y, value.z))
+                             .normalize();
         // q and -q are the same rotation; select w >= 0 so the angle is in
         // [0, pi] and the identity and its negation both map to zero.
         if (unit.w < 0.0) unit = -unit;
@@ -16964,10 +17031,11 @@ template <typename T> struct quaternion_ops {
         return out(result);
     }
     static M to_rotation_matrix(const Q &value) {
-        return out(in(value).toRotMat3x3());
+        return out(quaternion_bounded(in(value)).toRotMat3x3());
     }
     static V rotate(const Q &value, const V &vector) {
-        const cv::Vec<T, 3> result = in(value).toRotMat3x3() * in(vector);
+        const cv::Vec<T, 3> result =
+            quaternion_bounded(in(value)).toRotMat3x3() * in(vector);
         return out(result);
     }
     static Q slerp(const Q &start, const Q &finish, T t) {
@@ -16975,8 +17043,12 @@ template <typename T> struct quaternion_ops {
         // Quatd, so it cannot be instantiated for float, and returns NaN for
         // exactly antipodal input; directChange also negates the start.
         // Evaluate with cv::Quatd and align finish to start beforehand.
-        const cv::Quatd first(start.w, start.x, start.y, start.z);
-        cv::Quatd second(finish.w, finish.x, finish.y, finish.z);
+        // Each endpoint is rescaled independently: slerp normalizes both, and
+        // a positive scale keeps the sign of the dot product.
+        const cv::Quatd first = quaternion_bounded(
+            cv::Quatd(start.w, start.x, start.y, start.z));
+        cv::Quatd second = quaternion_bounded(
+            cv::Quatd(finish.w, finish.x, finish.y, finish.z));
         if (first.dot(second) < 0.0) second = -second;
         return out(cv::Quatd::slerp(first, second, static_cast<double>(t),
                                     cv::QUAT_ASSUME_NOT_UNIT, false));
@@ -16984,8 +17056,8 @@ template <typename T> struct quaternion_ops {
     static Q nlerp(const Q &start, const Q &finish, T t) {
         // Compatibility: native nlerp negates the start for a negative dot
         // product; align finish instead so the start keeps its sign.
-        const cv::Quat<T> first = in(start);
-        cv::Quat<T> second = in(finish);
+        const cv::Quat<T> first = quaternion_bounded(in(start));
+        cv::Quat<T> second = quaternion_bounded(in(finish));
         if (first.dot(second) < T(0)) second = -second;
         return out(cv::Quat<T>::nlerp(first, second, t));
     }

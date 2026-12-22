@@ -1,6 +1,8 @@
 with Ada.Text_IO;
 with OpenCV;
 with OpenCV.Core;
+with OpenCV.Core.Float32_Vec3;
+with OpenCV.Core.Quaternions;
 with OpenCV.Core.UInt8_Access;
 
 procedure Installed_Mat_Consumer is
@@ -124,5 +126,20 @@ begin
          raise Program_Error with "installed numerical norms failed";
       end if;
    end;
+   --  CORE-QUAT-001-R1: the installed shim handles a quaternion whose squared
+   --  norm overflows. (H, 0, 0, H) is a quarter turn about Z.
+   if OpenCV.Core.Quaternions.Is_Available then
+      declare
+         Turned : constant OpenCV.Core.Float32_Vec3.Vector :=
+           OpenCV.Core.Quaternions.Rotate
+             (OpenCV.Core.Quaternions.Float32_Quaternion'
+                (1.0E30, 0.0, 0.0, 1.0E30),
+              [1.0, 0.0, 0.0]);
+      begin
+         if abs (Float (Turned (1)) - 1.0) > 1.0E-5 then
+            raise Program_Error with "installed quaternion range failed";
+         end if;
+      end;
+   end if;
    Ada.Text_IO.Put_Line ("opencv_core installed Mat consumer ok");
 end Installed_Mat_Consumer;
