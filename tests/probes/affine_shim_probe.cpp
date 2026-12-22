@@ -8,7 +8,9 @@
 // scripts/run_affine_probes.sh.
 #include "../../cpp/opencv_core_shim.cpp"
 
+#include <cmath>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 
 static int checks = 0;
@@ -146,6 +148,38 @@ AFFINE_PARITY_PROBE(double, opencv_core_float64_affine3,
                     opencv_core_float64_matx44, opencv_core_float64_matx33,
                     opencv_core_float64_vec3)
 
+// CORE-AFFINE-001-R1: inverses near the largest finite value. The linear part
+// h * (1,1,0; -1,1,0; 0,0,1) has inverse (.5,-.5,0; .5,.5,0; 0,0,1) / h.
+template <typename T, typename M4, typename Inverse>
+static void inverse_range(Inverse inverse) {
+    const T last = std::numeric_limits<T>::max();
+    const T tolerance = sizeof(T) == sizeof(float) ? T(1e-6) : T(1e-12);
+    const auto close = [tolerance](T value, T expected) {
+        return std::fabs(value - expected) <= tolerance;
+    };
+    const M4 huge{{last, last, 0, 0, -last, last, 0, 0, 0, 0, last, 0,
+                   0, 0, 0, 1}};
+    M4 out{};
+    check(inverse(&huge, &out) == OPENCV_CORE_OK &&
+              close(out.values[0] * last, T(0.5)) &&
+              close(out.values[1] * last, T(-0.5)) &&
+              close(out.values[5] * last, T(0.5)) && out.values[15] == 1,
+          "inverse of a near-overflow linear part");
+    const M4 distant{{1, 1, 0, last, -1, 1, 0, last, 0, 0, 1, last,
+                      0, 0, 0, 1}};
+    check(inverse(&distant, &out) == OPENCV_CORE_OK && out.values[3] == 0 &&
+              out.values[7] == -last && out.values[11] == -last &&
+              out.values[15] == 1,
+          "inverse with the largest translation");
+    // Ordinary magnitudes are untouched, hence bit-identical to native.
+    using A = cv::Affine3<T>;
+    const A a(cv::Vec<T, 3>(T(0.3), T(-0.2), T(0.5)), cv::Vec<T, 3>(1, 2, 3));
+    const M4 ordinary = abi<M4>(a);
+    check(inverse(&ordinary, &out) == OPENCV_CORE_OK &&
+              same(out, A(a.matrix.inv(cv::DECOMP_LU))),
+          "ordinary inverse parity with native LU");
+}
+
 static void singular_values_contract() {
     const opencv_core_float64_matx33 l{{2, 0, 0, 0, 8, 0, 0, 0, 0.5}};
     opencv_core_float64_vec3 out{9, 9, 9};
@@ -186,6 +220,10 @@ int main() {
         parity_opencv_core_float32_affine3();
         parity_opencv_core_float64_affine3();
         singular_values_contract();
+        inverse_range<float, opencv_core_float32_matx44>(
+            opencv_core_float32_affine3_inverse);
+        inverse_range<double, opencv_core_float64_matx44>(
+            opencv_core_float64_affine3_inverse);
         exception_translation();
     } catch (const std::exception &error) {
         std::cerr << "FAIL " << error.what() << "\n";

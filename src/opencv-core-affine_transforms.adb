@@ -337,9 +337,9 @@ package body OpenCV.Core.Affine_Transforms is
       end if;
    end Require_Invertible;
 
-   --  Native toRotMat3x3 silently returns the identity rotation when the
-   --  quaternion norm overflows, because normalization then yields zero.
-   --  Norm reports that overflow as OpenCV_Error, so it is evaluated first.
+   --  From_Quaternion and Rotate_By_Quaternion document rejection of a norm
+   --  that overflows. To_Rotation_Matrix needs only the direction and accepts
+   --  such input, so Norm, which reports the overflow, is evaluated first.
    function Rotation_Of
      (Value : Q.Float32_Quaternion) return OpenCV.Core.Float32_Matx3x3.Matrix
    is

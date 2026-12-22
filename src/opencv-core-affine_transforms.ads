@@ -80,8 +80,10 @@ with OpenCV.Core.Quaternions;
 --
 --  Non-finite behavior. Every input element, component and tolerance must be
 --  finite, and every native result is checked to be finite (so overflow is
---  reported); violations raise OpenCV_Error. A transformation value therefore
---  never contains NaN or infinity.
+--  reported); violations raise OpenCV_Error. A transformation value produced
+--  by this package therefore never contains NaN or infinity and always has
+--  the row (0, 0, 0, 1). The predefined stream attributes and unchecked
+--  conversions bypass these checks: 'Read only data written by 'Write.
 --
 --  Singular behavior. A singular linear part is valid for construction,
 --  composition and point transformation. Only Inverse rejects it.
@@ -221,6 +223,11 @@ package OpenCV.Core.Affine_Transforms is
    --  condition number. A Tolerance of 0.0 rejects only exact singularity:
    --  rounding can let a rank-deficient matrix through, giving a meaningless
    --  result.
+   --
+   --  Elements within a factor of 16 of the largest finite value are rescaled
+   --  by a power of two around the native decomposition so that it cannot
+   --  overflow; the pivot floor is then up to 16 times higher relative to the
+   --  unscaled linear part.
    --  @param Transform The transformation to invert.
    --  @param Tolerance Reciprocal condition limit, in 0.0 .. 1.0.
    --  @return The inverse.

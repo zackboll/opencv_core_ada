@@ -33,41 +33,41 @@ package body Affine_Tests is
 
    package Single is new
      Affine_Tests.Checks
-       (Real               => Float32_Value,
-        Affine             => Float32_Affine3,
-        Quaternion         => Float32_Quaternion,
-        V                  => OpenCV.Core.Float32_Vec3,
-        M3                 => OpenCV.Core.Float32_Matx3x3,
-        M4                 => OpenCV.Core.Float32_Matx4x4,
-        Tolerance          => 1.0E-5,
-        Singular_Tolerance => Float32_Singular_Tolerance,
-        Rigid_Tolerance    => Float32_Rigid_Tolerance,
-        NaN                => From_Bits_32 (16#7FC0_0000#),
-        Infinity           => From_Bits_32 (16#7F80_0000#),
-        Big                => 3.0E+38,
-        Huge_Quaternion    => (1.0E+30, 0.0, 0.0, 1.0E+30),
+       (Real                 => Float32_Value,
+        Affine               => Float32_Affine3,
+        Quaternion           => Float32_Quaternion,
+        V                    => OpenCV.Core.Float32_Vec3,
+        M3                   => OpenCV.Core.Float32_Matx3x3,
+        M4                   => OpenCV.Core.Float32_Matx4x4,
+        Tolerance            => 1.0E-5,
+        Singular_Tolerance   => Float32_Singular_Tolerance,
+        Rigid_Tolerance      => Float32_Rigid_Tolerance,
+        NaN                  => From_Bits_32 (16#7FC0_0000#),
+        Infinity             => From_Bits_32 (16#7F80_0000#),
+        Big                  => 3.0E+38,
+        Huge_Quaternion      => (1.0E+30, 0.0, 0.0, 1.0E+30),
         Excessive_Quaternion => (3.0E+38, 3.0E+38, 3.0E+38, 3.0E+38),
-        Same_Rotation      => Equivalent,
-        Quaternion_Rotate  => Rotate);
+        Same_Rotation        => Equivalent,
+        Quaternion_Rotate    => Rotate);
 
    package Double is new
      Affine_Tests.Checks
-       (Real               => Float64_Value,
-        Affine             => Float64_Affine3,
-        Quaternion         => Float64_Quaternion,
-        V                  => OpenCV.Core.Float64_Vec3,
-        M3                 => OpenCV.Core.Float64_Matx3x3,
-        M4                 => OpenCV.Core.Float64_Matx4x4,
-        Tolerance          => 1.0E-10,
-        Singular_Tolerance => Float64_Singular_Tolerance,
-        Rigid_Tolerance    => Float64_Rigid_Tolerance,
-        NaN                => From_Bits_64 (16#7FF8_0000_0000_0000#),
-        Infinity           => From_Bits_64 (16#7FF0_0000_0000_0000#),
-        Big                => 1.0E+308,
-        Huge_Quaternion    => (1.0E+200, 0.0, 0.0, 1.0E+200),
+       (Real                 => Float64_Value,
+        Affine               => Float64_Affine3,
+        Quaternion           => Float64_Quaternion,
+        V                    => OpenCV.Core.Float64_Vec3,
+        M3                   => OpenCV.Core.Float64_Matx3x3,
+        M4                   => OpenCV.Core.Float64_Matx4x4,
+        Tolerance            => 1.0E-10,
+        Singular_Tolerance   => Float64_Singular_Tolerance,
+        Rigid_Tolerance      => Float64_Rigid_Tolerance,
+        NaN                  => From_Bits_64 (16#7FF8_0000_0000_0000#),
+        Infinity             => From_Bits_64 (16#7FF0_0000_0000_0000#),
+        Big                  => 1.0E+308,
+        Huge_Quaternion      => (1.0E+200, 0.0, 0.0, 1.0E+200),
         Excessive_Quaternion => (1.0E+308, 1.0E+308, 1.0E+308, 1.0E+308),
-        Same_Rotation      => Equivalent,
-        Quaternion_Rotate  => Rotate);
+        Same_Rotation        => Equivalent,
+        Quaternion_Rotate    => Rotate);
 
    --  Each registered case runs the Float32 and then the Float64 checks.
 

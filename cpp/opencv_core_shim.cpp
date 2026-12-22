@@ -17263,11 +17263,50 @@ template <typename T> struct affine_ops {
     static M4 multiply(const M4 &left, const M4 &right) {
         return out(in(left) * in(right));
     }
+    // Power of two to remove so that every element stays at least a factor
+    // of 16 below the largest finite value; 0 for all smaller magnitudes.
+    static int range_shift(T largest) {
+        constexpr int limit = std::numeric_limits<T>::max_exponent - 5;
+        return largest > T(0) && std::isfinite(largest)
+                   ? std::max(0, std::ilogb(largest) - limit)
+                   : 0;
+    }
     static M4 inverse(const M4 &value) {
+        // Range compatibility (CORE-AFFINE-001-R1): native LU elimination
+        // overflows near the largest finite value and then divides by
+        // infinity, giving a finite but wrong inverse. The linear part and
+        // the translation are rescaled independently by exact powers of two:
+        // (s*L, u*t) has inverse (L^-1 / s, (u/s) * t_inverse).
+        T linear_largest(0), offset_largest(0);
+        for (int row = 0; row < 3; ++row) {
+            for (int column = 0; column < 3; ++column)
+                linear_largest = std::max(
+                    linear_largest, std::abs(value.values[row * 4 + column]));
+            offset_largest = std::max(offset_largest,
+                                      std::abs(value.values[row * 4 + 3]));
+        }
+        const int linear_shift = range_shift(linear_largest);
+        const int offset_shift = range_shift(offset_largest);
+        M4 operand = value;
+        for (int row = 0; row < 3; ++row) {
+            for (int column = 0; column < 3; ++column)
+                operand.values[row * 4 + column] = std::ldexp(
+                    operand.values[row * 4 + column], -linear_shift);
+            operand.values[row * 4 + 3] =
+                std::ldexp(operand.values[row * 4 + 3], -offset_shift);
+        }
         // Compatibility: the native default (DECOMP_SVD) returns a
         // non-affine pseudo-inverse for large translations. LU keeps the
         // last row exact and returns a zero matrix when it fails.
-        return out(in(value).inv(cv::DECOMP_LU));
+        M4 result = out(in(operand).inv(cv::DECOMP_LU));
+        for (int row = 0; row < 3; ++row) {
+            for (int column = 0; column < 3; ++column)
+                result.values[row * 4 + column] = std::ldexp(
+                    result.values[row * 4 + column], -linear_shift);
+            result.values[row * 4 + 3] = std::ldexp(
+                result.values[row * 4 + 3], offset_shift - linear_shift);
+        }
+        return result;
     }
     static V transform_point(const M4 &value, const V &point) {
         return out(in(value) * in(point));

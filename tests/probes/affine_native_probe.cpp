@@ -136,6 +136,17 @@ template <typename T> static void numerics(const char *p, double tol) {
     check(singular.inv(cv::DECOMP_LU).matrix == M4::zeros(), p,
           "LU returns zeros for a singular matrix");
 
+    // CORE-AFFINE-001-R1: LU overflows near the largest finite value. Recorded,
+    // not asserted: h * inverse(0, 0) should be 0.5 and the y translation
+    // should be -h.
+    const T last = std::numeric_limits<T>::max();
+    const A turned(M3(last, last, 0, -last, last, 0, 0, 0, last), zero);
+    const A moved(M3(1, 1, 0, -1, 1, 0, 0, 0, 1), V(last, last, last));
+    std::printf(
+        "%s native_lu_max_linear_h_inv00=%g native_lu_max_translation_y=%g\n",
+        p, static_cast<double>(turned.inv(cv::DECOMP_LU).matrix(0, 0) * last),
+        static_cast<double>(moved.inv(cv::DECOMP_LU).matrix(1, 3)));
+
     cv::Matx31d w;
     cv::SVD::compute(cv::Matx33d(2, 0, 0, 0, 8, 0, 0, 0, 0.5), w);
     check(w(0) == 8 && w(1) == 2 && w(2) == 0.5, p,

@@ -7,6 +7,9 @@ See [the reconciliation record](docs/core-affine-001-r1.md).
 - **Quaternion correction incorporated.** `From_Quaternion` and
   `Rotate_By_Quaternion` now accept finite quaternions whose squared norm
   overflows. An unrepresentable norm still raises `OpenCV_Error`.
+- **Affine `Inverse` near the overflow limit.** Well-conditioned matrices with
+  elements close to the largest finite value no longer give a finite but wrong
+  inverse.
 
 ## Unreleased — CORE-AFFINE-001 (local checkpoint; documentation blocked)
 
