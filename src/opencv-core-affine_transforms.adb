@@ -1,5 +1,10 @@
 with Ada.Exceptions;
+with Ada.IO_Exceptions;
+with Ada.Unchecked_Conversion;
+with Interfaces;
+with OpenCV.Core.Fixed_Matrices;
 with OpenCV.Internal.C_API;
+with OpenCV.Internal.Exact_Arithmetic;
 
 package body OpenCV.Core.Affine_Transforms is
 
@@ -9,6 +14,7 @@ package body OpenCV.Core.Affine_Transforms is
    pragma Suppress (Validity_Check);
 
    package C renames OpenCV.Internal.C_API;
+   package Exact renames OpenCV.Internal.Exact_Arithmetic;
    package Q renames OpenCV.Core.Quaternions;
 
    use type C.Status;
@@ -18,7 +24,59 @@ package body OpenCV.Core.Affine_Transforms is
 
    --  Rotation and singularity policy is evaluated in Long_Float for both
    --  precisions.
-   type Real_Matrix is array (0 .. 2, 0 .. 2) of Long_Float;
+   subtype Real_Matrix is Exact.Matrix_3x3;
+
+   --  What keeps a 4 x 4 matrix from being an affine transformation. This is
+   --  the invariant of both private types, applied by From_Matrix and by the
+   --  stream Read attributes.
+   type Matrix_Defect is (No_Defect, Non_Finite_Element, Wrong_Last_Row);
+
+   function Is_Finite (Value : Float32_Value) return Boolean
+   is (Value'Valid and then Value = Value);
+
+   function Is_Finite (Value : Float64_Value) return Boolean
+   is (Value'Valid and then Value = Value);
+
+   function Is_Finite (Value : C.C_Float32) return Boolean
+   is (Value'Valid and then Value = Value);
+
+   generic
+      type Real is digits <>;
+      with package M4 is new
+        OpenCV.Core.Fixed_Matrices
+          (Element_Type => Real,
+           Row_Count    => 4,
+           Column_Count => 4);
+      with function Is_Finite (Value : Real) return Boolean is <>;
+   function Generic_Defect (Matrix : M4.Matrix) return Matrix_Defect;
+
+   function Generic_Defect (Matrix : M4.Matrix) return Matrix_Defect is
+   begin
+      for Element of Matrix loop
+         if not Is_Finite (Element) then
+            return Non_Finite_Element;
+         end if;
+      end loop;
+      if Matrix (3, 0) /= 0.0
+        or else Matrix (3, 1) /= 0.0
+        or else Matrix (3, 2) /= 0.0
+        or else Matrix (3, 3) /= 1.0
+      then
+         return Wrong_Last_Row;
+      end if;
+      return No_Defect;
+   end Generic_Defect;
+
+   function Defect_Of is new
+     Generic_Defect (Float32_Value, OpenCV.Core.Float32_Matx4x4);
+   function Defect_Of is new
+     Generic_Defect (Float64_Value, OpenCV.Core.Float64_Matx4x4);
+
+   function Description (Defect : Matrix_Defect) return String
+   is (case Defect is
+         when No_Defect          => "",
+         when Non_Finite_Element => "input values must be finite",
+         when Wrong_Last_Row     => "matrix row 3 must be (0, 0, 0, 1)");
 
    procedure Raise_Error (Operation, Message : String) is
    begin
@@ -42,15 +100,6 @@ package body OpenCV.Core.Affine_Transforms is
          end if;
       end;
    end Raise_On_Error;
-
-   function Is_Finite (Value : Float32_Value) return Boolean
-   is (Value'Valid and then Value = Value);
-
-   function Is_Finite (Value : Float64_Value) return Boolean
-   is (Value'Valid and then Value = Value);
-
-   function Is_Finite (Value : C.C_Float32) return Boolean
-   is (Value'Valid and then Value = Value);
 
    procedure Require_Finite (Value : Float32_Value; Operation : String) is
    begin
@@ -303,10 +352,11 @@ package body OpenCV.Core.Affine_Transforms is
       end if;
    end Require_Tolerance;
 
-   --  Rejects a singular or ill-conditioned linear part from its native
-   --  singular values. The matrix is first divided by its largest element
-   --  magnitude: the ratio is unchanged and the native decomposition cannot
-   --  overflow or underflow for extreme but finite scales.
+   --  Rejects an exactly singular linear part, and with a positive Tolerance
+   --  an ill-conditioned one from its native singular values. For the latter
+   --  the matrix is first divided by its largest element magnitude: the ratio
+   --  is unchanged and the native decomposition cannot overflow for extreme
+   --  but finite scales.
    procedure Require_Invertible
      (Linear : Real_Matrix; Tolerance : Long_Float; Operation : String)
    is
@@ -314,12 +364,19 @@ package body OpenCV.Core.Affine_Transforms is
       Scaled  : aliased C.Float64_Matx33;
       Values  : aliased C.Float64_Vec3;
    begin
+      --  Rounding lets a rank-deficient matrix give a small nonzero singular
+      --  value or LU pivot, so exact singularity is decided exactly first.
+      if Exact.Is_Singular (Linear) then
+         Raise_Error (Operation, "linear part is singular");
+      end if;
+      --  Rounding and underflow in the native singular values must not
+      --  reject anything further when the caller disables this limit.
+      if Tolerance = 0.0 then
+         return;
+      end if;
       for Element of Linear loop
          Largest := Long_Float'Max (Largest, abs Element);
       end loop;
-      if Largest = 0.0 then
-         Raise_Error (Operation, "linear part is singular");
-      end if;
       for Row in Linear'Range (1) loop
          for Column in Linear'Range (2) loop
             Scaled.Values (Row * 3 + Column) :=
@@ -333,7 +390,8 @@ package body OpenCV.Core.Affine_Transforms is
       if not (Long_Float (Values.Component_2)
               > Tolerance * Long_Float (Values.Component_0))
       then
-         Raise_Error (Operation, "linear part is singular or ill-conditioned");
+         Raise_Error
+           (Operation, "linear part is ill-conditioned for the tolerance");
       end if;
    end Require_Invertible;
 
@@ -370,23 +428,19 @@ package body OpenCV.Core.Affine_Transforms is
      (Matrix : OpenCV.Core.Float32_Matx4x4.Matrix) return Float32_Affine3
    is
       Operation : constant String := "Float32 affine from matrix";
+      Defect    : constant Matrix_Defect := Defect_Of (Matrix);
       Source    : aliased C.Float32_Matx44;
       Result    : aliased C.Float32_Matx44;
    begin
+      if Defect /= No_Defect then
+         Raise_Error (Operation, Description (Defect));
+      end if;
       for Row in Matrix'Range (1) loop
          for Column in Matrix'Range (2) loop
-            Require_Finite (Matrix (Row, Column), Operation);
             Source.Values (Row * 4 + Column) :=
               C.C_Float32 (Matrix (Row, Column));
          end loop;
       end loop;
-      if Matrix (3, 0) /= 0.0
-        or else Matrix (3, 1) /= 0.0
-        or else Matrix (3, 2) /= 0.0
-        or else Matrix (3, 3) /= 1.0
-      then
-         Raise_Error (Operation, "matrix row 3 must be (0, 0, 0, 1)");
-      end if;
       Raise_On_Error
         (C.Float32_Affine3_From_Matrix (Source'Access, Result'Access),
          Operation);
@@ -632,22 +686,18 @@ package body OpenCV.Core.Affine_Transforms is
      (Matrix : OpenCV.Core.Float64_Matx4x4.Matrix) return Float64_Affine3
    is
       Operation : constant String := "Float64 affine from matrix";
+      Defect    : constant Matrix_Defect := Defect_Of (Matrix);
       Source    : aliased C.Float64_Matx44;
       Result    : aliased C.Float64_Matx44;
    begin
+      if Defect /= No_Defect then
+         Raise_Error (Operation, Description (Defect));
+      end if;
       for Row in Matrix'Range (1) loop
          for Column in Matrix'Range (2) loop
-            Require_Finite (Matrix (Row, Column), Operation);
             Source.Values (Row * 4 + Column) := Matrix (Row, Column);
          end loop;
       end loop;
-      if Matrix (3, 0) /= 0.0
-        or else Matrix (3, 1) /= 0.0
-        or else Matrix (3, 2) /= 0.0
-        or else Matrix (3, 3) /= 1.0
-      then
-         Raise_Error (Operation, "matrix row 3 must be (0, 0, 0, 1)");
-      end if;
       Raise_On_Error
         (C.Float64_Affine3_From_Matrix (Source'Access, Result'Access),
          Operation);
@@ -878,5 +928,86 @@ package body OpenCV.Core.Affine_Transforms is
       return
         Is_Proper_Rotation (Real_Linear (Transform), Long_Float (Tolerance));
    end Is_Rigid;
+
+   --  Stream attributes. The elements are read one at a time into a plain
+   --  matrix, so Item is assigned only once the whole value is validated.
+   --
+   --  Each element is read as an unsigned integer of the same size, which has
+   --  the same stream image. A floating-point 'Read can be inlined from the
+   --  runtime with the build's validity checks, which would raise
+   --  Constraint_Error for a non-finite element before it can be rejected.
+
+   function To_Real is new
+     Ada.Unchecked_Conversion (Interfaces.Unsigned_32, Float32_Value);
+   function To_Real is new
+     Ada.Unchecked_Conversion (Interfaces.Unsigned_64, Float64_Value);
+
+   procedure Read
+     (Stream : not null access Ada.Streams.Root_Stream_Type'Class;
+      Item   : out Float32_Affine3)
+   is
+      Data : OpenCV.Core.Float32_Matx4x4.Matrix;
+      Bits : Interfaces.Unsigned_32;
+   begin
+      for Row in Data'Range (1) loop
+         for Column in Data'Range (2) loop
+            Interfaces.Unsigned_32'Read (Stream, Bits);
+            Data (Row, Column) := To_Real (Bits);
+         end loop;
+      end loop;
+      declare
+         Defect : constant Matrix_Defect := Defect_Of (Data);
+      begin
+         if Defect /= No_Defect then
+            raise Ada.IO_Exceptions.Data_Error
+              with
+                "Float32 affine stream read failed: " & Description (Defect);
+         end if;
+      end;
+      Item := (Matrix => Data);
+   end Read;
+
+   procedure Write
+     (Stream : not null access Ada.Streams.Root_Stream_Type'Class;
+      Item   : Float32_Affine3) is
+   begin
+      for Element of Item.Matrix loop
+         Float32_Value'Write (Stream, Element);
+      end loop;
+   end Write;
+
+   procedure Read
+     (Stream : not null access Ada.Streams.Root_Stream_Type'Class;
+      Item   : out Float64_Affine3)
+   is
+      Data : OpenCV.Core.Float64_Matx4x4.Matrix;
+      Bits : Interfaces.Unsigned_64;
+   begin
+      for Row in Data'Range (1) loop
+         for Column in Data'Range (2) loop
+            Interfaces.Unsigned_64'Read (Stream, Bits);
+            Data (Row, Column) := To_Real (Bits);
+         end loop;
+      end loop;
+      declare
+         Defect : constant Matrix_Defect := Defect_Of (Data);
+      begin
+         if Defect /= No_Defect then
+            raise Ada.IO_Exceptions.Data_Error
+              with
+                "Float64 affine stream read failed: " & Description (Defect);
+         end if;
+      end;
+      Item := (Matrix => Data);
+   end Read;
+
+   procedure Write
+     (Stream : not null access Ada.Streams.Root_Stream_Type'Class;
+      Item   : Float64_Affine3) is
+   begin
+      for Element of Item.Matrix loop
+         Float64_Value'Write (Stream, Element);
+      end loop;
+   end Write;
 
 end OpenCV.Core.Affine_Transforms;

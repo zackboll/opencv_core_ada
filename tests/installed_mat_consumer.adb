@@ -1,3 +1,5 @@
+with Ada.IO_Exceptions;
+with Ada.Streams.Stream_IO;
 with Ada.Text_IO;
 with OpenCV;
 with OpenCV.Core;
@@ -163,6 +165,58 @@ begin
          then
             raise Program_Error with "installed affine transforms failed";
          end if;
+
+         --  CORE-AFFINE-001-R2: the installed projects supply the validating
+         --  stream attributes and the exact singularity test.
+         declare
+            package SIO renames Ada.Streams.Stream_IO;
+            File     : SIO.File_Type;
+            Copy     : Float64_Affine3;
+            Rejected : Boolean := False;
+         begin
+            SIO.Create (File);
+            Float64_Affine3'Write (SIO.Stream (File), Shift);
+            for Element in 1 .. 16 loop
+               OpenCV.Float64_Value'Write (SIO.Stream (File), 7.0);
+            end loop;
+            SIO.Reset (File, SIO.In_File);
+            Float64_Affine3'Read (SIO.Stream (File), Copy);
+            begin
+               Float64_Affine3'Read (SIO.Stream (File), Copy);
+            exception
+               when Ada.IO_Exceptions.Data_Error =>
+                  Rejected := True;
+            end;
+            SIO.Delete (File);
+            if Copy /= Shift or else not Rejected then
+               raise Program_Error with "installed affine streams failed";
+            end if;
+         end;
+         for Row in Linear'Range (1) loop
+            for Column in Linear'Range (2) loop
+               Linear (Row, Column) :=
+                 OpenCV.Float64_Value (Row * 3 + Column + 1);
+            end loop;
+         end loop;
+         declare
+            Rejected : Boolean := False;
+         begin
+            begin
+               declare
+                  Unused : constant Float64_Affine3 :=
+                    Inverse (From_Linear (Linear), 0.0);
+                  pragma Unreferenced (Unused);
+               begin
+                  null;
+               end;
+            exception
+               when OpenCV.OpenCV_Error =>
+                  Rejected := True;
+            end;
+            if not Rejected then
+               raise Program_Error with "installed singularity test failed";
+            end if;
+         end;
       end;
    end;
    --  CORE-QUAT-001-R1: the installed shim handles a quaternion whose squared

@@ -1,3 +1,4 @@
+with Ada.Streams;
 with OpenCV.Core.Float32_Matx3x3;
 with OpenCV.Core.Float32_Matx4x4;
 with OpenCV.Core.Float32_Vec3;
@@ -82,8 +83,25 @@ with OpenCV.Core.Quaternions;
 --  finite, and every native result is checked to be finite (so overflow is
 --  reported); violations raise OpenCV_Error. A transformation value produced
 --  by this package therefore never contains NaN or infinity and always has
---  the row (0, 0, 0, 1). The predefined stream attributes and unchecked
---  conversions bypass these checks: 'Read only data written by 'Write.
+--  the row (0, 0, 0, 1). Stream input enforces the same invariant. Features
+--  that copy the object representation bypass it: unchecked conversions,
+--  address overlays, Ada.Sequential_IO, Ada.Direct_IO and System.Storage_IO.
+--
+--  Streams. 'Write and 'Output write the 16 elements of the 4 x 4 matrix row
+--  by row, each with the predefined 'Write of Float32_Value or Float64_Value,
+--  with no header, tag or precision marker. 'Read and 'Input accept that
+--  representation and apply the checks of From_Matrix:
+--
+--  * Ada.IO_Exceptions.Data_Error is raised when an element is NaN or
+--    infinite or row 3 is not (0, 0, 0, 1). All 16 elements have then been
+--    consumed.
+--  * Ada.IO_Exceptions.End_Error is raised when the stream ends inside a
+--    value. Other exceptions raised by the stream propagate unchanged.
+--
+--  A failed 'Read leaves its target unchanged. In a 'Read of a composite
+--  value, components already read keep their new, valid, values. Data that
+--  happens to be a valid affine matrix is accepted whatever wrote it, so
+--  stream input is not an integrity or precision check.
 --
 --  Singular behavior. A singular linear part is valid for construction,
 --  composition and point transformation. Only Inverse rejects it.
@@ -213,16 +231,26 @@ package OpenCV.Core.Affine_Transforms is
    --  Inverse of a general affine transformation, computed by native LU
    --  decomposition of the homogeneous matrix.
    --
-   --  Transform is rejected as singular or ill-conditioned when the smallest
-   --  singular value of L is not greater than Tolerance times the largest.
-   --  Native LU additionally rejects a pivot smaller in absolute value than
-   --  its fixed floor (about 1.2E-6 in single and 2.2E-14 in double
-   --  precision), so a uniformly tiny but well-conditioned scale is also
-   --  rejected. Neither test depends on the translation. An accepted
-   --  ill-conditioned value loses accuracy roughly in proportion to its
-   --  condition number. A Tolerance of 0.0 rejects only exact singularity:
-   --  rounding can let a rank-deficient matrix through, giving a meaningless
-   --  result.
+   --  Three separate conditions reject a value. None depends on the
+   --  translation.
+   --
+   --  * Exact singularity: the determinant of the stored elements of L is
+   --    zero. It is evaluated without rounding and rejected at every
+   --    Tolerance.
+   --  * Ill-conditioning: with a positive Tolerance, the smallest singular
+   --    value of L is not greater than Tolerance times the largest. The
+   --    singular values are computed natively with rounding; in double
+   --    precision a ratio below about 1.0E-150 may be computed as zero and
+   --    rejected. A Tolerance of 0.0 disables this test.
+   --  * Numerical singularity: native LU computes, with rounding, a pivot
+   --    smaller in absolute value than its fixed floor (about 1.2E-6 in
+   --    single and 2.2E-14 in double precision). This also rejects a
+   --    uniformly tiny but well-conditioned scale, and can reject an
+   --    invertible value whose pivot is lost to cancellation.
+   --
+   --  An accepted ill-conditioned value loses accuracy roughly in proportion
+   --  to its condition number. With a Tolerance of 0.0 an invertible but
+   --  badly conditioned value can give a result with no correct digits.
    --
    --  Elements within a factor of 16 of the largest finite value are rescaled
    --  by a power of two around the native decomposition so that it cannot
@@ -231,9 +259,9 @@ package OpenCV.Core.Affine_Transforms is
    --  @param Transform The transformation to invert.
    --  @param Tolerance Reciprocal condition limit, in 0.0 .. 1.0.
    --  @return The inverse.
-   --  @exception OpenCV_Error Raised when Transform is singular or
-   --  ill-conditioned, Tolerance is not in 0.0 .. 1.0, or the result
-   --  overflows.
+   --  @exception OpenCV_Error Raised when Transform is exactly singular,
+   --  ill-conditioned or numerically singular, Tolerance is not in
+   --  0.0 .. 1.0, or the result overflows.
    function Inverse
      (Transform : Float32_Affine3;
       Tolerance : Float32_Value := Float32_Singular_Tolerance)
@@ -495,5 +523,49 @@ private
          (0.0, 0.0, 1.0, 0.0),
          (0.0, 0.0, 0.0, 1.0));
    end record;
+
+   --  The predefined stream attributes would copy arbitrary data into the
+   --  full view. The subprograms below keep their representation, and Read
+   --  validates it before assigning Item. The predefined 'Input and 'Output
+   --  call them.
+
+   --  Implements Float32_Affine3'Read.
+   --  @param Stream The source of 16 Float32_Value elements.
+   --  @param Item The validated value; unchanged on failure.
+   --  @exception Ada.IO_Exceptions.Data_Error Raised for a non-finite element
+   --  or a row 3 other than (0, 0, 0, 1).
+   --  @exception Ada.IO_Exceptions.End_Error Raised for truncated input.
+   procedure Read
+     (Stream : not null access Ada.Streams.Root_Stream_Type'Class;
+      Item   : out Float32_Affine3);
+
+   --  Implements Float32_Affine3'Write.
+   --  @param Stream The destination.
+   --  @param Item The value written as 16 elements, row by row.
+   procedure Write
+     (Stream : not null access Ada.Streams.Root_Stream_Type'Class;
+      Item   : Float32_Affine3);
+
+   --  Implements Float64_Affine3'Read.
+   --  @param Stream The source of 16 Float64_Value elements.
+   --  @param Item The validated value; unchanged on failure.
+   --  @exception Ada.IO_Exceptions.Data_Error Raised for a non-finite element
+   --  or a row 3 other than (0, 0, 0, 1).
+   --  @exception Ada.IO_Exceptions.End_Error Raised for truncated input.
+   procedure Read
+     (Stream : not null access Ada.Streams.Root_Stream_Type'Class;
+      Item   : out Float64_Affine3);
+
+   --  Implements Float64_Affine3'Write.
+   --  @param Stream The destination.
+   --  @param Item The value written as 16 elements, row by row.
+   procedure Write
+     (Stream : not null access Ada.Streams.Root_Stream_Type'Class;
+      Item   : Float64_Affine3);
+
+   for Float32_Affine3'Read use Read;
+   for Float32_Affine3'Write use Write;
+   for Float64_Affine3'Read use Read;
+   for Float64_Affine3'Write use Write;
 
 end OpenCV.Core.Affine_Transforms;

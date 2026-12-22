@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased — CORE-AFFINE-001-R2 (local checkpoint; documentation blocked)
+
+See [the qualification record](docs/core-affine-001-r2.md).
+
+- **Affine stream input is validated.** `'Read` and `'Input` of
+  `Float32_Affine3` and `Float64_Affine3` raise
+  `Ada.IO_Exceptions.Data_Error` for NaN, infinity or a row 3 other than
+  `(0, 0, 0, 1)`, and `End_Error` for truncated input. A failed `'Read` leaves
+  its target unchanged. The stream representation is unchanged.
+- **Exact singularity is rejected at every tolerance.** `Inverse` with
+  `Tolerance => 0.0` no longer returns a result for a rank-deficient linear
+  part, and no longer rejects an invertible one because its singular value
+  ratio underflows. The default tolerances and the native LU pivot floor are
+  unchanged.
+- **ABI export comparison.** `scripts/compare_abi_exports.sh` sorts both lists
+  itself, so their recorded order no longer matters.
+
 ## Unreleased — CORE-AFFINE-001-R1 (local checkpoint; documentation blocked)
 
 See [the reconciliation record](docs/core-affine-001-r1.md).

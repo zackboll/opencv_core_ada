@@ -86,6 +86,8 @@ with Compat_510_Tests;
 with Quaternion_Tests;
 with Affine_Tests;
 with Affine_Reconciliation_Tests;
+with Affine_Singularity_Tests;
+with Affine_Stream_Tests;
 with Quaternion_Range_Tests;
 
 package body Mat_Tests is
@@ -182,6 +184,8 @@ package body Mat_Tests is
       Result.Add_Test (Quaternion_Tests.Suite);
       Result.Add_Test (Affine_Tests.Suite);
       Result.Add_Test (Affine_Reconciliation_Tests.Suite);
+      Result.Add_Test (Affine_Singularity_Tests.Suite);
+      Result.Add_Test (Affine_Stream_Tests.Suite);
       Result.Add_Test (Quaternion_Range_Tests.Suite);
       return Result'Access;
    end Suite;
