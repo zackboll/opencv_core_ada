@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased — CORE-QUAT-001-R2 (documentation blocked)
+
+See [the qualification record](docs/core-quat-001-r2.md).
+
+- **`OpenCV.Core.Generic_Quaternions`.** Quaternions over the application's
+  own binary32 or binary64 type, using its own `Fixed_Matrices` and `Vectors`
+  instances. Nested `Rotations` keeps the dimension of quantity vectors;
+  nested `Angles` takes angles as a record, `(Value => A)`. Arithmetic is
+  delegated to `OpenCV.Core.Quaternions`.
+- **`OpenCV.Core.Generic_Matrix_Vector_Products`.** Pure Ada 3 x 3 matrix and
+  vector product that returns the caller's vector type; `Rotate` also requires
+  a proper rotation matrix.
+- **Unchanged.** `OpenCV.Core.Quaternions`, the C++ shim and the 661 C ABI
+  exports.
+- **Documentation tooling.** The source index no longer reads a generic formal
+  package as the file's own package. Publication remains blocked; see the
+  [limitation record](docs/quaternion-qualification/generic-formal-package-blocker.md).
+
 ## Unreleased — CORE-AFFINE-001-R2 (local checkpoint; documentation blocked)
 
 See [the qualification record](docs/core-affine-001-r2.md).
@@ -43,7 +61,6 @@ See [the qualification record](docs/core-affine-001.md).
 - Native-backed corrections: LU instead of the default SVD inverse, a
   condition-number test from native singular values, double-precision
   `Rotate`, and rejection of quaternions whose norm overflows.
-
 ## Unreleased — CORE-QUAT-001-R1 (local checkpoint; documentation blocked)
 
 See [the qualification record](docs/core-quat-001-r1.md).

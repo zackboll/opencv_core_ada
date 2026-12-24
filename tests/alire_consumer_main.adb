@@ -4,9 +4,13 @@ with Ada.Text_IO;
 with OpenCV;
 with OpenCV.Core;
 with OpenCV.Core.Affine_Transforms;
+with OpenCV.Core.Fixed_Matrices;
 with OpenCV.Core.Float32_Access;
 with OpenCV.Core.Float32_Vec3;
+with OpenCV.Core.Generic_Matrix_Vector_Products;
+with OpenCV.Core.Generic_Quaternions;
 with OpenCV.Core.UInt8_Access;
+with OpenCV.Core.Vectors;
 
 procedure Core_Consumer is
    use OpenCV.Core;
@@ -76,6 +80,32 @@ begin
          and then abs (Back (1) - 2.0) < 1.0E-5
          and then abs (Back (2) - 3.0) < 1.0E-5,
          "affine round trip");
+   end;
+   --  CORE-QUAT-001-R2: the generic rotation packages instantiate over an
+   --  application's own floating-point type.
+   declare
+      type Real is new Float;
+      package DCM is new OpenCV.Core.Fixed_Matrices (Real, 3, 3);
+      package Axes is new OpenCV.Core.Vectors (Real, 3);
+      package Attitude is new
+        OpenCV.Core.Generic_Quaternions (Real, DCM, Axes);
+      package Products is new
+        OpenCV.Core.Generic_Matrix_Vector_Products (Real, DCM, Axes);
+      Quarter : constant DCM.Matrix :=
+        ((0.0, -1.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0));
+      Start   : constant Axes.Vector := (1.0, 0.0, 0.0);
+      Turned  : constant Axes.Vector := Products.Rotate (Quarter, Start);
+   begin
+      Require (abs (Turned (1) - 1.0) <= 1.0E-6, "matrix rotation");
+      if Attitude.Is_Available then
+         declare
+            Q     : constant Attitude.Quaternion :=
+              Attitude.From_Rotation_Matrix (Quarter);
+            Again : constant Axes.Vector := Attitude.Rotate (Q, Start);
+         begin
+            Require (abs (Again (1) - 1.0) <= 1.0E-6, "quaternion rotation");
+         end;
+      end if;
    end;
    Ada.Text_IO.Put_Line ("PASS core consumer");
 end Core_Consumer;

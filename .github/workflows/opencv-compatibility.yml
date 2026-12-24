@@ -129,6 +129,10 @@ jobs:
               alr -C tests -n exec -- gprbuild -P probes/numerical_norms_example.gpr -p
               tests/probes/bin-numerical-example/numerical_norms_example
 
+              echo "=== CORE-QUAT-001-R2 dimensional rotation example ==="
+              alr -C tests -n exec -- gprbuild -P probes/dimensional_example.gpr -p
+              tests/probes/bin-dimensional-example/dimensional_example
+
               echo "=== Scalar/vector layout boundary controls ==="
               sh tests/layout/run_controls.sh
               echo "=== Instrumented all-family public API suite ==="
