@@ -90,6 +90,17 @@ package and are exact, because only binary32 and binary64 are accepted. Angles
 cross that boundary in radians. Vectors of physical quantities are not sent to
 native code: they are multiplied in Ada by the rotation matrix.
 
+Three limits matter most:
+
+1. **MKS cannot tell a ratio from a plane angle.** Both are dimensionless, so
+   `(Value => Arc_Length / Radius)` and `(Value => Width / Height)` are
+   accepted alike. A system with angle as a base dimension rejects both.
+2. **Explicit conversions can bypass the checks.** GNAT rejects a direct
+   conversion between two dimensioned scalar subtypes, such as
+   `Time (Some_Length)`, but not a route through a type outside the system,
+   such as `Time (Float (Some_Length))`, nor an array type conversion.
+3. **Native quaternions exist only for binary32 and binary64.**
+
 GNAT's dimension checking has gaps that these packages cannot close:
 
 | Accepted by the compiler | Why |
@@ -100,7 +111,6 @@ GNAT's dimension checking has gaps that these packages cannot close:
 | A length returned by an expression function declared as a time | Those results are not checked |
 | `Angles` instantiated with `Length` and one metre | The library cannot know which quantity is an angle |
 
-Conversions to a type outside the dimension system also drop the dimension.
 Semantics-only compilation (`gcc -gnatc`) does not check generic instance
 bodies, so it accepts instantiations that a normal build rejects.
 
