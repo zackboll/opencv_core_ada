@@ -41,6 +41,11 @@ TOKEN = re.compile(
     r'--[^\n]*|"(?:[^"\n]|"")*"|' + NAME +
     r"|:=|=>|\.\.|<>|\d[\w.]*|[^\s]", re.I)
 MODIFIERS = {"aliased", "in", "out", "not", "null", "access", "constant"}
+# A formal package parameter, "with package P is new G (...);", declares no
+# package of its compilation unit. A generic actual part has no semicolon.
+FORMAL_PACKAGE = re.compile(
+    r'\bwith\s+package\s+(' + IDENT + r')\s+is\s+new\s+' + NAME +
+    r'(?:\s*\([^;]*\))?\s*;', re.I)
 STANDARD = {
     "integer", "natural", "positive", "boolean", "float", "long_float",
     "long_long_float", "character", "wide_character", "wide_wide_character",
@@ -80,10 +85,21 @@ def decoded_offsets(raw):
     return ''.join(text), starts, ends
 
 
+def unit_code(lines):
+    """Code without comments, literals or formal package parameters.
+
+    Formal packages are blanked in place, preserving offsets, and their names
+    are returned so that lookup can still treat them as generic formals.
+    """
+    code = '\n'.join(code_tokens(line) for line in lines)
+    names = {m[1].lower() for m in FORMAL_PACKAGE.finditer(code)}
+    return FORMAL_PACKAGE.sub(lambda m: re.sub(r'[^\n]', ' ', m[0]), code), names
+
+
 class Source:
     def __init__(self, path):
         self.lines = path.read_text(encoding="utf-8").splitlines()
-        self.code = '\n'.join(code_tokens(line) for line in self.lines)
+        self.code, formal_packages = unit_code(self.lines)
         package = re.search(r"\bpackage\s+(" + NAME + r")\s+is\b", self.code, re.I)
         require(package is not None, f"no library package in {path}")
         self.package = package[1].lower()
@@ -116,7 +132,7 @@ class Source:
         self.declarations = list({(d['start'], d['column'], d['scope'], d['signature']): d
                                   for d in self.declarations}.values())
         self.members = {}
-        self.formals = set()
+        self.formals = set(formal_packages)
         for d in self.declarations:
             scope = d['scope'].lower()
             if scope.startswith('generic '):
