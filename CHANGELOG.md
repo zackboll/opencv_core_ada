@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased — CORE-QUAT-001-R2 (documentation blocked)
+
+See [the qualification record](docs/core-quat-001-r2.md).
+
+- **`OpenCV.Core.Generic_Quaternions`.** Quaternions over the application's
+  own binary32 or binary64 type, using its own `Fixed_Matrices` and `Vectors`
+  instances. Nested `Rotations` keeps the dimension of quantity vectors;
+  nested `Angles` takes angles as a record, `(Value => A)`. Arithmetic is
+  delegated to `OpenCV.Core.Quaternions`.
+- **`OpenCV.Core.Generic_Matrix_Vector_Products`.** Pure Ada 3 x 3 matrix and
+  vector product that returns the caller's vector type; `Rotate` also requires
+  a proper rotation matrix.
+- **Unchanged.** `OpenCV.Core.Quaternions`, the C++ shim and the 661 C ABI
+  exports.
+
 ## Unreleased — CORE-QUAT-001-R1 (local checkpoint; documentation blocked)
 
 See [the qualification record](docs/core-quat-001-r1.md).
