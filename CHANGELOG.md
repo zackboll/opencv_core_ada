@@ -14,6 +14,9 @@ See [the qualification record](docs/core-quat-001-r2.md).
   a proper rotation matrix.
 - **Unchanged.** `OpenCV.Core.Quaternions`, the C++ shim and the 661 C ABI
   exports.
+- **Documentation tooling.** The source index no longer reads a generic formal
+  package as the file's own package. Publication remains blocked; see the
+  [limitation record](docs/quaternion-qualification/generic-formal-package-blocker.md).
 
 ## Unreleased — CORE-QUAT-001-R1 (local checkpoint; documentation blocked)
 
