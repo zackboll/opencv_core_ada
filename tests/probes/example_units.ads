@@ -1,6 +1,7 @@
 with Interfaces;
 
 --  Application-defined dimension system for dimensional_example.adb.
+
 package Example_Units is
 
    pragma Warnings (Off, "*assumed to be*");
@@ -18,8 +19,20 @@ package Example_Units is
    subtype Angle is Real
    with Dimension => (Symbol => "rad", Radian => 1, others => 0);
 
-   Meter  : constant Length := 1.0;
-   Radian : constant Angle := 1.0;
+   subtype Speed is Real
+   with Dimension => (Meter => 1, Second => -1, others => 0);
+
+   subtype Acceleration is Real
+   with Dimension => (Meter => 1, Second => -2, others => 0);
+
+   subtype Angular_Velocity is Real
+   with Dimension => (Radian => 1, Second => -1, others => 0);
+
+   Meter                   : constant Length := 1.0;
+   Radian                  : constant Angle := 1.0;
+   Meter_Per_Second        : constant Speed := 1.0;
+   Meter_Per_Second_Square : constant Acceleration := 1.0;
+   Radian_Per_Second       : constant Angular_Velocity := 1.0;
 
    pragma Warnings (On, "*assumed to be*");
 

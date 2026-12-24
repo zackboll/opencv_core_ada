@@ -7,6 +7,7 @@ with OpenCV.Core.Affine_Transforms;
 with OpenCV.Core.Fixed_Matrices;
 with OpenCV.Core.Float32_Access;
 with OpenCV.Core.Float32_Vec3;
+with OpenCV.Core.Generic_Affine_Transforms;
 with OpenCV.Core.Generic_Matrix_Vector_Products;
 with OpenCV.Core.Generic_Quaternions;
 with OpenCV.Core.UInt8_Access;
@@ -97,6 +98,21 @@ begin
       Turned  : constant Axes.Vector := Products.Rotate (Quarter, Start);
    begin
       Require (abs (Turned (1) - 1.0) <= 1.0E-6, "matrix rotation");
+      --  CORE-AFFINE-001-R3: the generic affine package over the same
+      --  instances.
+      declare
+         package Poses is new
+           OpenCV.Core.Generic_Affine_Transforms
+             (Real, DCM, Axes, Attitude, Axes, Products);
+         Pose  : constant Poses.Transform :=
+           Poses.From_Rotation_Matrix (Quarter, (5.0, 0.0, 0.0));
+         Moved : constant Axes.Vector := Poses.Transform_Point (Pose, Start);
+         Free  : constant Axes.Vector := Poses.Transform_Vector (Pose, Start);
+      begin
+         Require
+           (abs (Moved (0) - 5.0) <= 1.0E-6 and then abs (Free (0)) <= 1.0E-6,
+            "generic affine");
+      end;
       if Attitude.Is_Available then
          declare
             Q     : constant Attitude.Quaternion :=

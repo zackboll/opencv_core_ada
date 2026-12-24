@@ -6,6 +6,7 @@ with OpenCV;
 with OpenCV.Core;
 with OpenCV.Core.Affine_Transforms;
 with OpenCV.Core.Fixed_Matrices;
+with OpenCV.Core.Generic_Affine_Transforms;
 with OpenCV.Core.Generic_Matrix_Vector_Products;
 with OpenCV.Core.Generic_Quaternions;
 with OpenCV.Core.Vectors;
@@ -275,6 +276,50 @@ begin
                raise Program_Error with "installed quaternion rotation failed";
             end if;
          end;
+      end if;
+   end;
+   --  CORE-AFFINE-001-R3: the generic affine package instantiates from the
+   --  installed sources over an application dimension system.
+   declare
+      package MKS is new System.Dim.Generic_Mks (Float);
+      use MKS;
+      package DCM is new OpenCV.Core.Fixed_Matrices (Mks_Type, 3, 3);
+      package Matrix_4 is new OpenCV.Core.Fixed_Matrices (Mks_Type, 4, 4);
+      package Axes is new OpenCV.Core.Vectors (Mks_Type, 3);
+      package Positions is new OpenCV.Core.Vectors (Length, 3);
+      package Velocities is new OpenCV.Core.Vectors (Speed, 3);
+      package Attitude is new
+        OpenCV.Core.Generic_Quaternions (Mks_Type, DCM, Axes);
+      package Position_Products is new
+        OpenCV.Core.Generic_Matrix_Vector_Products (Mks_Type, DCM, Positions);
+      package Velocity_Products is new
+        OpenCV.Core.Generic_Matrix_Vector_Products (Mks_Type, DCM, Velocities);
+      package Poses is new
+        OpenCV.Core.Generic_Affine_Transforms
+          (Mks_Type, DCM, Axes, Attitude, Positions, Position_Products);
+      package Pose_Velocities is new
+        Poses.Free_Vectors (Velocities, Velocity_Products);
+      package Metres is new Poses.Homogeneous (Matrix_4, [others => m]);
+      Pose  : constant Poses.Transform :=
+        Poses.From_Rotation_Matrix
+          ([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]],
+           [5.0 * m, 0.0 * m, 0.0 * m]);
+      Point : constant Positions.Vector :=
+        Poses.Transform_Point (Pose, [m, 0.0 * m, 0.0 * m]);
+      Rate  : constant Velocities.Vector :=
+        Pose_Velocities.Transform_Vector
+          (Pose, [m / s, 0.0 * m / s, 0.0 * m / s]);
+      Back  : constant Positions.Vector :=
+        Poses.Transform_Point (Poses.Inverse (Pose), Point);
+   begin
+      if abs (Float (Point (0)) - 5.0) > 1.0E-6
+        or else abs (Float (Point (1)) - 1.0) > 1.0E-6
+        or else abs (Float (Rate (0))) > 1.0E-6
+        or else abs (Float (Rate (1)) - 1.0) > 1.0E-6
+        or else abs (Float (Back (0)) - 1.0) > 1.0E-6
+        or else abs (Metres.To_Matrix (Pose) (0, 3) - 5.0) > 1.0E-6
+      then
+         raise Program_Error with "installed generic affine failed";
       end if;
    end;
    Ada.Text_IO.Put_Line ("opencv_core installed Mat consumer ok");

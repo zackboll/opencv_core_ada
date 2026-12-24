@@ -91,6 +91,7 @@ with Affine_Stream_Tests;
 with Quaternion_Range_Tests;
 with Dimensional_Rotation_Tests;
 with Generic_Rotation_Contract_Tests;
+with Generic_Affine_Tests;
 
 package body Mat_Tests is
 
@@ -191,6 +192,7 @@ package body Mat_Tests is
       Result.Add_Test (Quaternion_Range_Tests.Suite);
       Result.Add_Test (Dimensional_Rotation_Tests.Suite);
       Result.Add_Test (Generic_Rotation_Contract_Tests.Suite);
+      Result.Add_Test (Generic_Affine_Tests.Suite);
       return Result'Access;
    end Suite;
 

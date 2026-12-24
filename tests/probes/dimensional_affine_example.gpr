@@ -1,0 +1,19 @@
+with "../../opencv_core.gpr";
+
+project Dimensional_Affine_Example is
+
+   for Source_Dirs use (".");
+   for Source_Files use ("dimensional_affine_example.adb", "example_units.ads");
+   for Object_Dir use "obj-dimensional-affine-example";
+   for Exec_Dir use "bin-dimensional-affine-example";
+   for Create_Missing_Dirs use "True";
+   for Main use ("dimensional_affine_example.adb");
+
+   package Compiler is
+      --  -gnateF makes floating-point overflow checks explicit, as some
+      --  consumers do; -gnatVa enables all validity checks.
+      for Default_Switches ("Ada") use
+        ("-gnatwa", "-gnatwe", "-gnatVa", "-gnateF");
+   end Compiler;
+
+end Dimensional_Affine_Example;

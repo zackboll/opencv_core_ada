@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased — CORE-AFFINE-001-R3 (documentation blocked)
+
+See [the qualification record](docs/core-affine-001-r3.md) and
+[the guide](docs/dimensional-affine.md).
+
+- **`OpenCV.Core.Generic_Affine_Transforms`.** Affine transformations over the
+  application's own floating-point type, matrix, vector and quaternion
+  instances, including GNAT dimension systems. The linear part is
+  dimensionless and the translation is in the application's position quantity.
+  Points are translated; vectors passed to `Transform_Vector`, directly or
+  through the nested `Free_Vectors`, are not. The nested `Homogeneous`
+  converts to and from a 4 × 4 matrix with a translation unit that the caller
+  states.
+- **Merge.** Incorporates CORE-QUAT-001-R2.
+- **Unchanged.** `OpenCV.Core.Affine_Transforms`, the C++ shim and the 688
+  C ABI exports.
+
 ## Unreleased — CORE-QUAT-001-R2 (documentation blocked)
 
 See [the qualification record](docs/core-quat-001-r2.md).
