@@ -12,7 +12,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from link_gnatdoc_types import process, CrossReferenceError, SECTION, LINK
+from link_gnatdoc_types import (process, CrossReferenceError, SECTION, LINK,
+                                unit_code)
 from compare_gnatdoc_warnings import WarningComparisonError
 from install_gnatdoc_theme import check_theme
 from enhance_gnatdoc_instances import process as check_instances
@@ -282,7 +283,9 @@ def validate_site(site, content):
             packages[match[1]] = (path, " ".join(Page(path).text))
     expected = set()
     for spec in (root / "src").glob("*.ads"):
-        match = re.search(r"\bpackage\s+([\w.]+)\s+is\b", spec.read_text(), re.I)
+        # Formal packages and usage examples in comments declare no package.
+        code = unit_code(spec.read_text(encoding="utf-8").splitlines())[0]
+        match = re.search(r"\bpackage\s+([\w.]+)\s+is\b", code, re.I)
         if match:
             expected.add(match[1].lower())
     actual = {name.lower() for name in packages}
