@@ -13,9 +13,26 @@ See [the qualification record](docs/core-affine-001-r3.md) and
   through the nested `Free_Vectors`, are not. The nested `Homogeneous`
   converts to and from a 4 × 4 matrix with a translation unit that the caller
   states.
-- **Merge.** Incorporates CORE-QUAT-001-R2.
+- **Merge.** Incorporates CORE-QUAT-001-R3.
 - **Unchanged.** `OpenCV.Core.Affine_Transforms`, the C++ shim and the 688
   C ABI exports.
+
+## Unreleased — CORE-QUAT-001-R3 (documentation blocked)
+
+See [the qualification record](docs/core-quat-001-r3.md).
+
+- **Range contracts without run-time checks.** With `-gnatp` or
+  `pragma Suppress`, `Generic_Matrix_Vector_Products` and
+  `Generic_Quaternions.Angles.To_Rotation_Vector` reported a finite result
+  outside a range constraint as `OpenCV_Error`, "result is not finite". They
+  now raise `Constraint_Error` as documented.
+- **Behavior change with default checks.** For a range-constrained type, a
+  result that is not finite raised `Constraint_Error`. It now raises
+  `OpenCV_Error`, as documented.
+- **Message.** A product operand that is not a value of `Real_Type` is now
+  reported as "input values must be finite and within the range of
+  Real_Type". The exception is unchanged.
+- **Unchanged.** Public declarations, the C++ shim and the 661 C ABI exports.
 
 ## Unreleased — CORE-QUAT-001-R2 (documentation blocked)
 

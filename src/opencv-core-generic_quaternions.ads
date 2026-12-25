@@ -280,11 +280,14 @@ package OpenCV.Core.Generic_Quaternions is
 
       --  Rotation vector of the normalized Value, with angle at most pi
       --  radians. Components are signed; Constraint_Error is raised if a
-      --  range constraint of Angle_Type excludes one.
+      --  range constraint of Angle_Type excludes one, also when the instance
+      --  is compiled with checks suppressed (-gnatp or pragma Suppress).
       --  @param Value The quaternion.
       --  @return The rotation vector.
       --  @exception OpenCV_Error As for From_Axis_Angle, or when a scaled
       --  component is not finite.
+      --  @exception Constraint_Error Raised when a finite scaled component is
+      --  outside a range constraint of Angle_Type.
       function To_Rotation_Vector
         (Value : Quaternion) return Angle_Vectors.Vector;
 

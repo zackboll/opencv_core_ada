@@ -49,6 +49,27 @@ cannot be used with an unconstrained `Real_Type`.
 `Rotate` also requires a proper rotation matrix: orthonormal within 1.0E-4
 (single) or 1.0E-8 (double), with a positive determinant.
 
+## Range constraints and suppressed checks
+
+A vector or angle type may have a range constraint. These behaviors do not
+change when the application compiles the instances with `-gnatp`, or under
+`pragma Suppress`:
+
+| Case | Exception |
+| --- | --- |
+| A finite product result outside the range of `Real_Type` | `Constraint_Error` |
+| A finite rotation vector component outside the range of `Angle_Type` | `Constraint_Error` |
+| A product result or scaled component that is not finite | `OpenCV_Error` |
+| A product operand that is NaN, infinite or outside the range of `Real_Type` | `OpenCV_Error` |
+| A matrix that is not a rotation, passed to `Rotate` | `OpenCV_Error` |
+| Non-finite input, non-finite native result or native failure | `OpenCV_Error` |
+
+Only the range checks on the two results are forced on; nothing else in your
+build changes. Checks in your own code follow your own settings. With checks
+suppressed, converting or assigning a value to a constrained subtype before or
+after a call is not checked. GNAT ignores dimension aspects, not range
+constraints, so this applies to dimensioned subtypes too.
+
 ## Conventions
 
 A quaternion is `W + X i + Y j + Z k`, with `W` the scalar part. `"*"` is the

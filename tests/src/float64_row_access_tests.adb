@@ -166,6 +166,9 @@ package body Float64_Row_Access_Tests is
       Assert_Raises_OpenCV_Error (Read_N_D'Access, "N-D Mat");
       Assert_Raises_OpenCV_Error (Write_Short'Access, "row length mismatch");
 
+      --  This assertion is about the range check of the conversion below, in
+      --  this unit. It does not apply to a build that suppresses run-time
+      --  checks (-gnatp), where it is expected to fail.
       declare
          Negative : constant Integer := -1;
          Raised   : Boolean := False;

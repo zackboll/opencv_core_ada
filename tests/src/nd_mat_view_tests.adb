@@ -1699,6 +1699,9 @@ package body ND_Mat_View_Tests is
       Check_Rejected (Too_Short'Access, "Data shorter than product (Shape)");
       Check_Rejected (Scalar_Count'Access, "a C4 scalar-count Data length");
 
+      --  The rejection below is the range check of the conversion in
+      --  Bad_Extent_Literal. It does not apply to a build that suppresses
+      --  run-time checks (-gnatp), where it is expected to fail.
       Beyond_Int32 := Beyond_Int32 + 1;
       declare
          Raised : Boolean := False;

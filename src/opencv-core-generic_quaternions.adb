@@ -305,6 +305,12 @@ package body OpenCV.Core.Generic_Quaternions is
       --  the caller's language version, where either aggregate syntax can
       --  draw a warning or an error.
 
+      --  The formal is Angle_Type'Base, so no range constraint takes part.
+      function Is_Finite_Angle (Value : Angle_Type'Base) return Boolean is
+      begin
+         return Value'Valid and then Value = Value;
+      end Is_Finite_Angle;
+
       procedure Require_Radian (Operation : String) is
       begin
          if not (One_Radian'Valid
@@ -409,14 +415,23 @@ package body OpenCV.Core.Generic_Quaternions is
             end;
          end if;
          for I in Radians'Range loop
-            Result (I) := Radians (I) * One_Radian;
-            if not (Result (I)'Valid
-                    and then abs Long_Float (Result (I)) <= Long_Float'Last)
-            then
-               Ada.Exceptions.Raise_Exception
-                 (OpenCV_Error'Identity,
-                  Operation & " failed: result is not finite");
-            end if;
+            declare
+               --  The constant takes the dimension of One_Radian.
+               Scaled : constant Angle_Type'Base := Radians (I) * One_Radian;
+
+               --  The documented Constraint_Error holds even when the
+               --  application suppresses checks.
+               pragma Unsuppress (Range_Check);
+            begin
+               --  Finiteness is decided before the value is stored, so that a
+               --  range constraint of Angle_Type never disguises overflow.
+               if not Is_Finite_Angle (Scaled) then
+                  Ada.Exceptions.Raise_Exception
+                    (OpenCV_Error'Identity,
+                     Operation & " failed: result is not finite");
+               end if;
+               Result (I) := Scaled;
+            end;
          end loop;
          return Result;
       end To_Rotation_Vector;
