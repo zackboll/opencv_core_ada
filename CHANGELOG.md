@@ -9,6 +9,9 @@ See [the qualification record](docs/core-quat-001-r3.md).
   `Generic_Quaternions.Angles.To_Rotation_Vector` reported a finite result
   outside a range constraint as `OpenCV_Error`, "result is not finite". They
   now raise `Constraint_Error` as documented.
+- **Behavior change with default checks.** For a range-constrained type, a
+  result that is not finite raised `Constraint_Error`. It now raises
+  `OpenCV_Error`, as documented.
 - **Message.** A product operand that is not a value of `Real_Type` is now
   reported as "input values must be finite and within the range of
   Real_Type". The exception is unchanged.
