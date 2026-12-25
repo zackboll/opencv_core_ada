@@ -1,13 +1,19 @@
+with Ada.IO_Exceptions;
 with Ada.Numerics;
+with Ada.Streams.Stream_IO;
 with Ada.Text_IO;
 with OpenCV;
 with OpenCV.Core;
+with OpenCV.Core.Affine_Transforms;
 with OpenCV.Core.Fixed_Matrices;
+with OpenCV.Core.Generic_Affine_Transforms;
 with OpenCV.Core.Generic_Matrix_Vector_Products;
 with OpenCV.Core.Generic_Quaternions;
 with OpenCV.Core.Vectors;
 with System.Dim.Generic_Mks;
 with OpenCV.Core.Float32_Vec3;
+with OpenCV.Core.Float64_Matx3x3;
+with OpenCV.Core.Float64_Vec3;
 with OpenCV.Core.Quaternions;
 with OpenCV.Core.UInt8_Access;
 
@@ -132,6 +138,94 @@ begin
          raise Program_Error with "installed numerical norms failed";
       end if;
    end;
+   --  CORE-AFFINE-001: the installed projects provide native affine
+   --  composition, inversion and point transformation.
+   --  No array aggregates: GNAT 12 rejects the () form under -gnat2022.
+   declare
+      use OpenCV.Core.Affine_Transforms;
+      use type OpenCV.Float64_Value;
+      Linear : OpenCV.Core.Float64_Matx3x3.Matrix;
+      Offset : OpenCV.Core.Float64_Vec3.Vector;
+      One    : OpenCV.Core.Float64_Vec3.Vector;
+   begin
+      for Row in Linear'Range (1) loop
+         for Column in Linear'Range (2) loop
+            Linear (Row, Column) := (if Row = Column then 2.0 else 0.0);
+         end loop;
+         Offset (Row) := OpenCV.Float64_Value (Row + 1);
+         One (Row) := 1.0;
+      end loop;
+      declare
+         Shift : constant Float64_Affine3 := From_Linear (Linear, Offset);
+         Moved : constant OpenCV.Core.Float64_Vec3.Vector :=
+           Transform_Point (Shift, One);
+         Back  : constant OpenCV.Core.Float64_Vec3.Vector :=
+           Transform_Point (Inverse (Shift), Moved);
+      begin
+         if Moved (0) /= 3.0
+           or else Moved (1) /= 4.0
+           or else Moved (2) /= 5.0
+           or else Back (0) /= 1.0
+           or else Back (1) /= 1.0
+           or else Back (2) /= 1.0
+           or else Is_Rigid (Shift)
+         then
+            raise Program_Error with "installed affine transforms failed";
+         end if;
+
+         --  CORE-AFFINE-001-R2: the installed projects supply the validating
+         --  stream attributes and the exact singularity test.
+         declare
+            package SIO renames Ada.Streams.Stream_IO;
+            File     : SIO.File_Type;
+            Copy     : Float64_Affine3;
+            Rejected : Boolean := False;
+         begin
+            SIO.Create (File);
+            Float64_Affine3'Write (SIO.Stream (File), Shift);
+            for Element in 1 .. 16 loop
+               OpenCV.Float64_Value'Write (SIO.Stream (File), 7.0);
+            end loop;
+            SIO.Reset (File, SIO.In_File);
+            Float64_Affine3'Read (SIO.Stream (File), Copy);
+            begin
+               Float64_Affine3'Read (SIO.Stream (File), Copy);
+            exception
+               when Ada.IO_Exceptions.Data_Error =>
+                  Rejected := True;
+            end;
+            SIO.Delete (File);
+            if Copy /= Shift or else not Rejected then
+               raise Program_Error with "installed affine streams failed";
+            end if;
+         end;
+         for Row in Linear'Range (1) loop
+            for Column in Linear'Range (2) loop
+               Linear (Row, Column) :=
+                 OpenCV.Float64_Value (Row * 3 + Column + 1);
+            end loop;
+         end loop;
+         declare
+            Rejected : Boolean := False;
+         begin
+            begin
+               declare
+                  Unused : constant Float64_Affine3 :=
+                    Inverse (From_Linear (Linear), 0.0);
+                  pragma Unreferenced (Unused);
+               begin
+                  null;
+               end;
+            exception
+               when OpenCV.OpenCV_Error =>
+                  Rejected := True;
+            end;
+            if not Rejected then
+               raise Program_Error with "installed singularity test failed";
+            end if;
+         end;
+      end;
+   end;
    --  CORE-QUAT-001-R1: the installed shim handles a quaternion whose squared
    --  norm overflows. (H, 0, 0, H) is a quarter turn about Z.
    if OpenCV.Core.Quaternions.Is_Available then
@@ -182,6 +276,55 @@ begin
                raise Program_Error with "installed quaternion rotation failed";
             end if;
          end;
+      end if;
+   end;
+   --  CORE-AFFINE-001-R3: the generic affine package instantiates from the
+   --  installed sources over an application dimension system.
+   declare
+      package MKS is new System.Dim.Generic_Mks (Float);
+      use MKS;
+      package DCM is new OpenCV.Core.Fixed_Matrices (Mks_Type, 3, 3);
+      package Matrix_4 is new OpenCV.Core.Fixed_Matrices (Mks_Type, 4, 4);
+      package Axes is new OpenCV.Core.Vectors (Mks_Type, 3);
+      package Positions is new OpenCV.Core.Vectors (Length, 3);
+      package Velocities is new OpenCV.Core.Vectors (Speed, 3);
+      package Attitude is new
+        OpenCV.Core.Generic_Quaternions (Mks_Type, DCM, Axes);
+      package Position_Products is new
+        OpenCV.Core.Generic_Matrix_Vector_Products (Mks_Type, DCM, Positions);
+      package Velocity_Products is new
+        OpenCV.Core.Generic_Matrix_Vector_Products (Mks_Type, DCM, Velocities);
+      package Poses is new
+        OpenCV.Core.Generic_Affine_Transforms
+          (Mks_Type,
+           DCM,
+           Axes,
+           Attitude,
+           Positions,
+           Position_Products);
+      package Pose_Velocities is new
+        Poses.Free_Vectors (Velocities, Velocity_Products);
+      package Metres is new Poses.Homogeneous (Matrix_4, [others => m]);
+      Pose  : constant Poses.Transform :=
+        Poses.From_Rotation_Matrix
+          ([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]],
+           [5.0 * m, 0.0 * m, 0.0 * m]);
+      Point : constant Positions.Vector :=
+        Poses.Transform_Point (Pose, [m, 0.0 * m, 0.0 * m]);
+      Rate  : constant Velocities.Vector :=
+        Pose_Velocities.Transform_Vector
+          (Pose, [m / s, 0.0 * m / s, 0.0 * m / s]);
+      Back  : constant Positions.Vector :=
+        Poses.Transform_Point (Poses.Inverse (Pose), Point);
+   begin
+      if abs (Float (Point (0)) - 5.0) > 1.0E-6
+        or else abs (Float (Point (1)) - 1.0) > 1.0E-6
+        or else abs (Float (Rate (0))) > 1.0E-6
+        or else abs (Float (Rate (1)) - 1.0) > 1.0E-6
+        or else abs (Float (Back (0)) - 1.0) > 1.0E-6
+        or else abs (Metres.To_Matrix (Pose) (0, 3) - 5.0) > 1.0E-6
+      then
+         raise Program_Error with "installed generic affine failed";
       end if;
    end;
    Ada.Text_IO.Put_Line ("opencv_core installed Mat consumer ok");

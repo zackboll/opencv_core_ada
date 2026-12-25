@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased — CORE-AFFINE-001-R3 (documentation blocked)
+
+See [the qualification record](docs/core-affine-001-r3.md) and
+[the guide](docs/dimensional-affine.md).
+
+- **`OpenCV.Core.Generic_Affine_Transforms`.** Affine transformations over the
+  application's own floating-point type, matrix, vector and quaternion
+  instances, including GNAT dimension systems. The linear part is
+  dimensionless and the translation is in the application's position quantity.
+  Points are translated; vectors passed to `Transform_Vector`, directly or
+  through the nested `Free_Vectors`, are not. The nested `Homogeneous`
+  converts to and from a 4 × 4 matrix with a translation unit that the caller
+  states.
+- **Merge.** Incorporates CORE-QUAT-001-R3.
+- **Unchanged.** `OpenCV.Core.Affine_Transforms`, the C++ shim and the 688
+  C ABI exports.
+
 ## Unreleased — CORE-QUAT-001-R3 (documentation blocked)
 
 See [the qualification record](docs/core-quat-001-r3.md).
@@ -35,6 +52,49 @@ See [the qualification record](docs/core-quat-001-r2.md).
   package as the file's own package. Publication remains blocked; see the
   [limitation record](docs/quaternion-qualification/generic-formal-package-blocker.md).
 
+## Unreleased — CORE-AFFINE-001-R2 (local checkpoint; documentation blocked)
+
+See [the qualification record](docs/core-affine-001-r2.md).
+
+- **Affine stream input is validated.** `'Read` and `'Input` of
+  `Float32_Affine3` and `Float64_Affine3` raise
+  `Ada.IO_Exceptions.Data_Error` for NaN, infinity or a row 3 other than
+  `(0, 0, 0, 1)`, and `End_Error` for truncated input. A failed `'Read` leaves
+  its target unchanged. The stream representation is unchanged.
+- **Exact singularity is rejected at every tolerance.** `Inverse` with
+  `Tolerance => 0.0` no longer returns a result for a rank-deficient linear
+  part, and no longer rejects an invertible one because its singular value
+  ratio underflows. The default tolerances and the native LU pivot floor are
+  unchanged.
+- **ABI export comparison.** `scripts/compare_abi_exports.sh` sorts both lists
+  itself, so their recorded order no longer matters.
+
+## Unreleased — CORE-AFFINE-001-R1 (local checkpoint; documentation blocked)
+
+See [the reconciliation record](docs/core-affine-001-r1.md).
+
+- **Quaternion correction incorporated.** `From_Quaternion` and
+  `Rotate_By_Quaternion` now accept finite quaternions whose squared norm
+  overflows. An unrepresentable norm still raises `OpenCV_Error`.
+- **Affine `Inverse` near the overflow limit.** Well-conditioned matrices with
+  elements close to the largest finite value no longer give a finite but wrong
+  inverse.
+
+## Unreleased — CORE-AFFINE-001 (local checkpoint; documentation blocked)
+
+See [the qualification record](docs/core-affine-001.md).
+
+- **`OpenCV.Core.Affine_Transforms`.** Adds private `Float32_Affine3` and
+  `Float64_Affine3` value types backed by native `cv::Affine3f` /
+  `cv::Affine3d`: construction from a 4 × 4 matrix, linear part, rotation
+  vector or quaternion; extraction; composition; inversion; point and
+  direction transformation; rotate, translate and `Is_Rigid`. Supported on
+  OpenCV 4.1 through 5.1; only the quaternion entry points need 4.5.1.
+- **`OpenCV.Core.Float32_Matx4x4` / `Float64_Matx4x4`.** New
+  `Fixed_Matrices` instances.
+- Native-backed corrections: LU instead of the default SVD inverse, a
+  condition-number test from native singular values, double-precision
+  `Rotate`, and rejection of quaternions whose norm overflows.
 ## Unreleased — CORE-QUAT-001-R1 (local checkpoint; documentation blocked)
 
 See [the qualification record](docs/core-quat-001-r1.md).

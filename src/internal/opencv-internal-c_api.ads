@@ -5622,4 +5622,229 @@ package OpenCV.Internal.C_API is
      Convention    => C,
      External_Name => "opencv_core_float64_quaternion_nlerp";
 
+   --  Native affine transformations (CORE-AFFINE-001); see
+   --  opencv_core_shim.h. Row-major 4 x 4 matrix: Values (Row * 4 + Column).
+
+   type Float32_Matx44_Values is array (0 .. 15) of C_Float32
+   with Convention => C;
+   type Float32_Matx44 is record
+      Values : Float32_Matx44_Values;
+   end record
+   with Convention => C;
+   pragma
+     Compile_Time_Error
+       (Float32_Matx44'Size /= 512, "C float32 matx44 size mismatch");
+
+   type Float64_Matx44_Values is array (0 .. 15) of C_Float64
+   with Convention => C;
+   type Float64_Matx44 is record
+      Values : Float64_Matx44_Values;
+   end record
+   with Convention => C;
+   pragma
+     Compile_Time_Error
+       (Float64_Matx44'Size /= 1024, "C float64 matx44 size mismatch");
+
+   function Float32_Affine3_Identity
+     (Result : access Float32_Matx44) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_affine3_identity";
+   function Float32_Affine3_From_Matrix
+     (Matrix : access constant Float32_Matx44; Result : access Float32_Matx44)
+      return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_affine3_from_matrix";
+   function Float32_Affine3_From_Linear
+     (Linear      : access constant Float32_Matx33;
+      Translation : access constant Float32_Vec3;
+      Result      : access Float32_Matx44) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_affine3_from_linear";
+   function Float32_Affine3_From_Rotation_Vector
+     (Rotation, Translation : access constant Float32_Vec3;
+      Result                : access Float32_Matx44) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_affine3_from_rotation_vector";
+   function Float32_Affine3_Linear
+     (Value : access constant Float32_Matx44; Result : access Float32_Matx33)
+      return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_affine3_linear";
+   function Float32_Affine3_Translation
+     (Value : access constant Float32_Matx44; Result : access Float32_Vec3)
+      return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_affine3_translation";
+   function Float32_Affine3_Multiply
+     (Left, Right : access constant Float32_Matx44;
+      Result      : access Float32_Matx44) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_affine3_multiply";
+   function Float32_Affine3_Inverse
+     (Value : access constant Float32_Matx44; Result : access Float32_Matx44)
+      return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_affine3_inverse";
+   function Float32_Affine3_Transform_Point
+     (Value  : access constant Float32_Matx44;
+      Point  : access constant Float32_Vec3;
+      Result : access Float32_Vec3) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_affine3_transform_point";
+   function Float32_Affine3_Transform_Vector
+     (Value  : access constant Float32_Matx44;
+      Vector : access constant Float32_Vec3;
+      Result : access Float32_Vec3) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_affine3_transform_vector";
+   function Float32_Affine3_Rotate_Vector
+     (Value    : access constant Float32_Matx44;
+      Rotation : access constant Float32_Vec3;
+      Result   : access Float32_Matx44) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_affine3_rotate_vector";
+   function Float32_Affine3_Rotate_Matrix
+     (Value    : access constant Float32_Matx44;
+      Rotation : access constant Float32_Matx33;
+      Result   : access Float32_Matx44) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_affine3_rotate_matrix";
+   function Float32_Affine3_Translate
+     (Value  : access constant Float32_Matx44;
+      Offset : access constant Float32_Vec3;
+      Result : access Float32_Matx44) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float32_affine3_translate";
+
+   function Float64_Affine3_Identity
+     (Result : access Float64_Matx44) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_affine3_identity";
+   function Float64_Affine3_From_Matrix
+     (Matrix : access constant Float64_Matx44; Result : access Float64_Matx44)
+      return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_affine3_from_matrix";
+   function Float64_Affine3_From_Linear
+     (Linear      : access constant Float64_Matx33;
+      Translation : access constant Float64_Vec3;
+      Result      : access Float64_Matx44) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_affine3_from_linear";
+   function Float64_Affine3_From_Rotation_Vector
+     (Rotation, Translation : access constant Float64_Vec3;
+      Result                : access Float64_Matx44) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_affine3_from_rotation_vector";
+   function Float64_Affine3_Linear
+     (Value : access constant Float64_Matx44; Result : access Float64_Matx33)
+      return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_affine3_linear";
+   function Float64_Affine3_Translation
+     (Value : access constant Float64_Matx44; Result : access Float64_Vec3)
+      return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_affine3_translation";
+   function Float64_Affine3_Multiply
+     (Left, Right : access constant Float64_Matx44;
+      Result      : access Float64_Matx44) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_affine3_multiply";
+   function Float64_Affine3_Inverse
+     (Value : access constant Float64_Matx44; Result : access Float64_Matx44)
+      return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_affine3_inverse";
+   function Float64_Affine3_Transform_Point
+     (Value  : access constant Float64_Matx44;
+      Point  : access constant Float64_Vec3;
+      Result : access Float64_Vec3) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_affine3_transform_point";
+   function Float64_Affine3_Transform_Vector
+     (Value  : access constant Float64_Matx44;
+      Vector : access constant Float64_Vec3;
+      Result : access Float64_Vec3) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_affine3_transform_vector";
+   function Float64_Affine3_Rotate_Vector
+     (Value    : access constant Float64_Matx44;
+      Rotation : access constant Float64_Vec3;
+      Result   : access Float64_Matx44) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_affine3_rotate_vector";
+   function Float64_Affine3_Rotate_Matrix
+     (Value    : access constant Float64_Matx44;
+      Rotation : access constant Float64_Matx33;
+      Result   : access Float64_Matx44) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_affine3_rotate_matrix";
+   function Float64_Affine3_Translate
+     (Value  : access constant Float64_Matx44;
+      Offset : access constant Float64_Vec3;
+      Result : access Float64_Matx44) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_float64_affine3_translate";
+
+   function Affine3_Linear_Singular_Values
+     (Linear : access constant Float64_Matx33; Result : access Float64_Vec3)
+      return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_affine3_linear_singular_values";
+
 end OpenCV.Internal.C_API;

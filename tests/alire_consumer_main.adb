@@ -3,8 +3,11 @@
 with Ada.Text_IO;
 with OpenCV;
 with OpenCV.Core;
+with OpenCV.Core.Affine_Transforms;
 with OpenCV.Core.Fixed_Matrices;
 with OpenCV.Core.Float32_Access;
+with OpenCV.Core.Float32_Vec3;
+with OpenCV.Core.Generic_Affine_Transforms;
 with OpenCV.Core.Generic_Matrix_Vector_Products;
 with OpenCV.Core.Generic_Quaternions;
 with OpenCV.Core.UInt8_Access;
@@ -61,6 +64,24 @@ begin
         (Destination.Is_Empty and then Destination.Channels = 3,
          "empty insert channel");
    end;
+   --  CORE-AFFINE-001: native affine transformations through the crate.
+   declare
+      use OpenCV.Core.Affine_Transforms;
+      Pose : constant Float32_Affine3 :=
+        From_Linear
+          (((0.0, -1.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)),
+           (5.0, 0.0, 0.0));
+      Back : constant OpenCV.Core.Float32_Vec3.Vector :=
+        Transform_Point
+          (Inverse (Pose), Transform_Point (Pose, (1.0, 2.0, 3.0)));
+   begin
+      Require (Is_Rigid (Pose), "affine rigid pose");
+      Require
+        (abs (Back (0) - 1.0) < 1.0E-5
+         and then abs (Back (1) - 2.0) < 1.0E-5
+         and then abs (Back (2) - 3.0) < 1.0E-5,
+         "affine round trip");
+   end;
    --  CORE-QUAT-001-R2: the generic rotation packages instantiate over an
    --  application's own floating-point type.
    declare
@@ -77,6 +98,26 @@ begin
       Turned  : constant Axes.Vector := Products.Rotate (Quarter, Start);
    begin
       Require (abs (Turned (1) - 1.0) <= 1.0E-6, "matrix rotation");
+      --  CORE-AFFINE-001-R3: the generic affine package over the same
+      --  instances.
+      declare
+         package Poses is new
+           OpenCV.Core.Generic_Affine_Transforms
+             (Real,
+              DCM,
+              Axes,
+              Attitude,
+              Axes,
+              Products);
+         Pose  : constant Poses.Transform :=
+           Poses.From_Rotation_Matrix (Quarter, (5.0, 0.0, 0.0));
+         Moved : constant Axes.Vector := Poses.Transform_Point (Pose, Start);
+         Free  : constant Axes.Vector := Poses.Transform_Vector (Pose, Start);
+      begin
+         Require
+           (abs (Moved (0) - 5.0) <= 1.0E-6 and then abs (Free (0)) <= 1.0E-6,
+            "generic affine");
+      end;
       if Attitude.Is_Available then
          declare
             Q     : constant Attitude.Quaternion :=

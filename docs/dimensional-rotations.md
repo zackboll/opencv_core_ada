@@ -13,6 +13,9 @@ complete program using both, with an application-defined dimension system
 ([`example_units.ads`](../tests/probes/example_units.ads)) and
 `System.Dim.Generic_Mks`.
 
+For rotation combined with translation, scale or shear, see
+[generic affine transformations](dimensional-affine.md).
+
 ## Instantiation and type identity
 
 You instantiate `Fixed_Matrices` and `Vectors` yourself and pass the instances
