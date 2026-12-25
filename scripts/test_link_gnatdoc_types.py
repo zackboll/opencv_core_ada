@@ -81,7 +81,8 @@ end Demo.One;
                 'Demo.Kernels', 'Demo.' + name.title()))
         self.write('matrices.ads', 'package Matrices is\nend Matrices;\n')
         self.assertEqual(set(sources(self.root)),
-                         {'demo.first', 'demo.second', 'matrices'})
+                         {'demo.first', 'demo.first.nested', 'demo.second',
+                          'demo.second.nested', 'matrices'})
 
     def test_standalone_declarations_are_unchanged(self):
         package = Source(self.write('demo.ads', '''with Ada.Finalization;

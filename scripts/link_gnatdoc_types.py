@@ -7,6 +7,7 @@ the HTML alone cannot establish Ada visibility. No third-party dependencies.
 """
 
 import argparse
+import copy
 import hashlib
 import html
 import json
@@ -96,17 +97,66 @@ def unit_code(lines):
     return FORMAL_PACKAGE.sub(lambda m: re.sub(r'[^\n]', ' ', m[0]), code), names
 
 
+PACKAGE_LINE = re.compile(r'\s*(?:private\s+)?package\s+(' + NAME + r')\s+is\b(?!\s*new\b)', re.I)
+
+
+def package_units(code):
+    """Every package specification of one file: the library unit, then nested ones.
+
+    `code` has comments, literals and formal packages blanked. Lines are
+    1-based. `start` includes a nested generic formal part; `private` is the
+    unit's own private part, never that of a package nested in it. Packages
+    inside a private part are not public. Instances declare no unit here.
+    """
+    lines = code.split('\n')
+    found, stack, generic = [], [], None
+    for number, line in enumerate(lines, 1):
+        text = line.strip().lower()
+        joined = line + ' ' + ' '.join(lines[number:number + 2])
+        header = PACKAGE_LINE.match(line) or (
+            PACKAGE_LINE.match(joined) if re.match(r'\s*package\b', line, re.I) else None)
+        if header and not PACKAGE_LINE.match(joined):
+            header = None  # "is" ends this line and "new" starts the next.
+        if text == 'generic':
+            generic = number
+        elif header:
+            unit = {'name': header[1], 'header': number, 'private': None, 'end': None,
+                    'start': generic or number, 'parent': stack[-1] if stack else None}
+            unit['public'] = not stack or (stack[-1]['public'] and stack[-1]['private'] is None)
+            unit['qualified'] = (stack[-1]['qualified'] + '.' if stack else '') + header[1]
+            found.append(unit)
+            stack.append(unit)
+        elif stack and text == 'private':
+            stack[-1]['private'] = stack[-1]['private'] or number
+        elif stack and (end := re.match(r'end(?:\s+(' + NAME + r'))?\s*;', text)):
+            if end[1] in (None, stack[-1]['name'].lower()):
+                stack.pop()['end'] = number
+        if re.match(r'(?:package|procedure|function)\b', text):
+            generic = None
+    require(not stack, 'unclosed package specification')
+    return found
+
+
 class Source:
+    """One public package specification: a library unit or a nested package.
+
+    `nested` holds the public packages declared inside a library unit; each has
+    its own native GNATdoc page and only its own declarations.
+    """
+
     def __init__(self, path):
         self.lines = path.read_text(encoding="utf-8").splitlines()
         self.code, formal_packages = unit_code(self.lines)
         package = re.search(r"\bpackage\s+(" + NAME + r")\s+is\b", self.code, re.I)
         require(package is not None, f"no library package in {path}")
-        self.package = package[1].lower()
+        self.title = package[1]
+        self.package = self.title.lower()
+        self.path, self.library, self.nested = path, self.package, []
         self.instance = bool(re.match(r"\s+new\b", self.code[package.end():], re.I))
         self.imports = set()
         # Only context-clause withs establish external qualified visibility.
-        context = self.code[:package.start()]
+        # Formal subprograms ("with function ...") follow the word generic.
+        context = re.split(r'\bgeneric\b', self.code[:package.start()], flags=re.I)[0]
         for match in re.finditer(r"(?:^|(?<=;))\s*with\s+([^;]+);", context, re.I):
             self.imports.update(n.strip().lower() for n in match[1].split(','))
         self.uses = set()
@@ -121,11 +171,33 @@ class Source:
                                          self.code, re.I)) == 1
         self.supported &= not re.search(r'\buse\s+(?!type\b|all\b)' + NAME,
                                         self.code[package.end():], re.I)
-        private = next((i + 1 for i, line in enumerate(self.lines)
-                        if code_tokens(line).strip().lower() == 'private'), len(self.lines) + 1)
+        units = [] if self.instance else package_units(self.code)
+        require(self.instance or units and units[0]['name'] == self.title,
+                f'library package is not the first package of {path.name}')
         indexed = {} if self.instance else declaration_index(self.lines)
-        self.declarations = [d for values in indexed.values() for d in values
-                             if d['start'] < private]
+        declarations = [d for values in indexed.values() for d in values]
+        self._own(declarations, units, units[0] if units else None, formal_packages)
+        for unit in units[1:]:
+            if unit['public']:
+                self.nested.append(self._nested(declarations, units, unit))
+
+    def _nested(self, declarations, units, unit):
+        """The view of one nested package; type visibility stays unresolved."""
+        view = copy.copy(self)
+        view.title = unit['qualified']
+        view.package, view.supported, view.nested = view.title.lower(), False, []
+        view._own(declarations, units, unit, ())
+        return view
+
+    def _own(self, declarations, units, unit, formal_packages):
+        """Keep the public declarations whose innermost package is this one."""
+        def innermost(line):
+            # A nested package's own header is declared by its parent.
+            return next((u if u['header'] != line or u is units[0] else u['parent']
+                         for u in reversed(units) if u['start'] <= line <= u['end']), units[0])
+
+        self.declarations = [d for d in declarations if innermost(d['start']) is unit and
+                             (unit['private'] is None or d['start'] < unit['private'])]
         # The warning index reports generic formal types both while scanning
         # the header and while attaching formals. Deduplicate identical source
         # locations, not distinct declarations or HTML identities.
@@ -146,23 +218,31 @@ class Source:
                 self.members.setdefault(d['name'].lower(), []).append(d)
 
     def match(self, raw):
-        profile = words(html.unescape(raw))
+        text = html.unescape(raw)
+        profile = words(text)
         require(profile, "empty Ada declaration")
+        # words() drops string literals, and with them operator designators.
+        # Compare those by name: "+" and "-" may have the same profile.
+        operator = re.match(r'\s*function\s+("[^"]+")', text, re.I)
+        named = (operator[1].lower() if operator else profile[1]
+                 if len(profile) > 1 and profile[0] in {'type', 'subtype', 'function', 'procedure'}
+                 else None)
         matches = []
         for d in self.declarations:
-            if len(profile) > 1 and profile[0] in {'type', 'subtype', 'function', 'procedure'}:
-                if d['name'].lower() != profile[1]:
-                    continue
-            full = '\n'.join(self.lines[d['start'] - 1:d['end']])
-            if d['scope'].startswith('generic '):
-                full = d['signature']
-            source = words(full)
-            # GNATdoc drops a subprogram's terminating semicolon and aspects.
+            if named is not None and d['name'].lower() != named:
+                continue
+            source = words('\n'.join(self.lines[d['start'] - 1:d['end']]))
+            # GNATdoc prints a subprogram's profile only: no "with" of a formal,
+            # no overriding indicator, renaming, aspect or final semicolon.
+            for prefix in (['with'], ['not', 'overriding'], ['overriding']):
+                if source[:len(prefix)] == prefix and source[len(prefix):len(prefix) + 1] in (
+                        ['function'], ['procedure']):
+                    source = source[len(prefix):]
             # Other profiles are emitted intact, including record bodies.
             remainder = source[len(profile):]
             complete = not remainder or (
                 profile[0] in {'function', 'procedure'} and
-                remainder[0] in {';', 'with', 'is'})
+                remainder[0] in {';', 'with', 'is', 'renames'})
             if source[:len(profile)] == profile and complete:
                 matches.append(d)
         require(len(matches) == 1, f"source profile not unique in {self.package}: {raw[:100]}")
@@ -170,11 +250,13 @@ class Source:
 
 
 def sources(root):
+    """Every public package GNATdoc gives a page: library units and nested packages."""
     result = {}
     for path in sorted(root.glob('*.ads')):
-        source = Source(path)
-        require(source.package not in result, "duplicate source package")
-        result[source.package] = source
+        library = Source(path)
+        for source in (library, *library.nested):
+            require(source.package not in result, "duplicate source package")
+            result[source.package] = source
     return result
 
 
@@ -198,9 +280,14 @@ def pages_and_targets(api, source_map):
         require(len(ids) == len(set(ids)), f"duplicate native anchor: {path.name}")
         source = source_map[package]
         pages[package] = (path, text, sections)
+        documented = {}
         for section in sections:
             raw = plain(strip_highlighting(section[3]))
             declaration = source.match(raw)
+            require(declaration['name'].lower() == html.unescape(section[2]).lower(),
+                    f"heading/declaration mismatch: {package}.{section[2]}")
+            documented.setdefault((declaration['start'], declaration['column']),
+                                  []).append(section[2])
             type_header = re.match(r"\s*(type|subtype)\s+(" + IDENT + r")\b",
                                    html.unescape(raw), re.I)
             if not type_header or declaration['scope'].startswith('generic '):
@@ -210,6 +297,9 @@ def pages_and_targets(api, source_map):
             identity = package + '.' + type_header[2].lower()
             require(identity not in targets, f"conflicting type identity: {identity}")
             targets[identity] = (path.name, section[1])
+        for names in documented.values():
+            require(len(names) == 1,
+                    f"one declaration for two native sections: {package}.{names[0]}")
     return pages, targets
 
 

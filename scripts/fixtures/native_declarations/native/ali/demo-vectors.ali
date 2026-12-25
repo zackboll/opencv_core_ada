@@ -1,0 +1,28 @@
+V "GNAT Lib v16"
+A -gnatA
+A -gnat2022
+A -gnatwa
+A -gnatwe
+A -mtune=generic
+A -march=x86-64
+P ZX
+
+RN
+RV NO_IMPLEMENTATION_PRAGMAS
+
+U demo.vectors%s	demo-vectors.ads	833f18ba NE OO PU PK GE
+W demo%s		demo.ads		demo.ali
+
+D demo.ads		20261225045631 d4a8f961 demo%s
+D demo-vectors.ads	20261225045702 5797e1db demo.vectors%s
+D system.ads		20260430083320 e2b7c99d system%s
+G a e
+X 1 demo.ads
+2K9*Demo 6e9 2|7r9 17r5
+X 2 demo-vectors.ads
+4+9 Element_Type 15r46
+6i4 Length{positive} 12r50
+7k14*Vectors 1|2k9 2|4z9 6z4 17l10 17e17
+12I12*Component_Index{natural} 15r26
+15A9*Vector(4+9)<integer>
+

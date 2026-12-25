@@ -36,7 +36,7 @@ def native_index(api):
     inventory = {}
     for identity in sorted(source_map):
         source = source_map[identity]
-        name = re.search(r'\bpackage\s+([\w.]+)\s+is\b', source.code, re.I)[1]
+        name = source.title
         path, text, _ = pages[identity]
         require(re.findall(r'<h1>([^<]+)</h1>', text) == [name],
                 'noncanonical native package heading')
@@ -77,7 +77,7 @@ def symbol_navigation(api):
                         if d['scope'].lower() == identity and
                         d['signature'].split()[0].lower() in ('type', 'subtype')]
         require(len(declarations) == 1, f'ambiguous public symbol: {identity}')
-        name = re.search(r'\bpackage\s+([\w.]+)\s+is\b', source.code, re.I)[1]
+        name = source.title
         section = next(s for s in pages[owner][2] if s[1] == anchor)
         require(section[2].lower() == simple, 'symbol heading mismatch')
         qualified = name + '.' + declarations[0]['name']

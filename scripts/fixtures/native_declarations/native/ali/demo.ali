@@ -1,0 +1,20 @@
+V "GNAT Lib v16"
+A -gnatA
+A -gnat2022
+A -gnatwa
+A -gnatwe
+A -mtune=generic
+A -march=x86-64
+P ZX
+
+RN
+RV NO_IMPLEMENTATION_PRAGMAS
+
+U demo%s		demo.ads		d4a8f961 NE OO PU PK
+
+D demo.ads		20261225045631 d4a8f961 demo%s
+D system.ads		20260430083320 e2b7c99d system%s
+G a e
+X 1 demo.ads
+2K9*Demo 6l5 6e9
+

@@ -1,0 +1,18 @@
+demo-groups.ads:10:12: warning: enumeration literal `Off` is not documented
+demo-groups.ads:10:12: warning: enumeration literal `On` is not documented
+demo-kernels.ads:21:9: warning: generic formal `Real` is not documented
+demo-kernels.ads:21:9: warning: generic formal `Lengths` is not documented
+demo-kernels.ads:21:9: warning: generic formal `Boxed` is not documented
+demo-kernels.ads:21:9: warning: generic formal `"*"` is not documented
+demo-kernels.ads:21:9: warning: generic formal `Report` is not documented
+demo-kernels.ads:21:9: warning: generic formal `Tolerance` is not documented
+demo-kernels.ads:52:12: warning: generic formal `Quantity` is not documented
+demo-kernels.ads:80:12: warning: generic formal `Angle` is not documented
+demo-kernels.ads:80:12: warning: generic formal `Quantity` is not documented
+demo-kernels.ads:80:12: warning: generic formal `One` is not documented
+demo-operators.ads:68:13: warning: entity `"/"` is not documented
+demo-operators.ads:68:13: warning: parameter `Left` is not documented
+demo-operators.ads:68:13: warning: parameter `Right` is not documented
+demo-operators.ads:68:13: warning: return value is not documented
+demo-vectors.ads:7:9: warning: generic formal `Element_Type` is not documented
+demo-vectors.ads:7:9: warning: generic formal `Length` is not documented
