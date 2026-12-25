@@ -125,6 +125,17 @@ rescaled: an overflowing intermediate term raises even when the exact result
 would be representable. The non-generic API has a rescaling step for extreme
 translations in `Inverse`; the generic one does not.
 
+## Suppressed checks
+
+The package raises its exceptions from explicit tests, not from Ada run-time
+checks, so `-gnatp` or `pragma Suppress` does not change them. No element type
+here can have a range constraint: `Real_Type` cannot, and the positions,
+quantities and homogeneous elements must statically match it. Range-constrained
+angle and product types are covered by
+[generic rotations](dimensional-rotations.md#range-constraints-and-suppressed-checks).
+
+Checks in your own code follow your own settings.
+
 ## Streams
 
 `'Write` stores 12 numbers, the rows of `[L t]`. There is no unit or precision

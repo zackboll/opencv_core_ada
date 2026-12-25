@@ -8,6 +8,11 @@ Adds `OpenCV.Core.Generic_Affine_Transforms` on top of
 [CORE-QUAT-001-R2](core-quat-001-r2.md). See the
 [guide](dimensional-affine.md). Earlier records are unchanged.
 
+> **Later:** the quaternion defect reported below is corrected. See the
+> [reconciliation with CORE-QUAT-001-R3](core-affine-001-r3-reconciliation.md).
+> The proposed two-line patch recorded here was not sufficient and was not
+> applied.
+
 ## Identities
 
 | Item | Commit | Tree |
