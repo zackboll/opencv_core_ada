@@ -1,0 +1,22 @@
+diff -ru a/src/opencv-core-generic_matrix_vector_products.adb b/src/opencv-core-generic_matrix_vector_products.adb
+--- a/src/opencv-core-generic_matrix_vector_products.adb	2026-12-24 23:56:20.684423897 -0500
++++ b/src/opencv-core-generic_matrix_vector_products.adb	2026-12-24 23:56:20.688423913 -0500
+@@ -43,6 +43,7 @@
+      (Left : Matrices.Matrix; Right : Vectors.Vector; Operation : String)
+       return Vectors.Vector
+    is
++      pragma Unsuppress (Range_Check);
+       Result : Vectors.Vector;
+    begin
+       for Component of Right loop
+diff -ru a/src/opencv-core-generic_quaternions.adb b/src/opencv-core-generic_quaternions.adb
+--- a/src/opencv-core-generic_quaternions.adb	2026-12-24 23:56:20.688423913 -0500
++++ b/src/opencv-core-generic_quaternions.adb	2026-12-24 23:56:20.692423929 -0500
+@@ -384,6 +384,7 @@
+       function To_Rotation_Vector
+         (Value : Quaternion) return Angle_Vectors.Vector
+       is
++         pragma Unsuppress (Range_Check);
+          Operation : constant String := "Quaternion To_Rotation_Vector";
+          Radians   : array (0 .. 2) of Angle_Type'Base;
+          Result    : Angle_Vectors.Vector;

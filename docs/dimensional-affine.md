@@ -114,9 +114,11 @@ dimension, such as `(others => 1.0)`, is rejected when positions carry one.
 ## Precision and errors
 
 `Real_Type` must be IEEE binary32 or binary64 without a range constraint, as
-for quaternions. Everything that involves only `L` is evaluated by native
-`cv::Affine3` or `cv::Quat` at that precision. Translations and quantity
-vectors are multiplied in Ada, so they are never sent to native code.
+for quaternions. Composition and inversion of `L` are evaluated by native
+`cv::Affine3`, and quaternion conversions by native `cv::Quat`, at that
+precision. The rigidity test and the exact singularity test run in Ada, as in
+the non-generic API. Translations and quantity vectors are multiplied in Ada,
+so they are never sent to native code.
 
 Non-finite inputs and results raise `OpenCV_Error`. The Ada arithmetic is not
 rescaled: an overflowing intermediate term raises even when the exact result
@@ -137,6 +139,7 @@ not validated.
 | --- | --- |
 | `Positions.Vector (Velocity)` | Array type conversions are not checked |
 | A displacement passed to `Transform_Point` | Same type as a position |
+| `Positions` instantiated with velocities or another quantity | The library cannot know which quantity is a position |
 | A value routed through a type outside the dimension system | Conversions are not checked |
 
 GNAT checks dimensions when it compiles an instance. Semantics-only
