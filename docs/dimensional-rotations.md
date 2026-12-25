@@ -67,8 +67,7 @@ change when the application compiles the instances with `-gnatp`, or under
 Only the range checks on the two results are forced on; nothing else in your
 build changes. Checks in your own code follow your own settings. With checks
 suppressed, converting or assigning a value to a constrained subtype before or
-after a call is not checked. GNAT ignores dimension aspects, not range
-constraints, so this applies to dimensioned subtypes too.
+after a call is not checked. All of this applies to dimensioned subtypes too.
 
 ## Conventions
 
