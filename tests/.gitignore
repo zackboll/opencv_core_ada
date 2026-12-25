@@ -7,4 +7,7 @@
 /probes/bin-runtime-controls/
 /probes/obj-compat-510/
 /probes/obj-compat-510-shim/
+/probes/obj-quaternion/
 /probes/obj-scalar-native/
+/probes/obj-dimensional-example/
+/probes/bin-dimensional-example/

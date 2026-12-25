@@ -113,6 +113,38 @@ fi
 opencv_core_link_option="-lopencv_core"
 
 case "$sysname" in
+    Darwin|MINGW*|MSYS*)
+        ;;
+    *)
+        # Linux: compile the shim with the platform g++ that matches the
+        # distribution's OpenCV and libstdc++, not GNAT's newer g++ that
+        # alr exec places first on PATH. A newer libstdc++ header can emit
+        # symbol versions (e.g. GLIBCXX_3.4.32 for <iostream>, pulled in by
+        # opencv2/core/quaternion.hpp) that Debian 12's runtime lacks. This
+        # mirrors the macOS/Windows policy and build_module_bridge_probe.sh.
+        # OPENCV_CORE_CXX selects a specific external driver explicitly.
+        if [ -n "${OPENCV_CORE_CXX:-}" ]; then
+            cxx_candidate=$(command -v "$OPENCV_CORE_CXX" || true)
+            if [ -z "$cxx_candidate" ]; then
+                echo "error: OPENCV_CORE_CXX does not name a C++ driver: $OPENCV_CORE_CXX" >&2
+                exit 1
+            fi
+        else
+            cxx_candidate=$(PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/gnat_native' | paste -sd: -) command -v g++ || true)
+        fi
+        if [ -n "$cxx_candidate" ]; then
+            cxx_driver=$cxx_candidate
+            echo "External C++ driver: $cxx_driver"
+        else
+            echo "warning: no g++ outside the GNAT toolchain was found; the shim will be" >&2
+            echo "warning: compiled with GNAT g++ and may require a newer libstdc++" >&2
+            echo "warning: than the system provides. Install the platform g++ or set" >&2
+            echo "warning: OPENCV_CORE_CXX." >&2
+        fi
+        ;;
+esac
+
+case "$sysname" in
     MINGW*|MSYS*)
         shim_build="External_Relocatable"
         ada_link="Shared_Shim_Static_GCC_Runtime"

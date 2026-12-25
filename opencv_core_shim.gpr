@@ -72,10 +72,16 @@ project OpenCV_Core_Shim is
    package Linker is
       case OpenCV_Core_Install.Shim_Build is
          when "Static_PIC" =>
+            --  The static shim archive calls libm directly (exp, log, acos,
+            --  ... from inline cv::Quat). On glibc >= 2.29 these bind to
+            --  versioned libm symbols, so consumers linked by the GNAT gcc
+            --  driver must name libm explicitly ("DSO missing from command
+            --  line" otherwise). -lstdc++ alone does not guarantee it.
             for Linker_Options use
               (OpenCV_Core_Install.Library_Search_Switch,
                OpenCV_Core_Install.OpenCV_Core_Link_Option,
-               OpenCV_Core_Install.Cxx_Runtime_Switch) &
+               OpenCV_Core_Install.Cxx_Runtime_Switch,
+               "-lm") &
                OpenCV_Core_Install.Cross_Linker_Switches;
          when "Relocatable" =>
             for Driver use OpenCV_Core_Install.Cxx_Driver;

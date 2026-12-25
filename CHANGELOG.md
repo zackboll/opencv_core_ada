@@ -1,5 +1,81 @@
 # Changelog
 
+## Unreleased — CORE-QUAT-001-R3 (documentation blocked)
+
+See [the qualification record](docs/core-quat-001-r3.md).
+
+- **Range contracts without run-time checks.** With `-gnatp` or
+  `pragma Suppress`, `Generic_Matrix_Vector_Products` and
+  `Generic_Quaternions.Angles.To_Rotation_Vector` reported a finite result
+  outside a range constraint as `OpenCV_Error`, "result is not finite". They
+  now raise `Constraint_Error` as documented.
+- **Behavior change with default checks.** For a range-constrained type, a
+  result that is not finite raised `Constraint_Error`. It now raises
+  `OpenCV_Error`, as documented.
+- **Message.** A product operand that is not a value of `Real_Type` is now
+  reported as "input values must be finite and within the range of
+  Real_Type". The exception is unchanged.
+- **Unchanged.** Public declarations, the C++ shim and the 661 C ABI exports.
+
+## Unreleased — CORE-QUAT-001-R2 (documentation blocked)
+
+See [the qualification record](docs/core-quat-001-r2.md).
+
+- **`OpenCV.Core.Generic_Quaternions`.** Quaternions over the application's
+  own binary32 or binary64 type, using its own `Fixed_Matrices` and `Vectors`
+  instances. Nested `Rotations` keeps the dimension of quantity vectors;
+  nested `Angles` takes angles as a record, `(Value => A)`. Arithmetic is
+  delegated to `OpenCV.Core.Quaternions`.
+- **`OpenCV.Core.Generic_Matrix_Vector_Products`.** Pure Ada 3 x 3 matrix and
+  vector product that returns the caller's vector type; `Rotate` also requires
+  a proper rotation matrix.
+- **Unchanged.** `OpenCV.Core.Quaternions`, the C++ shim and the 661 C ABI
+  exports.
+- **Documentation tooling.** The source index no longer reads a generic formal
+  package as the file's own package. Publication remains blocked; see the
+  [limitation record](docs/quaternion-qualification/generic-formal-package-blocker.md).
+
+## Unreleased — CORE-QUAT-001-R1 (local checkpoint; documentation blocked)
+
+See [the qualification record](docs/core-quat-001-r1.md).
+
+- **Quaternion range correction.** Finite components whose sums of squares
+  overflow no longer make `Normalize` or `Inverse` return zero,
+  `To_Rotation_Matrix` return the identity, or `Rotate` return its input.
+  Sums that underflow no longer give a zero `Norm` or lose a tiny rotation
+  vector. The shim rescales operands by exact powers of two and native
+  `cv::Quat` still does the mathematics.
+- **Unchanged.** The public API, value layout and C ABI, and the `1.0E-6`
+  rejection limits.
+
+## Unreleased — CORE-QUAT-001 (local checkpoint; documentation blocked)
+
+See [the qualification record](docs/core-quat-001.md).
+
+- **`OpenCV.Core.Quaternions`.** Adds `Float32_Quaternion` and
+  `Float64_Quaternion` value records, which call native `cv::Quatf` /
+  `cv::Quatd`. They cover arithmetic, Hamilton product, `Compose`, conjugate,
+  inverse, norm, normalization, dot product, axis-angle, rotation-vector and
+  3 × 3 rotation-matrix conversions, `Rotate`, shortest-arc
+  `Slerp`/`Nlerp`, `Same_Rotation` and `Is_Available`.
+- **Conventions.** The specification documents them: Hamilton order, active
+  right-handed rotation, column vectors, radians, and that q and -q are the
+  same orientation. Narrow, native-backed corrections give version-consistent
+  results for identity and near-identity rotation vectors, the rotation-matrix
+  sign, and antipodal interpolation.
+- **`OpenCV.Core.Float64_Matx3x3`.** New `Fixed_Matrices` instance, the
+  counterpart of `Float32_Matx3x3`.
+- **Availability.** Native quaternions start at OpenCV 4.5.1. On 4.1,
+  `Is_Available` is False and the other operations raise `OpenCV_Error`.
+- **ABI.** 35 additive `opencv_core_*` exports; the existing 626 are unchanged.
+- **Build.** On Linux the shim is compiled with the platform `g++` outside
+  the GNAT toolchain (`OPENCV_CORE_CXX` overrides). GNU Static_PIC consumers
+  now link `-lm`.
+- **Tests.** 17 AUnit cases (2,083 total), plus native and actual-shim
+  quaternion probes in the Linux compatibility workflow.
+- **Documentation publication: blocked** by ada-gnatdoc-enhancer v0.1.10.
+  See [the blocker record](docs/quaternion-qualification/enhancer-0.1.10-blocker.md).
+
 ## Unreleased — OpenCV 5.1 compatibility (CORE-COMPAT-510-001)
 
 - Supported range extended to **OpenCV 4.1 through 5.1**. No public Ada,

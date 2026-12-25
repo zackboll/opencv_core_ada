@@ -1,6 +1,14 @@
+with Ada.Numerics;
 with Ada.Text_IO;
 with OpenCV;
 with OpenCV.Core;
+with OpenCV.Core.Fixed_Matrices;
+with OpenCV.Core.Generic_Matrix_Vector_Products;
+with OpenCV.Core.Generic_Quaternions;
+with OpenCV.Core.Vectors;
+with System.Dim.Generic_Mks;
+with OpenCV.Core.Float32_Vec3;
+with OpenCV.Core.Quaternions;
 with OpenCV.Core.UInt8_Access;
 
 procedure Installed_Mat_Consumer is
@@ -122,6 +130,58 @@ begin
         or else Hamming_Pairwise_Norm (Left, Right, Two_Bits) /= 3.0
       then
          raise Program_Error with "installed numerical norms failed";
+      end if;
+   end;
+   --  CORE-QUAT-001-R1: the installed shim handles a quaternion whose squared
+   --  norm overflows. (H, 0, 0, H) is a quarter turn about Z.
+   if OpenCV.Core.Quaternions.Is_Available then
+      declare
+         Turned : constant OpenCV.Core.Float32_Vec3.Vector :=
+           OpenCV.Core.Quaternions.Rotate
+             (OpenCV.Core.Quaternions.Float32_Quaternion'
+                (1.0E30, 0.0, 0.0, 1.0E30),
+              [1.0, 0.0, 0.0]);
+      begin
+         if abs (Float (Turned (1)) - 1.0) > 1.0E-5 then
+            raise Program_Error with "installed quaternion range failed";
+         end if;
+      end;
+   end if;
+   --  CORE-QUAT-001-R2: the generic rotation packages instantiate from the
+   --  installed sources over an application dimension system.
+   declare
+      package MKS is new System.Dim.Generic_Mks (Float);
+      use MKS;
+      package DCM is new OpenCV.Core.Fixed_Matrices (Mks_Type, 3, 3);
+      package Axes is new OpenCV.Core.Vectors (Mks_Type, 3);
+      package Positions is new OpenCV.Core.Vectors (Length, 3);
+      package Attitude is new
+        OpenCV.Core.Generic_Quaternions (Mks_Type, DCM, Axes);
+      package Turns is new Attitude.Angles (Angle, Axes, rad);
+      package Turn_Positions is new Attitude.Rotations (Positions);
+      package Products is new
+        OpenCV.Core.Generic_Matrix_Vector_Products (Mks_Type, DCM, Positions);
+      Quarter : constant DCM.Matrix :=
+        [[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]];
+      Start   : constant Positions.Vector := [m, 0.0 * m, 0.0 * m];
+      Turned  : constant Positions.Vector := Products.Rotate (Quarter, Start);
+   begin
+      if abs (Float (Turned (1)) - 1.0) > 1.0E-6 then
+         raise Program_Error with "installed matrix rotation failed";
+      end if;
+      if Attitude.Is_Available then
+         declare
+            Half_Pi : constant Angle :=
+              Mks_Type (Ada.Numerics.Pi / 2.0) * rad;
+            Q       : constant Attitude.Quaternion :=
+              Turns.From_Axis_Angle ([0.0, 0.0, 1.0], (Value => Half_Pi));
+            Again   : constant Positions.Vector :=
+              Turn_Positions.Rotate (Q, Start);
+         begin
+            if abs (Float (Again (1)) - 1.0) > 1.0E-6 then
+               raise Program_Error with "installed quaternion rotation failed";
+            end if;
+         end;
       end if;
    end;
    Ada.Text_IO.Put_Line ("opencv_core installed Mat consumer ok");
