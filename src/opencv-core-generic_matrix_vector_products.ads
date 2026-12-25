@@ -21,14 +21,20 @@ with OpenCV.Core.Vectors;
 --  scales, shears and reflections. Rotate additionally requires a proper
 --  rotation matrix, and therefore preserves lengths within its tolerance.
 --
---  Validation. Every matrix and vector element must be finite and every
---  result element must be finite; violations raise OpenCV_Error. Each result
---  is evaluated directly in the element precision, so an overflowing
---  intermediate term raises OpenCV_Error even when the exact result would be
---  representable. Matrix and vector elements must statically match Real_Type,
---  so a range-constrained quantity subtype cannot be used with an
---  unconstrained Real_Type. A range constraint on Real_Type itself applies to
---  results as usual and raises Constraint_Error.
+--  Validation. Every matrix and vector element must be finite and within the
+--  range of Real_Type, and every result element must be finite; violations
+--  raise OpenCV_Error. Each result is evaluated directly in the element
+--  precision, so an overflowing intermediate term raises OpenCV_Error even
+--  when the exact result would be representable. Matrix and vector elements
+--  must statically match Real_Type, so a range-constrained quantity subtype
+--  cannot be used with an unconstrained Real_Type. A finite result outside a
+--  range constraint of Real_Type itself raises Constraint_Error.
+--
+--  Suppressed checks. These exceptions do not depend on the application's
+--  check policy: they are also raised when the instance is compiled with
+--  -gnatp or under pragma Suppress. Checks in the application's own code,
+--  such as converting a value to a constrained subtype before a call, follow
+--  the application's policy.
 --
 --  @formal Real_Type Floating-point type of the matrix and vector elements.
 --  @formal Matrices The caller's 3 x 3 matrix package.
@@ -52,8 +58,10 @@ package OpenCV.Core.Generic_Matrix_Vector_Products is
    --  @param Left A dimensionless 3 x 3 matrix, indexed (Row, Column).
    --  @param Right The column vector.
    --  @return Left * Right, in the dimension of Right.
-   --  @exception OpenCV_Error Raised when an element or a result is not
-   --  finite.
+   --  @exception OpenCV_Error Raised when an element is not a finite value
+   --  of Real_Type, or a result is not finite.
+   --  @exception Constraint_Error Raised when a finite result is outside a
+   --  range constraint of Real_Type.
    function Multiply
      (Left : Matrices.Matrix; Right : Vectors.Vector) return Vectors.Vector;
 
@@ -75,7 +83,9 @@ package OpenCV.Core.Generic_Matrix_Vector_Products is
    --  @param Vector The vector to rotate.
    --  @return The rotated vector, in the dimension of Vector.
    --  @exception OpenCV_Error Raised when Rotation is not a proper rotation
-   --  matrix, or an element or a result is not finite.
+   --  matrix, an element is not a finite value of Real_Type, or a result is
+   --  not finite.
+   --  @exception Constraint_Error As for Multiply.
    function Rotate
      (Rotation : Matrices.Matrix; Vector : Vectors.Vector)
       return Vectors.Vector;

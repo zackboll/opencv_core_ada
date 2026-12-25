@@ -21,6 +21,10 @@ package body OpenCV.Core.Generic_Matrix_Vector_Products is
         (OpenCV_Error'Identity, Operation & " failed: " & Message);
    end Raise_Error;
 
+   --  An operand is invalid when it is not a finite value of Real_Type.
+   Invalid_Input : constant String :=
+     "input values must be finite and within the range of Real_Type";
+
    --  The formal is Real_Type, which is dimensionless, so GNAT accepts a
    --  dimensioned element without a conversion that would erase the dimension.
    function Is_Finite (Value : Real_Type) return Boolean is
@@ -28,12 +32,18 @@ package body OpenCV.Core.Generic_Matrix_Vector_Products is
       return Value'Valid and then Value = Value;
    end Is_Finite;
 
+   --  The formal is Real_Type'Base, so no range constraint takes part.
+   function Is_Finite_Result (Value : Real_Type'Base) return Boolean is
+   begin
+      return Value'Valid and then Value = Value;
+   end Is_Finite_Result;
+
    procedure Require_Finite (Value : Matrices.Matrix; Operation : String) is
    begin
       for Row in Matrices.Row_Index loop
          for Column in Matrices.Column_Index loop
             if not Is_Finite (Value (Row, Column)) then
-               Raise_Error (Operation, "input values must be finite");
+               Raise_Error (Operation, Invalid_Input);
             end if;
          end loop;
       end loop;
@@ -47,21 +57,32 @@ package body OpenCV.Core.Generic_Matrix_Vector_Products is
    begin
       for Component of Right loop
          if not Is_Finite (Component) then
-            Raise_Error (Operation, "input values must be finite");
+            Raise_Error (Operation, Invalid_Input);
          end if;
       end loop;
       for Row in Vectors.Component_Index loop
-         --  Predefined arithmetic on the caller's elements keeps GNAT's
-         --  dimension checking: a dimensioned matrix makes this assignment
-         --  illegal in the instance. Generic formal operators would not.
-         Result (Row) :=
-           Left (Row, 0)
-           * Right (0)
-           + Left (Row, 1) * Right (1)
-           + Left (Row, 2) * Right (2);
-         if not Is_Finite (Result (Row)) then
-            Raise_Error (Operation, "result is not finite");
-         end if;
+         declare
+            --  Predefined arithmetic on the caller's elements keeps GNAT's
+            --  dimension checking. The constant takes the dimension of the
+            --  expression, so a dimensioned matrix makes the assignment below
+            --  illegal in the instance. Generic formal operators would not.
+            Sum : constant Real_Type'Base :=
+              Left (Row, 0)
+              * Right (0)
+              + Left (Row, 1) * Right (1)
+              + Left (Row, 2) * Right (2);
+
+            --  A range constraint of Real_Type is part of the contract, so
+            --  it holds even when the application suppresses checks.
+            pragma Unsuppress (Range_Check);
+         begin
+            --  Finiteness is decided before the value is stored, so that a
+            --  range constraint never disguises a non-finite result.
+            if not Is_Finite_Result (Sum) then
+               Raise_Error (Operation, "result is not finite");
+            end if;
+            Result (Row) := Sum;
+         end;
       end loop;
       return Result;
    end Product;
