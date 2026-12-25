@@ -103,7 +103,12 @@ begin
       declare
          package Poses is new
            OpenCV.Core.Generic_Affine_Transforms
-             (Real, DCM, Axes, Attitude, Axes, Products);
+             (Real,
+              DCM,
+              Axes,
+              Attitude,
+              Axes,
+              Products);
          Pose  : constant Poses.Transform :=
            Poses.From_Rotation_Matrix (Quarter, (5.0, 0.0, 0.0));
          Moved : constant Axes.Vector := Poses.Transform_Point (Pose, Start);

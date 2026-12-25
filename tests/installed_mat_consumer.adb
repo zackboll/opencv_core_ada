@@ -296,7 +296,12 @@ begin
         OpenCV.Core.Generic_Matrix_Vector_Products (Mks_Type, DCM, Velocities);
       package Poses is new
         OpenCV.Core.Generic_Affine_Transforms
-          (Mks_Type, DCM, Axes, Attitude, Positions, Position_Products);
+          (Mks_Type,
+           DCM,
+           Axes,
+           Attitude,
+           Positions,
+           Position_Products);
       package Pose_Velocities is new
         Poses.Free_Vectors (Velocities, Velocity_Products);
       package Metres is new Poses.Homogeneous (Matrix_4, [others => m]);
