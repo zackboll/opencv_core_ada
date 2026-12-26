@@ -162,6 +162,16 @@ its completion marker is `DUALQUAT_NATIVE_CAMPAIGN_DONE status=0`.
 
 - Candidate: `c19e969bb063f2875eafb145f756c1191be6ca52`
 - Tree: `605de2d3e14a5df98f64ce57a9e1d270f5943859`
+- Example-only correction: `a25194cc56cf7a13ebfda72d1630dfc2f96bd6d8`,
+  tree `94010f4c9c47aaf3339dfc85084bdcc3d6790e56`. The first lane run
+  correctly failed the example build on an unused `use` clause. The
+  corrected example replay passed on all five OpenCV lanes; the 4.1 lane
+  explicitly exercised the unavailable path in both examples.
+- Additional compile control: `5fbd2f13087458eb920505bd57e9f670b443a2fd`,
+  tree `a3172ce94a364a182d5456b76df50193a021ef7d`. No runtime code changed
+  in either follow-up.
+- Host checked suite: 2,174/2,174. Checkout-free, Alire-free Debian 12
+  installed and relocated consumer: pass, including dimensioned round trip.
 - Host ABI comparison: 693 exports, all 688 retained, five added. No
   public semantic validation is duplicated in the C++ shim. The new shim
   guards check null pointers and dispatch; range scaling is adaptation of
@@ -174,8 +184,12 @@ its completion marker is `DUALQUAT_NATIVE_CAMPAIGN_DONE status=0`.
 The lane matrix is supervised by `core-dualquat-001-qualification.service`
 with an eight-CPU quota, a 14 GiB memory ceiling and a 110-minute deadline.
 It runs at most two lanes concurrently. For progress use
-`journalctl --user -u core-dualquat-001-qualification.service -n 30` or
+`systemctl --user status core-dualquat-001-qualification.service` or
 `tail -f /home/zboll/git/opencv/core-dualquat-001-evidence/qualification-summary.log`.
+The lane logs are under `qualification-c19e969bb063f2875eafb145f756c1191be6ca52`.
+The corrected examples report `DUALQUAT_CORRECTED_EXAMPLES_DONE` in
+`examples-summary.log`. The isolated affine-baseline/candidate profile replay
+reports `DUALQUAT_PROFILE_MATRIX_DONE` in `profiles-summary.log`.
 The terminal marker is `DUALQUAT_QUALIFICATION_DONE`, with per-gate exit
 codes in each lane's evidence. `supervisor_exit=0` means the harness completed,
 not that every gate passed. The separate checkout-free consumer reports
