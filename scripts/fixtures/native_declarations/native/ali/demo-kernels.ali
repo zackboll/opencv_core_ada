@@ -1,0 +1,86 @@
+V "GNAT Lib v16"
+A -gnatA
+A -gnat2022
+A -gnatwa
+A -gnatwe
+A -mtune=generic
+A -march=x86-64
+P ZX
+
+RN
+RV NO_FLOATING_POINT
+RV NO_IMPLEMENTATION_PRAGMAS
+
+U demo.kernels%b	demo-kernels.adb	53e759b0 NE OO PK GE
+W demo%s		demo.ads		demo.ali
+
+U demo.kernels%s	demo-kernels.ads	3ce2d746 BN EE NE OO PK GE
+W demo%s		demo.ads		demo.ali
+W demo.vectors%s	demo-vectors.ads	demo-vectors.ali
+
+D demo.ads		20261225045631 d4a8f961 demo%s
+D demo-kernels.ads	20261225045702 bfddcffc demo.kernels%s
+D demo-kernels.adb	20261225045702 ec3a964c demo.kernels%b
+D demo-vectors.ads	20261225045702 5797e1db demo.vectors%s
+D system.ads		20260430083320 e2b7c99d system%s
+G a e
+G c Z s b [kernels demo 21 14 none]
+X 1 demo.ads
+2K9*Demo 6e9 2|1r6 11r6 14r30 21r9 51r9 77r36 109r5 3|1r14 50r5
+X 2 demo-kernels.ads
+8F9 Real 12r25 16r37 16r50 18r35 20r16 26r15 45r60 51r39 103r40 3|16r60 22r35
+. 40r35 47r40
+10K17 Lengths[4|7] 45r15 3|16r15
+14K17 Boxed[4|7] 45r39 3|16r39
+16V19 "*"{8F9} 16>23 16>29 3|7s55 30s45
+16*23 Left{8F9}
+16*29 Right{8F9}
+18U19 Report 18>27 3|10s10
+18*27 Value{8F9}
+20*4 Tolerance{8F9} 3|9r25
+21k14*Kernels 1|2k9 2|8z9 10z17 14z17 16z19 18z19 20z4 107E4 109l10 109e17
+. 3|1b19 50l10 50t17
+25R9*Item 27e14 33r32 33r45 38r28 38r41 57r31 57r44 64r18 91r31 91r44 103r27
+. 3|3r32 3r45 6r28 6r41 7r25 21r31 21r44 25r18 39r31 39r44 47r27
+26*7 Value{8F9} 3|4m8 4r22 4r36 7m34 7r49 7r63 9r17 10r25 22m12 22r27 30r39
+. 40m12 40r27 48r14
+33V14*"+"{25R9} 33>18 33>24 3|3b14
+33r18 Left{25R9} 3|4r17
+33r24 Right{25R9} 3|4r30
+38V13*Scale{25R9} 38>20 3|6b13 13l8 13t13
+38r20 Value{25R9} 3|6b20 7r43 7r57
+44V13*First{8F9} 45>7 45>31 3|15b13
+45a7 Value{4|15A9[10]} 3|17r33
+45a31 Other{4|15A9[14]} 3|17r11
+50K20 Quantity[4|7] 65r18 65r42 3|26r18 26r42 28r26
+52k12 Turns 50z20 69E7 71l8 71e13 3|19b17 35l8 35t13
+57V16*Scale{25R9} 57>23 3|21b16
+57r23 Value{25R9} 3|22r21
+63V17*"*"{4|15A9[50]} 64>10 65>10 3|24b17 33l12 33t14
+64r10 Left{25R9} 3|25b10 30r34
+65a10 Right{4|15A9[50]} 3|26b10 30r47
+69i7 Hidden{integer} 3|22r41
+76F12 Angle 77r50 79r13 85r18
+77K20 Quantity[4|7] 96r30 3|42r30
+79*7 One{76F12} 3|40r41 43r33
+80k12 Angles 76z12 77z20 79z7 98l8 98e14 3|37b17 45l8 45t14
+84R12*Rotation 86e17 96r54 3|42r54
+85*10 Value{76F12} 3|43m12
+91V16*Scale{25R9} 91>23 3|39b16
+91r23 Value{25R9} 3|40r21
+96V16*Turn{84R12} 96>22 3|42b16
+96a22 Value{4|15A9[77]} 3|43r21
+103V13*Last{8F9} 103>19 3|47b13
+103r19 Value{25R9} 3|48r8
+107i4 Secret{integer} 3|22r50
+X 3 demo-kernels.adb
+7r7 Result{2|25R9} 9r10 10r18 12r14
+28a17 Result{4|15A9[2|50]} 29r26 30m16
+29i17 Index{integer} 30r24 30r54
+X 4 demo-vectors.ads
+4+9 Element_Type 2|12r9 51r23
+6i4 Length{positive} 2|13r9 51r45
+7k14*Vectors 2|1w11 11r11 14r35 51r14 77r41 4|17e17
+15A9 Vector(2|8F9)<integer> 2|45r23[10] 45r45[14] 65r27[50] 65r51[50] 96r39[77]
+. 3|16r23[2|10] 16r45[2|14] 26r27[2|50] 26r51[2|50] 28r35[2|50] 42r39[2|77]
+

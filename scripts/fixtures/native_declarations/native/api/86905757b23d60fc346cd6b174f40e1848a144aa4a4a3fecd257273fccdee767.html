@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html class=main>
+<link rel=stylesheet href=gnatdoc.css><body class=content><h1>Demo.Kernels.Turns</h1><h2>Entities</h2><h3>Generic formal parameters</h3><ul><li><a href=#9c56317a915d85397265e2f09584b9a1bf5e112b7e55a3b38a9f604dd0ad8408>Quantity</a></ul><h3>Subprograms</h3><ul><li><a href=#20d8779b01b81b7ee4f602eb58c419b530cd4f8d9f9b9859d08eb4ed072d05e3>"*"</a><li><a href=#7fb0c6af64be143f1811d3019eee78fa6514300af1d1e786f0dc5423590947f3>Scale</a></ul><h2>Description</h2><p>First nested generic package.<h4 id=20d8779b01b81b7ee4f602eb58c419b530cd4f8d9f9b9859d08eb4ed072d05e3>"*"</h4><pre class=ada-code-snippet><code>function "*"
+  (Left  : Item;
+   Right : Quantity.Vector) return Quantity.Vector
+</code></pre><p>Scaled vector.<h5>Parameters</h5><dl><dt>Left<dd><p>Factor.<dt>Right<dd><p>Operand.</dl><h5>Return Value</h5><dl><dd><p>The product.</dl><h4 id=9c56317a915d85397265e2f09584b9a1bf5e112b7e55a3b38a9f604dd0ad8408>Quantity</h4><pre class=ada-code-snippet><code>with package Quantity is new
+  Demo.Vectors (Element_Type => Real, Length => 3);
+</code></pre><p>Vectors of one quantity.<h4 id=7fb0c6af64be143f1811d3019eee78fa6514300af1d1e786f0dc5423590947f3>Scale</h4><pre class=ada-code-snippet><code>function Scale (Value : Item) return Item
+</code></pre><p>Nested operation with the profile of the outer one.<h5>Parameters</h5><dl><dt>Value<dd><p>Operand.</dl><h5>Return Value</h5><dl><dd><p>The result.</dl>

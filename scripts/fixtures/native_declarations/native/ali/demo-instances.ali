@@ -1,0 +1,53 @@
+V "GNAT Lib v16"
+A -gnatA
+A -gnat2022
+A -gnatwa
+A -gnatwe
+A -mtune=generic
+A -march=x86-64
+P ZX
+
+RN
+RV NO_FLOATING_POINT
+RV NO_IMPLEMENTATION_PRAGMAS
+
+U demo.instances%b	demo-instances.ads	279e6593 NE OO PK
+W demo%s		demo.ads		demo.ali
+W demo.kernels%s	demo-kernels.adb	demo-kernels.ali  ED
+W demo.lengths%s	demo-lengths.ads	demo-lengths.ali
+Z demo.vectors%s	demo-vectors.ads	demo-vectors.ali
+
+U demo.instances%s	demo-instances.ads	9ffc686a EB NE OO PK
+W demo%s		demo.ads		demo.ali
+W demo.kernels%s	demo-kernels.adb	demo-kernels.ali
+W demo.lengths%s	demo-lengths.ads	demo-lengths.ali
+Z demo.vectors%s	demo-vectors.ads	demo-vectors.ali
+
+D demo.ads		20261225045631 d4a8f961 demo%s
+D demo-instances.ads	20261225045631 279e6593 demo.instances%s
+D demo-instances.ads	20261225045631 279e6593 demo.instances%b
+D demo-kernels.ads	20261225045702 bfddcffc demo.kernels%s
+D demo-kernels.adb	20261225045702 ec3a964c demo.kernels%b
+D demo-lengths.ads	20261225045631 d3173b64 demo.lengths%s
+D demo-vectors.ads	20261225045702 5797e1db demo.vectors%s
+D system.ads		20260430083320 e2b7c99d system%s
+G a e
+G c s s s [s demo__instances 5 1 none]
+G c Z s s [Oadd demo__instances 33 13 5_1]
+G c Z s s [scale demo__instances 38 13 5_1]
+G c Z s s [first demo__instances 44 13 5_1]
+G c Z s s [last demo__instances 103 13 5_1]
+G c Z s s [itemIP demo__instances 25 9 5_1]
+G r i none [s demo__instances 5 1 none] [kernels demo 21 14 none]
+X 1 demo.ads
+2K9*Demo 6e9 3|1r6 2r6 5r9 6r3 8r17 9r17
+X 3 demo-instances.ads
+5K14*Instances[4|21] 1|2k9
+X 4 demo-kernels.ads
+8F9 Real 3|7r6
+10K17 Lengths 3|8r6
+14K17 Boxed 3|9r6
+21k14*Kernels 3|1w11 6r8 4|109e17
+X 6 demo-lengths.ads
+4K14*Lengths[7|7] 3|2w11 8r22 9r22
+

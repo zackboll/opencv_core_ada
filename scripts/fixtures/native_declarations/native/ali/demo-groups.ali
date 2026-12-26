@@ -1,0 +1,46 @@
+V "GNAT Lib v16"
+A -gnatA
+A -gnat2022
+A -gnatwa
+A -gnatwe
+A -mtune=generic
+A -march=x86-64
+P ZX
+
+RN
+RV NO_FLOATING_POINT
+RV NO_IMPLEMENTATION_PRAGMAS
+
+U demo.groups%b		demo-groups.adb		60083d49 NE OO PK
+W demo%s		demo.ads		demo.ali
+
+U demo.groups%s		demo-groups.ads		fdfd711b EE NE OO PK
+W demo%s		demo.ads		demo.ali
+W demo.vectors%s	demo-vectors.ads	demo-vectors.ali
+
+D demo.ads		20261225045631 d4a8f961 demo%s
+D demo-groups.ads	20261225045702 7ec269a1 demo.groups%s
+D demo-groups.adb	20261225045702 1eca54e8 demo.groups%b
+D demo-vectors.ads	20261225045702 5797e1db demo.vectors%s
+D system.ads		20260430083320 e2b7c99d system%s
+G a e
+G c s s s [s demo__groups 4 1 none]
+G c Z s s [TvectorBIP demo__groups__triples 15 4 15_4]
+G c Z s b [is_on demo__groups 21 13 none]
+G r i none [s demo__groups 4 1 none] [vectors demo 7 14 none]
+X 1 demo.ads
+2K9*Demo 6e9 2|1r6 4r9 16r6 23r5 3|1r14 6r5
+X 2 demo-groups.ads
+4K14*Groups 1|2k9 2|23l10 23e16 3|1b19 6l10 6t16
+7K12*Inner 12l8 12e13 21r28 3|3r28 4r8 4r26
+10E12*Flag 10e29 21r34 3|3r34
+10n21*Off{10E12}
+10n26*On{10E12} 3|4r32
+15K12*Triples[4|7]
+21V13*Is_On{boolean} 21>20 3|3b13
+21e20 Value{10E12} 3|4r19
+X 4 demo-vectors.ads
+4+9 Element_Type 2|16r20
+6i4 Length{positive} 2|16r43
+7k14*Vectors 2|1w11 16r11 4|17e17
+

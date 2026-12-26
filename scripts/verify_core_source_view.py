@@ -27,6 +27,7 @@ import tomllib
 from html.parser import HTMLParser
 from pathlib import Path
 
+from compare_gnatdoc_warnings import code_tokens
 from link_gnatdoc_types import SECTION, Source, plain, sources, require
 from highlight_gnatdoc_ada import strip_highlighting
 from enhance_gnatdoc_instances import title
@@ -79,30 +80,43 @@ def stem_of(key):
 
 
 def body_package(path):
-    """(line, declared name) of the single library package body."""
-    found = [(i, m[1]) for i, text in enumerate(path.read_text().splitlines(), 1)
+    """(line, declared name) of the library package body.
+
+    Bodies of nested packages may follow inside it, so the last "end" of the
+    file must close the first body: a file never holds two library units.
+    """
+    code = [code_tokens(text) for text in path.read_text().splitlines()]
+    found = [(i, m[1]) for i, text in enumerate(code, 1)
              for m in [re.match(r'\s*package\s+body\s+([\w.]+)\s+is\b', text, re.I)] if m]
-    require(len(found) == 1, 'ambiguous package body: ' + path.name)
+    require(found, 'no package body: ' + path.name)
+    closing = re.findall(r'^\s*end\s+([\w.]+)\s*;', '\n'.join(code), re.I | re.M)
+    require(closing and closing[-1].casefold() == found[0][1].casefold(),
+            'ambiguous package body: ' + path.name)
     return found[0]
 
 
-def ali_bodies(root, stem):
+def ali_bodies(root, stem, directory=ALI_DIR):
     """GNAT cross-reference body ('b') lines of each spec entity, keyed (spec line, name).
 
     The 'X n file' section of the spec lists each entity; a reference written
     'f|LbC' switches to file f, and subsequent bare references stay in it.
     """
-    path = Path(root) / ALI_DIR / (stem + '.ali')
+    path = Path(root) / directory / (stem + '.ali')
     require(path.is_file(), 'missing GNAT ALI evidence: ' + path.name)
     data = path.read_text(errors='strict')
-    files = {name: int(number) for number, name in re.findall(r'^X (\d+) (\S+)$', data, re.M)}
+    # Dependency lines number the files. A cross-reference section exists only
+    # for a file that declares entities, so a body may have none.
+    files = {name: number for number, name in enumerate(re.findall(r'^D (\S+)', data, re.M), 1)}
+    require(all(files.get(name) == int(number)
+                for number, name in re.findall(r'^X (\d+) (\S+)$', data, re.M)),
+            'inconsistent GNAT ALI file numbers: ' + path.name)
     body = files.get(stem + '.adb')
     result = {}
     for section in re.finditer(r'^X (\d+) ([^\n]+)\n(.*?)(?=^X |\Z)', data, re.M | re.S):
         if section[2] != stem + '.ads':
             continue
         for line in re.split(r'\n(?!\.)', section[3]):
-            entity = re.match(r'^(\d+)[A-Za-z+*](\d+)[* ]?(\w+)', line)
+            entity = re.match(r'^(\d+)[A-Za-z+*](\d+)[* ]?(\w+|"[^"\s]+")', line)
             if not entity:
                 continue
             current = int(section[1])
@@ -210,7 +224,7 @@ def strip_api_page(text):
 def body_kind(lines, line, name):
     """Ordinary or expression-function completion starting at a body line."""
     header = re.sub(r'--[^\n]*', '', '\n'.join(lines[line - 1:line + 40]))
-    require(re.match(r'\s*(?:overriding\s+)?(?:function|procedure)\s+' + re.escape(name) + r'\b',
+    require(re.match(r'\s*(?:overriding\s+)?(?:function|procedure)\s+' + re.escape(name) + r'(?!\w)',
                      header, re.I) is not None, 'body destination does not declare ' + name)
     follows = re.search(r'\bis\b\s*(\S)', first_statement(header) + ';', re.I)
     require(follows is not None, 'incomplete body destination: ' + name)
@@ -231,6 +245,8 @@ def omission(lines, body_lines, has_body, profile):
     """Independent category for a callable without a released body destination."""
     if not has_body:
         return 'no-package-body', []
+    if re.search(r'\brenames\b', first_statement(profile), re.I):
+        return 'specification-renaming', []
     require(body_lines, 'callable implementation absent from GNAT ALI evidence')
     if len(body_lines) == 1:
         header = re.sub(r'--[^\n]*', '', '\n'.join(lines[body_lines[0] - 1:body_lines[0] + 12]))
@@ -347,8 +363,11 @@ def expected_entries(root, key, src, page_text, record_entry, ali, has_body):
         snippet = plain(strip_highlighting(section[3]))
         declaration = src.match(snippet)
         kind = snippet.split(None, 1)[0].casefold()
-        if declaration['scope'].startswith('generic ') or kind not in (
-                'type', 'subtype', 'function', 'procedure'):
+        # An operator without a reviewed destination is listed as unlinked; one
+        # with a destination is verified below like every other callable.
+        if (declaration['scope'].startswith('generic ') or kind not in (
+                'type', 'subtype', 'function', 'procedure') or
+                declaration['name'].startswith('"') and section[1] not in reviewed):
             unlinked.append({'anchor': section[1], 'name': declaration['name'],
                              'reason': unlinked_reason(declaration, kind)})
             continue
@@ -601,6 +620,8 @@ def acquire(site, root=ROOT):
 def unlinked_reason(declaration, kind):
     if declaration['scope'].startswith('generic '):
         return 'generic-formal'
+    if declaration['name'].startswith('"'):
+        return 'operator-function'
     return 'exception-declaration' if 'exception' in declaration['signature'].casefold() \
         else 'other-declaration'
 
