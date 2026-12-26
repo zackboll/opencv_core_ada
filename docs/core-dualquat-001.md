@@ -1,7 +1,9 @@
 # CORE-DUALQUAT-001 — native dual quaternions and rigid transformations
 
-**Status: implementation; qualification in progress.** The native audit below
-records the behavior of the unwrapped OpenCV library.
+**Status: LOCAL_QUALIFIED_DOCS_BLOCKED.** No new regression was observed in
+[the verified builds](#implementation-qualification). This is not an all-green
+result: the inherited test and consumer failures below remain failures, and
+native documentation generation did not clear the publication gate.
 
 The local branch `feature/core-dualquat-001` starts at the independently verified
 head of draft PR #109, branch `corrective/core-affine-001-r2`:
@@ -12,8 +14,9 @@ head of draft PR #109, branch `corrective/core-affine-001-r2`:
 PRs #108 and #109 and their qualification records are unchanged. The baseline
 contains 688 C ABI exports. The inherited validity-profile, Alire consumer and
 documentation failures are tracked in the
-[affine reconciliation record](core-affine-001-r3-reconciliation.md); this
-report does not reclassify or remeasure them.
+[affine reconciliation record](core-affine-001-r3-reconciliation.md). The
+isolated profile comparison below uses the exact PR #109 head, not a previous
+qualification commit or a GitHub merge ref.
 
 ## Native availability and coverage
 
@@ -181,16 +184,112 @@ its completion marker is `DUALQUAT_NATIVE_CAMPAIGN_DONE status=0`.
 - No new SPARK units. The new boundary and stream handling are ordinary Ada;
   GNATprove was not run against them.
 
-The lane matrix is supervised by `core-dualquat-001-qualification.service`
-with an eight-CPU quota, a 14 GiB memory ceiling and a 110-minute deadline.
-It runs at most two lanes concurrently. For progress use
-`systemctl --user status core-dualquat-001-qualification.service` or
-`tail -f /home/zboll/git/opencv/core-dualquat-001-evidence/qualification-summary.log`.
-The lane logs are under `qualification-c19e969bb063f2875eafb145f756c1191be6ca52`.
-The corrected examples report `DUALQUAT_CORRECTED_EXAMPLES_DONE` in
-`examples-summary.log`. The isolated affine-baseline/candidate profile replay
-reports `DUALQUAT_PROFILE_MATRIX_DONE` in `profiles-summary.log`.
-The terminal marker is `DUALQUAT_QUALIFICATION_DONE`, with per-gate exit
-codes in each lane's evidence. `supervisor_exit=0` means the harness completed,
-not that every gate passed. The separate checkout-free consumer reports
-`DUALQUAT_DEBIAN12_DONE` in `debian12-summary.log`.
+### Compatibility gates
+
+Linux x86-64, GNAT 16.1.0. Each lane checkout was at `c19e969` with no
+tracked changes. The per-gate exit files agree with the lane summaries.
+
+| OpenCV | Default AUnit | All-family AUnit | Layout | Native + shim, plain and ASan/UBSan | Installed + relocated | Independent Alire |
+| --- | ---: | ---: | --- | --- | --- | --- |
+| 4.1.0 | 2174/2174 | 2174/2174 | pass | unavailable path, shim pass | pass | **fail (1)** |
+| 4.6.0 | 2174/2174 | 2174/2174 | pass | pass | pass | pass |
+| 4.10.0 | 2174/2174 | 2174/2174 | pass | pass | pass | **fail (127)** |
+| 5.0.0 | 2174/2174 | 2174/2174 | pass | pass | pass | **fail (1)** |
+| 5.1.0 | 2174/2174 | 2174/2174 | pass | pass | pass | **fail (1)** |
+
+Both native precisions ran on the four supporting releases. No sanitizer
+report appeared. On 4.1, availability and ABI error handling were exercised,
+not native dual quaternion arithmetic. The checked-in examples originally
+failed on the redundant `use` clause; the successful correction is recorded
+separately above. The original host run also exited 1 at this example step,
+after its successful AUnit run.
+
+The independent Alire failures match the affine campaign's failure modes.
+On 4.1, 5.0 and 5.1 the consumer could not find `opencv.ads` or any of the
+other imported Core specs. The newly imported dual quaternion spec was the
+only addition to the missing-file lists. On 4.10, the qualification script
+could not find `python3` at line 179. The installed-consumer results do not
+supersede those failures.
+
+The GNAT 12.2.0 / OpenCV 4.6 production library, bridge, compile controls
+and default suite passed (2174/2174). Its original example build exited 4
+with the unused clause and size diagnostics. A focused build of the corrected
+example in an isolated copy linked and ran both programs successfully; both
+library archives were byte-identical to the originals. The original campaign
+contained seven dimension controls; the eighth, for the restricted subtype,
+was verified separately on both compilers.
+
+### Exact profile comparison
+
+The isolated GNAT 16.1 / OpenCV 4.10 host comparison forced recompilation
+with `gprbuild -f`. Both detached checkouts matched the commits and trees
+above. The verbose logs show 386 Ada compilations per baseline build and 389
+per candidate build, including the dual quaternion units and tests with the
+requested switches. The run lists differ only by the five new AUnit cases.
+
+| Profile | Affine `a131c6a` | Candidate `c19e969` | Result |
+| --- | ---: | ---: | --- |
+| `-O2` | 2169/2169 | 2174/2174 | pass |
+| `-O2 -gnatp` | 2167/2169 | 2172/2174 | **one assertion failure, one error** |
+| `-gnatVa` | 2159/2169 | 2164/2174 | **ten errors** |
+
+After removing the suite total from the result labels, failure names, kinds
+and first two diagnostic lines matched exactly. No new dual quaternion case
+failed. The two suppressed-check cases are **Float64 copied row validation
+rejects invalid input** (`OpenCV_Error`, negative row) and **Invalid N-D
+view shapes are rejected before Process** (the test's unreachable assertion
+at `nd_mat_view_tests.adb:1688`). Both rely on checks in the test unit.
+
+The ten `-gnatVa` errors are all `Constraint_Error: invalid data`:
+
+| Source and line | Affected tests |
+| --- | --- |
+| `opencv-core-float64_access.adb:96` | Magnitude Phase special classifications; Polar special classifications |
+| `opencv-core-internal-typed_access.adb:1121` | Mat Float16 Minimum and Maximum special C3; UMat Float16 min max special values |
+| `opencv-core-float32_access.adb:137` | N-D extrema native floating specials |
+| `opencv-core-sparse-typed_impl.adb:30` | Sparse non-finite extrema; Sparse one-sided extrema boundaries |
+| `opencv-core-float32_access.adb:96` | UMat sqrt special values; Compat 5.1 Abs_Diff values unchanged; Compat 5.1 UMat Sqrt negative CPU route |
+
+**Limits of the lane profile logs.** The later per-lane invocations were not
+forced rebuilds. After the installed consumer had built Core in development
+mode, the GNAT 16 `O2` step only rebound and relinked, and the other two
+steps reported the executable up to date. All 15 executions failed with
+2164/2174 and the same ten validity diagnostics. On GNAT 12 all three
+alternate builds reported up to date and reran the passing default binary.
+These are not independent profile results. Only the isolated host builds
+above establish the switch-by-switch comparison; there is no independent
+GNAT 12 or five-lane alternate-profile matrix for this change.
+
+### ABI and evidence provenance
+
+Re-extraction from the exact baseline archive found 688 C exports. The
+isolated candidate, all five compatibility archives and the GNAT 12 archive
+had the same 693-symbol set. There were no removals. The additions are:
+
+- `opencv_core_dualquat_available`
+- `opencv_core_float32_dualquat_evaluate`
+- `opencv_core_float32_dualquat_translation`
+- `opencv_core_float64_dualquat_evaluate`
+- `opencv_core_float64_dualquat_translation`
+
+There are no per-instance exports. The only files changed after `c19e969`
+are the ordinary example, compile controls and this record. The last local
+head before this documentation update was
+`fc8070850e44b47b27c885596d6dfc9bffd86b01`, tree
+`fbf3fb1e6454cc16948a640af7c3c1a0909638ee`.
+
+The original logs remain under `/home/zboll/git/opencv/core-dualquat-001-evidence`.
+The lane supervisor ran with an eight-CPU quota, 14 GiB memory limit and
+110-minute deadline, at most two lanes at a time. `DUALQUAT_QUALIFICATION_DONE`
+and `DUALQUAT_PROFILE_MATRIX_DONE` record completion, not universal success.
+The individual results come from:
+
+- `qualification-c19e969bb063f2875eafb145f756c1191be6ca52/` — lane exit files,
+  build/test logs, ABI lists, probes, layout and consumer logs;
+- `profiles-c19e969bb063f2875eafb145f756c1191be6ca52/` — verbose builds and
+  complete baseline and candidate AUnit outputs;
+- `examples-a25194cc56cf7a13ebfda72d1630dfc2f96bd6d8/` and
+  `gnat12-example-only.RBMHnF/check.log` — corrected examples;
+- `debian12-c19e969/artifacts/` — checkout-free consumer evidence;
+- `publication-c19e969/` — verified SHA-256 manifest, source archive,
+  unmodified native output and failed publication log.
