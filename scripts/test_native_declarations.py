@@ -5,10 +5,12 @@ The mutations below start from that output, never from invented HTML.
 """
 import filecmp
 import html
+import json
 import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -136,6 +138,154 @@ class Identities(unittest.TestCase):
             self.assertEqual([p for p in native_audit.audit(root, 'ali')['problems']],
                              ['undocumented public declaration: Demo.Operators."abs" (line '
                               f'{line_of("demo-operators.ads", chr(34) + "abs" + chr(34))})'])
+
+
+class StandaloneAudit(Temporary):
+    """Run the real command with no site packages, on a fresh fixture per test."""
+
+    def setUp(self):
+        super().setUp()
+        shutil.copytree(SRC, self.temp / 'src')
+        shutil.copytree(NATIVE / 'ali', self.temp / source_view.ALI_DIR)
+        self.api = shutil.copytree(NATIVE / 'api', self.temp / 'obj/docs/native/api')
+        self.heading = '<h1>Demo.Operators</h1>'
+        self.page = next(p for p in self.api.glob('*.html') if self.heading in p.read_text())
+        self.text = self.page.read_text()
+        self.section = next(s for s in SECTION.finditer(self.text) if s[2] == '"abs"')
+
+    def command(self, problem=None):
+        output = self.temp / 'report.json'
+        result = subprocess.run(
+            [sys.executable, '-S', str(ROOT / 'scripts/audit_native_declarations.py'),
+             '--root', str(self.temp), '--json', str(output)],
+            cwd=self.temp, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 1 if problem else 0, result.stdout + result.stderr)
+        self.assertEqual(result.stderr, '')
+        report = json.loads(output.read_text())
+        if problem:
+            self.assertIn('problem: ' + problem, result.stdout)
+            self.assertTrue(any(p.startswith(problem) for p in report['problems']), report)
+            self.assertLessEqual(report['summary']['specification_correspondence'], 40)
+            self.assertLessEqual(report['summary']['body_correspondence'], 19)
+        return report
+
+    def replace(self, original, replacement, problem):
+        changed = self.text.replace(original, replacement, 1)
+        self.assertNotEqual(changed, self.text)
+        self.page.write_text(changed)
+        return self.command(problem)
+
+    def test_authentic_correspondences(self):
+        report = self.command()
+        self.assertEqual(report['problems'], [])
+        summary = report['summary']
+        self.assertEqual((summary['packages'], summary['declarations'],
+                          summary['specification_correspondence'], summary['body_correspondence'],
+                          summary['problems']), (10, 40, 40, 19, 0))
+        pages = report['packages']
+        operators = pages['demo.operators']['declarations']
+        self.assertEqual([r['line'] for r in operators if r['name'] == '"+"'], [21, 38])
+        self.assertEqual([r['name'] for r in operators if r.get('body_lines') == []], ['Scaled'])
+        self.assertEqual([next(r['line'] for r in pages[p]['declarations'] if r['name'] == 'Scale')
+                          for p in (OUTER, TURNS, ANGLES)], [38, 57, 91])
+        self.assertEqual({r['name']: r['kind'] for r in pages[OUTER]['declarations']
+                          if r['kind'].startswith('formal ')}, {
+                              'Real': 'formal type', 'Lengths': 'formal package',
+                              'Boxed': 'formal package', '"*"': 'formal subprogram',
+                              'Report': 'formal subprogram', 'Tolerance': 'formal object'})
+
+    def test_duplicate_declaration_with_fresh_anchor(self):
+        section = self.section[0]
+        self.replace(section, section + section.replace(self.section[1], 'f' * 64),
+                     'one declaration for two native sections: demo.operators."abs" '
+                     '(demo-operators.ads:58:13)')
+
+    def test_wrong_operator_heading(self):
+        self.replace('>"abs"</h4>', '>"not"</h4>',
+                     'heading/declaration mismatch: demo.operators."not" declares "abs"')
+
+    def test_duplicate_package(self):
+        shutil.copyfile(self.page, self.api / 'second.html')
+        self.command('unknown/duplicate public package: demo.operators (second.html)')
+
+    def test_package_disguised_as_index(self):
+        shutil.copyfile(self.page, self.api / 'index.html')
+        self.command('unexpected package or declaration in index.html')
+
+    def test_missing_heading(self):
+        self.replace(self.heading, '', 'unexpected package heading: ' + self.page.name)
+
+    def test_ambiguous_heading(self):
+        self.replace(self.heading, self.heading * 2, 'unexpected package heading: ' + self.page.name)
+
+    def test_malformed_heading(self):
+        self.replace(self.heading, '<h1>Demo..Operators</h1>',
+                     'unexpected package heading: ' + self.page.name)
+
+    def test_malformed_additional_heading(self):
+        self.replace(self.heading, self.heading + '<h1></h1>',
+                     'unexpected package heading: ' + self.page.name)
+
+    def test_unknown_package(self):
+        self.replace(self.heading, '<h1>Demo.Other</h1>', 'unknown/duplicate public package: demo.other')
+
+    def test_internal_package(self):
+        self.replace(self.heading, '<h1>Demo.Internal</h1>', 'internal package published: demo.internal')
+
+    def test_duplicate_anchor_on_distinct_declarations(self):
+        other = next(s for s in SECTION.finditer(self.text) if s[2] == 'Image')
+        self.replace(other[0], other[0].replace(other[1], self.section[1]),
+                     'duplicate native anchor: demo.operators#' + self.section[1])
+
+    def test_duplicate_anchor_outside_declaration(self):
+        self.replace(self.heading, f'<h1>Demo.Operators</h1><p id="{self.section[1]}">',
+                     'duplicate native anchor: demo.operators#' + self.section[1])
+
+    def test_invalid_anchor(self):
+        self.replace(self.section[0], self.section[0].replace(self.section[1], 'bad#id'),
+                     'invalid native anchor: demo.operators."abs"#bad#id')
+
+    def test_duplicate_type(self):
+        s = next(s for s in SECTION.finditer(self.text) if s[2] == 'Metre')
+        self.replace(s[0], s[0] + s[0].replace(s[1], 'f' * 64),
+                     'conflicting type identity: demo.operators.metre')
+
+    def test_noncanonical_type_heading(self):
+        self.replace('>Metre</h4>', '>M&#101;tre</h4>',
+                     'type heading/profile mismatch: demo.operators.M&#101;tre')
+
+    def test_orphan_snippet(self):
+        self.replace(self.section[0], self.section[0] + self.section[0].split('</h4>')[1],
+                     'unexpected snippet structure: demo.operators')
+
+    def test_unrecognized_extra_section(self):
+        section = self.section[0]
+        extra = section.replace(self.section[1], 'f' * 64).replace('ada-code-snippet', 'unknown')
+        self.replace(section, section + extra, 'unexpected snippet structure: demo.operators')
+
+    def test_malformed_snippet_markup(self):
+        self.replace(self.section[3], '<em>' + self.section[3] + '</em>',
+                     f'demo.operators."abs"#{self.section[1]}: unexpected/nested/malformed HTML')
+
+    def test_unmatched_profile(self):
+        self.replace(self.section[3], self.section[3].replace('Metre', 'Second'),
+                     f'demo.operators."abs"#{self.section[1]}: source profile not unique')
+
+    def test_component_is_not_a_direct_declaration(self):
+        page = next(p for p in self.api.glob('*.html') if '<h1>Demo.Kernels</h1>' in p.read_text())
+        text = page.read_text()
+        item = next(s for s in SECTION.finditer(text) if s[2] == 'Item')
+        component = next(line for line in item[3].splitlines() if 'Value :' in line)
+        extra = item[0].replace(item[3], component).replace(item[1], 'f' * 64).replace('Item', 'Value')
+        page.write_text(text.replace(item[0], item[0] + extra))
+        self.command('unexpected native declaration: Demo.Kernels.Item.Value (demo-kernels.ads:26:7)')
+
+    def test_missing_declaration(self):
+        self.replace(self.section[0], '', 'undocumented public declaration: Demo.Operators."abs" (line 58)')
+
+    def test_missing_page(self):
+        self.page.unlink()
+        self.command('public package without a native page: Demo.Operators')
 
 
 class NativeMutations(Temporary):

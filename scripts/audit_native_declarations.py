@@ -18,8 +18,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from highlight_gnatdoc_ada import strip_highlighting
-from link_gnatdoc_types import SECTION, CrossReferenceError, plain, sources
+from link_gnatdoc_types import CrossReferenceError, native_page, sources
 from verify_core_source_view import ALI_DIR, ali_bodies
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -54,34 +53,32 @@ def audit(root, ali_dir=ALI_DIR):
     source_map = sources(root / 'src')
     pages, problems = {}, []
     for path in sorted((root / 'obj/docs/native/api').glob('*.html')):
-        text = path.read_text(encoding='utf-8')
-        heading = re.findall(r'<h1>([^<]+)</h1>', text)
-        if path.name == 'index.html':
+        try:
+            result = native_page(path, source_map, pages)
+        except CrossReferenceError as error:
+            problems.append(str(error))
             continue
-        key = heading[0].lower()
-        if key not in source_map:
-            problems.append(f'native page without a public package: {heading[0]}')
+        if result is None:
             continue
-        source, rows, seen = source_map[key], [], set()
+        key, _, matches, _ = result
+        source, rows = source_map[key], []
         stem = source.path.stem
         has_body = source.path.with_suffix('.adb').is_file()
         bodies = ali_bodies(root, stem, ali_dir) if has_body else {}
-        for section in SECTION.finditer(text):
-            raw = html.unescape(plain(strip_highlighting(section[3])))
-            try:
-                declaration = source.match(raw)
-            except CrossReferenceError as error:
-                problems.append(str(error))
+        required = {(d['start'], d['column']): d for d in direct(source)}
+        for location, (section, raw, declaration) in matches.items():
+            if location not in required:
+                problems.append(f'unexpected native declaration: {declaration["scope"]} '
+                                f'({source.path.name}:{location[0]}:{location[1]})')
                 continue
-            seen.add((declaration['start'], declaration['column']))
             row = {'name': declaration['name'], 'anchor': section[1],
-                   'kind': kind_of(declaration, raw), 'line': declaration['start']}
+                   'kind': kind_of(declaration, html.unescape(raw)), 'line': declaration['start']}
             if row['kind'] in ('callable', 'operator'):
                 row['body_lines'] = sorted(bodies.get(
                     (declaration['start'], declaration['name'].casefold()), ()))
             rows.append(row)
-        for d in direct(source):
-            if (d['start'], d['column']) not in seen:
+        for location, d in required.items():
+            if location not in matches:
                 problems.append(f'undocumented public declaration: {d["scope"]} (line {d["start"]})')
         pages[key] = {'title': source.title, 'nested': source.package != source.library,
                       'instance': source.instance, 'specification': source.path.name,

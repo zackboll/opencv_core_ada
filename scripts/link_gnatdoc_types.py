@@ -260,46 +260,76 @@ def sources(root):
     return result
 
 
-def pages_and_targets(api, source_map):
+def native_page(path, source_map, pages):
+    """Validate one page before publishing any of its matches or type targets."""
     from highlight_gnatdoc_ada import strip_highlighting
-    pages, targets = {}, {}
-    for path in sorted(api.glob('*.html')):
-        text = path.read_text(encoding="utf-8")
-        headings = re.findall(r"<h1>([^<]+)</h1>", text)
-        if path.name == 'index.html':
-            continue
-        require(len(headings) == 1, f"unexpected package heading: {path.name}")
-        package = headings[0].lower()
-        require('internal' not in package.split('.'), "internal package published")
-        require(package in source_map and package not in pages,
-                f"unknown/duplicate public package: {package}")
-        sections = list(SECTION.finditer(text))
-        require(len(sections) == text.count('<pre class=ada-code-snippet>'),
-                f"unexpected snippet structure: {path.name}")
-        ids = re.findall(r'\bid=([^ >]+)', text)
-        require(len(ids) == len(set(ids)), f"duplicate native anchor: {path.name}")
-        source = source_map[package]
-        pages[package] = (path, text, sections)
-        documented = {}
-        for section in sections:
+
+    text = path.read_text(encoding="utf-8")
+    if path.name == 'index.html':
+        require(not re.search(r'</?(?:h1|h4|pre|code)\b', text, re.I),
+                'unexpected package or declaration in index.html')
+        return None
+    headings = re.findall(r"<h1>(" + NAME + r")</h1>", text)
+    require(len(headings) == 1 and len(re.findall(r'</?h1\b', text, re.I)) == 2,
+            f"unexpected package heading: {path.name}")
+    package = headings[0].lower()
+    require('internal' not in package.split('.'), f"internal package published: {package}")
+    require(package in source_map and package not in pages,
+            f"unknown/duplicate public package: {package} ({path.name})")
+
+    sections = list(SECTION.finditer(text))
+    # A changed wrapper must not make an extra declaration invisible. Plain
+    # <pre><code> examples in GNATdoc prose are not declaration snippets.
+    prose = SECTION.sub('', text)
+    prose = re.sub(r'<pre><code>[^<]*</code></pre>', '', prose)
+    require(len(sections) == text.count('<pre class=ada-code-snippet>') and
+            not re.search(r'</?(?:h4|pre|code)\b', prose, re.I),
+            f"unexpected snippet structure: {package} ({path.name})")
+    ids = set()
+    for value in re.findall(r'''\bid\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)''', text, re.I):
+        anchor = html.unescape(value.strip('"\''))
+        require(anchor not in ids, f"duplicate native anchor: {package}#{anchor}")
+        ids.add(anchor)
+
+    source = source_map[package]
+    documented, targets = {}, {}
+    for section in sections:
+        require(re.fullmatch(r'[A-Za-z0-9_-]+', section[1]),
+                f'invalid native anchor: {package}.{section[2]}#{section[1]}')
+        try:
             raw = plain(strip_highlighting(section[3]))
             declaration = source.match(raw)
-            require(declaration['name'].lower() == html.unescape(section[2]).lower(),
-                    f"heading/declaration mismatch: {package}.{section[2]}")
-            documented.setdefault((declaration['start'], declaration['column']),
-                                  []).append(section[2])
-            type_header = re.match(r"\s*(type|subtype)\s+(" + IDENT + r")\b",
-                                   html.unescape(raw), re.I)
-            if not type_header or declaration['scope'].startswith('generic '):
-                continue
+        except CrossReferenceError as error:
+            raise CrossReferenceError(f'{package}.{section[2]}#{section[1]}: {error}') from error
+        require(declaration['name'].lower() == html.unescape(section[2]).lower(),
+                f"heading/declaration mismatch: {package}.{section[2]} "
+                f"declares {declaration['name']}")
+        type_header = re.match(r"\s*(type|subtype)\s+(" + IDENT + r")\b",
+                               html.unescape(raw), re.I)
+        if type_header and not declaration['scope'].startswith('generic '):
             require(type_header[2].lower() == section[2].lower(),
-                    "type heading/profile mismatch")
+                    f"type heading/profile mismatch: {package}.{section[2]}")
             identity = package + '.' + type_header[2].lower()
             require(identity not in targets, f"conflicting type identity: {identity}")
             targets[identity] = (path.name, section[1])
-        for names in documented.values():
-            require(len(names) == 1,
-                    f"one declaration for two native sections: {package}.{names[0]}")
+        # Package-local: overloads have distinct defining source positions.
+        location = declaration['start'], declaration['column']
+        require(location not in documented,
+                f"one declaration for two native sections: {package}.{section[2]} "
+                f"({source.path.name}:{location[0]}:{location[1]})")
+        documented[location] = (section, raw, declaration)
+    return package, text, documented, targets
+
+
+def pages_and_targets(api, source_map):
+    pages, targets = {}, {}
+    for path in sorted(api.glob('*.html')):
+        result = native_page(path, source_map, pages)
+        if result is None:
+            continue
+        package, text, matches, local = result
+        pages[package] = (path, text, [section for section, _, _ in matches.values()])
+        targets.update(local)
     return pages, targets
 
 
