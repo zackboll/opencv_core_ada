@@ -57,7 +57,10 @@ PROTECTED = {
     # CORE-COMPAT-510-001-R1: 7 further shim anchors moved +75 lines by the
     # exact signed-zero correction; unique matches, start/end only
     # (relinked from 635a5e0b60bcaac6ddd222069c4591b7187c4622).
-    "docs/core-api-coverage.json": "8ec579a4a3f2f16f701f1b45371018df9e4e774d",
+    # CORE-DEPTH-001: 66 local start/end pairs relinked from
+    # 8ec579a4a3f2f16f701f1b45371018df9e4e774d; no evidence text,
+    # fingerprints, classifications or upstream records changed.
+    "docs/core-api-coverage.json": "450a94e67afbe0dfd9b67da68fe0f61d59168b2e",
     "docs/core-api-discovery-blockers.json": "47116f1da39c5ea14b8163c4042c80c1ee441a69",
     "docs/core-api-discovery-review.json": "dc208b0ae3965d95203cd6ad0a1973fe209fff98",
     "docs/core-api-header-manifest.json": "eeb25bcc0ddb690b9cba1b0dffee4ba87c6528a5",

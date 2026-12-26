@@ -29,8 +29,35 @@ package OpenCV.Core is
    --  @enum Float64 IEEE binary64 floating-point channel values.
    --  @enum Float16 IEEE binary16 channel values, exposed as Float16_Value
    --  bit patterns. Operation support for this depth is operation-specific.
+   --  @enum BFloat16 Raw bfloat16 (OpenCV 5.0 onward).
+   --  @enum Bool One native Boolean byte (OpenCV 5.0 onward).
+   --  @enum UInt64 Unsigned 64-bit integer (OpenCV 5.0 onward).
+   --  @enum Int64 Signed 64-bit integer (OpenCV 5.0 onward).
+   --  @enum UInt32 Unsigned 32-bit integer (OpenCV 5.0 onward).
+   --  @enum Float8_E4M3FN Raw E4M3FN (OpenCV 5.1 onward).
+   --  @enum Float8_E4M3FNUZ Raw E4M3FNUZ (OpenCV 5.1 onward).
    type Depth_Type is
-     (UInt8, Int8, UInt16, Int16, Int32, Float32, Float64, Float16);
+     (UInt8, Int8, UInt16, Int16, Int32, Float32, Float64, Float16,
+      BFloat16, Bool, UInt64, Int64, UInt32, Float8_E4M3FN, Float8_E4M3FNUZ);
+
+   --  Tests dense Mat storage availability, not algorithm support. Create and
+   --  Convert_To raise OpenCV_Error for unavailable depths. OpenCV 5 accepts
+   --  at most 128 channels; the public 4.x channel range is unchanged.
+   --  @param Depth Per-channel representation to query.
+   --  @return True if the linked native release supports this Mat depth.
+   function Is_Depth_Available (Depth : Depth_Type) return Boolean;
+
+   --  Exact CV_16BF encoding (sign, eight exponent bits, seven fraction bits).
+   --  Values are bits, not numbers. Use Mat.Convert_To for native rounding.
+   type BFloat16_Value is mod 2 ** 16 with Size => 16;
+
+   --  Exact CV_8F_E4M3FN encoding, including signed zero and NaNs. Use
+   --  Mat.Convert_To for numerical conversion, not a modular type conversion.
+   type Float8_E4M3FN_Value is mod 2 ** 8 with Size => 8;
+
+   --  Exact CV_8F_E4M3FNUZ encoding (one zero; 16#80# means NaN). Use
+   --  Mat.Convert_To for numerical conversion.
+   type Float8_E4M3FNUZ_Value is mod 2 ** 8 with Size => 8;
 
    --  Norm reduced by Mat.Norm over the selected elements into a single
    --  Long_Float. Compare Normalize_Kind, which selects a normalization
@@ -5390,6 +5417,28 @@ package OpenCV.Core is
    --  @exception OpenCV_Error Native failure or invalid/oversized text result.
    function Native_Build_Information return String;
 private
+
+   --  Checks native availability and translates a depth to the stable ABI.
+   --  @param Value Requested depth.
+   --  @return Unpacked binding identifier.
+   function To_C_Depth
+     (Value : Depth_Type) return OpenCV.Internal.C_API.C_Int32;
+
+   --  Decodes native metadata after shim translation.
+   --  @param Value Unpacked binding identifier.
+   --  @return Public depth corresponding to Value.
+   function From_C_Depth
+     (Value : OpenCV.Internal.C_API.C_Int32) return Depth_Type;
+
+   --  Storage width, independent of native availability.
+   --  @param Depth Channel representation.
+   --  @return Number of bytes per channel.
+   function Channel_Bytes (Depth : Depth_Type) return Positive is
+     (case Depth is
+         when UInt8 | Int8 | Bool | Float8_E4M3FN | Float8_E4M3FNUZ => 1,
+         when UInt16 | Int16 | Float16 | BFloat16 => 2,
+         when Int32 | Float32 | UInt32 => 4,
+         when Float64 | UInt64 | Int64 => 8);
 
    type Float16_Value is record
       Bits : Interfaces.Unsigned_16 := 0;

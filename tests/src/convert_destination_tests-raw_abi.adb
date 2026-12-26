@@ -1,4 +1,5 @@
 with AUnit.Assertions;
+with OpenCV.Core;
 with OpenCV.Internal.C_API;
 
 package body Convert_Destination_Tests.Raw_ABI is
@@ -71,6 +72,13 @@ package body Convert_Destination_Tests.Raw_ABI is
       end Unchanged;
 
       procedure Run (Source, Destination : Handle) is
+         --  The old invalid identifier 8 is CV_16BF on OpenCV 5.
+         First_Invalid : constant C.C_Int32 :=
+           (if OpenCV.Core.Is_Depth_Available (OpenCV.Core.Float8_E4M3FN)
+            then 15
+            elsif OpenCV.Core.Is_Depth_Available (OpenCV.Core.BFloat16)
+            then 13
+            else 8);
       begin
          Assert
            (Convert (Null_Handle, Destination, 5, 2.0, 3.0)
@@ -83,7 +91,8 @@ package body Convert_Destination_Tests.Raw_ABI is
             "null destination rejects");
          Unchanged (Destination);
          Unchanged (Source);
-         for Invalid of C.C_Int32_Array'(-1, 8, C.C_Int32'Last) loop
+         for Invalid of C.C_Int32_Array'(-1, First_Invalid, C.C_Int32'Last)
+         loop
             Assert
               (Convert (Source, Destination, Invalid, 2.0, 3.0)
                = C.Error_Invalid_Argument,
