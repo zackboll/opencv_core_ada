@@ -7,6 +7,7 @@ with OpenCV.Core;
 with OpenCV.Core.Affine_Transforms;
 with OpenCV.Core.Fixed_Matrices;
 with OpenCV.Core.Generic_Affine_Transforms;
+with OpenCV.Core.Generic_Dual_Quaternions;
 with OpenCV.Core.Generic_Matrix_Vector_Products;
 with OpenCV.Core.Generic_Quaternions;
 with OpenCV.Core.Vectors;
@@ -305,6 +306,18 @@ begin
       package Pose_Velocities is new
         Poses.Free_Vectors (Velocities, Velocity_Products);
       package Metres is new Poses.Homogeneous (Matrix_4, [others => m]);
+      package Dual_Parts is new OpenCV.Core.Vectors (Length, 4);
+      package Rigid is new
+        OpenCV.Core.Generic_Dual_Quaternions
+          (Mks_Type,
+           DCM,
+           Axes,
+           Attitude,
+           Positions,
+           Position_Products,
+           Poses,
+           Dual_Parts,
+           [others => m]);
       Pose  : constant Poses.Transform :=
         Poses.From_Rotation_Matrix
           ([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]],
@@ -325,6 +338,21 @@ begin
         or else abs (Metres.To_Matrix (Pose) (0, 3) - 5.0) > 1.0E-6
       then
          raise Program_Error with "installed generic affine failed";
+      end if;
+      if Rigid.Is_Available then
+         declare
+            Value    : constant Rigid.Rigid_Transform :=
+              Rigid.From_Affine (Pose);
+            Restored : constant Rigid.Rigid_Transform :=
+              Rigid.From_Coefficients (Rigid.Coefficients (Value));
+            Offset   : constant Positions.Vector :=
+              Rigid.Translation (Restored);
+         begin
+            if abs (Offset (0) - 5.0 * m) > 1.0E-5 * m then
+               raise Program_Error
+                 with "installed dimensioned dual quaternion";
+            end if;
+         end;
       end if;
    end;
    Ada.Text_IO.Put_Line ("opencv_core installed Mat consumer ok");

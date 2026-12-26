@@ -120,6 +120,12 @@ jobs:
               echo "=== CORE-QUAT-001 native quaternion probe and actual-shim controls ==="
               sh scripts/run_quaternion_probes.sh
 
+              echo "=== CORE-DUALQUAT-001 native and actual-shim controls ==="
+              sh scripts/run_dualquat_probes.sh
+              alr -C tests -n exec -- gprbuild -P probes/dualquat_examples.gpr -p
+              tests/bin/dualquat_example
+              tests/bin/dimensional_dualquat_example
+
               echo "=== CORE-AFFINE-001 native affine probe, shim controls and example ==="
               sh scripts/run_affine_probes.sh
               alr -C tests -n exec -- gprbuild -P probes/affine_example.gpr -p
