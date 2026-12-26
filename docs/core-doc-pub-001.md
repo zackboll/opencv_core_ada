@@ -114,6 +114,77 @@ changed, and every gate was run again. In that second run the historical
 comparison first refused input left by the first run; it passed once acquired
 afresh.
 
+## CORE-DOC-PUB-001-R1: standalone audit (P2)
+
+Reproduced at `083cd9c8cc853293ba9ccd40995d48218b8c1468` (tree
+`bd4d5bcfe845e34c5d852b81d1f88fb02fba2724`). Each run copied the authentic
+fixture (Git tree `ae2ac5cdd1d5160e9ae4d0e95c9e72d37a97a721`) to a separate
+root, with the ALI files under `obj/development`. The unmodified command and
+`pages_and_targets()` agreed only on the positive control. Counts below are
+specification matches / unique callable body matches, **not** published links.
+
+| Change to Demo.Operators | Reviewed audit: exit, matches, problems | Reviewed `pages_and_targets()` | R1 audit: exit, diagnostic |
+| --- | --- | --- | --- |
+| None | 0, 40 / 19, 0 | accepted | 0, 10 packages, 40 / 19, 0 problems |
+| Repeat `"abs"` with an ID of 64 `f`s | 0, 41 / 20, 0 | one declaration for two native sections | 1, `demo.operators."abs"` at `demo-operators.ads:58:13` |
+| Replace only its heading with `"not"` | 0, 40 / 19, 0 | heading/declaration mismatch | 1, `demo.operators."not" declares "abs"` |
+| Copy page to `second.html` | 0, 40 / 19, 0 | unknown/duplicate public package | 1, duplicate `demo.operators` in `second.html` |
+
+The original `--json` SHA-256 was
+`3d719a4adf46f231b3f1733b8a3ef91b787b180d7c6f4dc97054f8bacc9e6997`
+for the repeated section and
+`1dcbb066cb364d0520c27392eb54fa5e3c0a6b7fef4a0846ecb305926669dfb5`
+for **each** other input. The audit appended every matching profile, used
+a set only to find omissions and overwrote pages by package name. Its own
+HTML scan ignored headings and skipped unrecognized sections.
+
+Both consumers now use `native_page`. It checks the package, snippet
+structure, anchors, headings and unique defining positions before returning
+any matches. A position is a line and column within the matched package's
+specification, not a name or a profile shared across nested units. The audit
+also rejects matches outside the direct declaration inventory and checks the
+reverse direction. Rejected pages contribute no partial counts; a later
+duplicate cannot replace an accepted page. A report with problems is not a
+qualification. Plain prose examples on the feature branches are not sections.
+
+`StandaloneAudit` passed one positive and 22 negative controls. Each negative
+requires exit 1, empty stderr and the identity-specific problem on stdout and
+in JSON. The tests run Python with `-S` and cover the three reproductions,
+missing/ambiguous/malformed headings, unknown/internal packages, the reserved
+index, duplicate or malformed anchors, type identities, unmatched profiles,
+orphaned, altered or malformed snippets, a component incorrectly promoted to
+a declaration, and missing declarations and pages. The positive checks include
+overloaded operators, repeated nested `Scale`, formals and the specification
+renaming `Scaled` (no unique body).
+
+### R1 qualification identities
+
+Tooling commit `5979c276396c66b44a1898d7d8bf9a5c03f4fa56`, tree
+`c3cf726b12d89a46f2640d2c4a497b0e14da7c2d`, `scripts` tree
+`309e267c5b2cc797579b2d6d6b3e35d43185be99`. The evidence-only successor
+is identified by this record and that parent. Refreshed `origin/main` is
+`7f87dd9b2d39d381c92c06596c75243b47123a19` (tree
+`e91ce4b63c2d9688eecc0bcdb3c8710b0ac7ec37`), an ancestor. Thus the exact
+prospective tree is the successor's own tree; the PR delivery report records
+the final commit and `git merge-tree --write-tree` result outside that tree.
+
+| Read-only diagnostic input | Git tree | Packages | Matches | Unique bodies | Problems |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Refreshed main above | `e91ce4b63c2d9688eecc0bcdb3c8710b0ac7ec37` | 195 | 1,293 | 1,070 / 1,071 | 0 |
+| #108 `b232fc7bd7926caa8e0909ba5723520dec291a9e` | `f60ef90f38647eb62bee92d295b999fdea2d39e8` | 201 | 1,378 | 1,132 / 1,134 | 0 |
+| #109 `aaff5f5770c63cd29928402842ba76efa2b87f77` | `ff573fff33eff5d9c42c42609abe05da2188077c` | 207 | 1,450 | 1,185 / 1,187 | 0 |
+
+The two detached feature inputs use their recorded native output and ALI
+evidence. Neither branch was updated or qualified for publication. The API
+audit (`--allow-incomplete`) and portable scope checks passed on all three.
+The refreshed baseline generated with zero warnings. Exact-tree gates are
+the full Python suite, both historical comparisons, the oracles and two
+independent generations against that baseline (197 native and 573 published
+files, 1,287 specification and 724 body destinations). `git diff --check`
+is clean for R1. Comparing the entire PR against main also reports the seven
+original compiler-produced `.ali` final blank lines, unchanged from review;
+the fixture has not been edited or exempted from whitespace checks.
+
 ## Not solved here
 
 - **PR #108 and #109 remain blocked.** Their source inventory pins need a
