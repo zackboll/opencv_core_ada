@@ -79,8 +79,9 @@ with full code generation for binary32 and binary64 on GNAT 12.2 and 16.1.
 The proof-of-concept controls reject velocity coefficients at the conversion
 boundary and a time unit at the generic instance. A second group of controls
 exercises the public generic itself: accepts the MKS example and rejects a
-wrong dual dimension, a time unit and a length-three coefficient package.
-All seven controls pass on both GNAT 12.2 and GNAT 16.1.
+wrong dual dimension, a time unit, a length-three coefficient package and a
+range-constrained floating subtype. All eight controls pass on both GNAT 12.2
+and GNAT 16.1.
 
 ## Ada interface and invariants
 

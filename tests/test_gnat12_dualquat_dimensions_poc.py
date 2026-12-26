@@ -92,6 +92,20 @@ class PublicDualquatDimensionTests(CompileControl):
         self.assertNotEqual(result.returncode, 0, result.stderr)
         self.assertIn("does not match formal", result.stderr)
 
+    def test_public_instance_rejects_constrained_rotation_precision(self):
+        source = self.EXAMPLE.read_text().replace(
+            "package Matrices is new", "subtype Narrow is Mks_Type range -2.0 .. 2.0;\n"
+            "   package Matrices is new", 1,
+        )
+        # Force a constrained subtype through the shared quaternion instance.
+        source = source.replace("(Mks_Type, 3, 3)", "(Narrow, 3, 3)")
+        source = source.replace("(Mks_Type, 3)", "(Narrow, 3)")
+        source = source.replace("(Mks_Type, Matrices, Directions)",
+                                "(Narrow, Matrices, Directions)")
+        result = self.compile(source, self.EXAMPLE.name)
+        self.assertNotEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Real_Type must not have a range constraint", result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
