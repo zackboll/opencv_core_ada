@@ -347,6 +347,10 @@ opencv_core_status invalid_argument(const char *message) noexcept {
     return OPENCV_CORE_ERROR_INVALID_ARGUMENT;
 }
 
+constexpr const char *channel_range_error =
+    CV_CN_MAX == 128 ? "channels must be in the range 1 .. 128"
+                     : "channels must be in the range 1 .. 512";
+
 std::pair<size_t, size_t> roi_byte_spans(const cv::Mat &value) {
     return {static_cast<size_t>(value.data - value.datastart),
             static_cast<size_t>(value.dataend - value.datastart)};
@@ -3142,7 +3146,7 @@ opencv_core_mat_create_2d(int32_t rows, int32_t columns, int32_t depth,
     // outside 1 .. CV_CN_MAX produce a wrapped or truncated type before
     // OpenCV sees the request.
     if (channels < 1 || channels > CV_CN_MAX) {
-        return invalid_argument("channels outside native type encoding");
+        return invalid_argument(channel_range_error);
     }
 
     int opencv_depth = 0;
@@ -3202,7 +3206,7 @@ opencv_core_mat_create_nd(int32_t ndims, const int32_t *sizes, int32_t depth,
     // outside 1 .. CV_CN_MAX produce a wrapped or truncated type before
     // OpenCV sees the request.
     if (channels < 1 || channels > CV_CN_MAX) {
-        return invalid_argument("channels outside native type encoding");
+        return invalid_argument(channel_range_error);
     }
 
     int opencv_depth = 0;
@@ -3257,7 +3261,7 @@ opencv_core_mat_create_external_2d(int32_t rows, int32_t columns,
     // outside 1 .. CV_CN_MAX produce a wrapped or truncated type before
     // OpenCV sees the request.
     if (channels < 1 || channels > CV_CN_MAX) {
-        return invalid_argument("channels outside native type encoding");
+        return invalid_argument(channel_range_error);
     }
 
     int opencv_depth = 0;
@@ -3327,7 +3331,7 @@ opencv_core_status opencv_core_mat_create_external_2d_strided(
     // outside 1 .. CV_CN_MAX produce a wrapped or truncated type before
     // OpenCV sees the request.
     if (channels < 1 || channels > CV_CN_MAX) {
-        return invalid_argument("channels outside native type encoding");
+        return invalid_argument(channel_range_error);
     }
 
     int opencv_depth = 0;
@@ -3473,7 +3477,7 @@ opencv_core_mat_create_external_nd(int32_t ndims, const int32_t *sizes,
     // outside 1 .. CV_CN_MAX produce a wrapped or truncated type before
     // OpenCV sees the request.
     if (channels < 1 || channels > CV_CN_MAX) {
-        return invalid_argument("channels outside native type encoding");
+        return invalid_argument(channel_range_error);
     }
 
     // ABI safety: every accepted shape has at least one element, so a null
@@ -3613,7 +3617,7 @@ opencv_core_status opencv_core_mat_create_external_nd_strided(
     // outside 1 .. CV_CN_MAX produce a wrapped or truncated type before
     // OpenCV sees the request.
     if (channels < 1 || channels > CV_CN_MAX) {
-        return invalid_argument("channels outside native type encoding");
+        return invalid_argument(channel_range_error);
     }
 
     for (int32_t index = 0; index < ndims; ++index) {
@@ -8476,7 +8480,7 @@ opencv_core_mat_reshape(const opencv_core_mat_handle *source, int32_t channels,
     // Values outside 1 .. CV_CN_MAX would wrap that encoding before OpenCV
     // reports an unsupported reshape.
     if (channels < 1 || channels > CV_CN_MAX) {
-        return invalid_argument("channels outside native type encoding");
+        return invalid_argument(channel_range_error);
     }
 
     try {
@@ -8539,7 +8543,7 @@ opencv_core_mat_reshape_nd(const opencv_core_mat_handle *source,
     // explicitly at the stable C ABI, independent of OpenCV's CV_Assert
     // checks (which run in both Debug and Release builds).
     if (channels < 1 || channels > CV_CN_MAX) {
-        return invalid_argument("channels outside native type encoding");
+        return invalid_argument(channel_range_error);
     }
 
     if (ndims < 2) {

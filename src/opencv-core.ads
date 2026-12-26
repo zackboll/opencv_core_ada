@@ -5418,11 +5418,21 @@ package OpenCV.Core is
    function Native_Build_Information return String;
 private
 
+   --  Checks native availability and translates a depth to the stable ABI.
+   --  @param Value Requested depth.
+   --  @return Unpacked binding identifier.
    function To_C_Depth
      (Value : Depth_Type) return OpenCV.Internal.C_API.C_Int32;
+
+   --  Decodes native metadata after shim translation.
+   --  @param Value Unpacked binding identifier.
+   --  @return Public depth corresponding to Value.
    function From_C_Depth
      (Value : OpenCV.Internal.C_API.C_Int32) return Depth_Type;
 
+   --  Storage width, independent of native availability.
+   --  @param Depth Channel representation.
+   --  @return Number of bytes per channel.
    function Channel_Bytes (Depth : Depth_Type) return Positive is
      (case Depth is
          when UInt8 | Int8 | Bool | Float8_E4M3FN | Float8_E4M3FNUZ => 1,
