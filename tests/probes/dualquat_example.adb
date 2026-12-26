@@ -1,12 +1,11 @@
 with Ada.Text_IO;
-with OpenCV; use OpenCV;
 with OpenCV.Core.Dual_Quaternions;
 with OpenCV.Core.Quaternions;
 
 procedure Dualquat_Example is
    package D renames OpenCV.Core.Dual_Quaternions;
    package Poses renames D.Float64;
-   use type Float64_Value;
+   use type OpenCV.Float64_Value;
    Origin : constant D.Vec64.Vector := (others => 0.0);
 begin
    if not Poses.Is_Available then

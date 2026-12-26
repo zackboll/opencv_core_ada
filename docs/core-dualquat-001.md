@@ -76,9 +76,11 @@ back. A dimensionless interpolation weight never carries a translation unit.
 `tests/probes/dualquat_dimensions_poc.adb` uses an explicit length unit and
 caller-supplied `Vectors` instances in `System.Dim.Generic_Mks`. It compiles
 with full code generation for binary32 and binary64 on GNAT 12.2 and 16.1.
-The corresponding compile controls reject velocity coefficients at the
-conversion boundary and a time unit at the generic instance. This is not yet
-the public interface or a test of the installed Ada library.
+The proof-of-concept controls reject velocity coefficients at the conversion
+boundary and a time unit at the generic instance. A second group of controls
+exercises the public generic itself: accepts the MKS example and rejects a
+wrong dual dimension, a time unit and a length-three coefficient package.
+All seven controls pass on both GNAT 12.2 and GNAT 16.1.
 
 ## Ada interface and invariants
 
@@ -138,11 +140,42 @@ Compilable examples: `tests/probes/dualquat_example.adb` and
 Official ada-gnatdoc-enhancer
 [v0.1.11](https://github.com/zackboll/ada-gnatdoc-enhancer/releases/tag/v0.1.11)
 exists as a non-prerelease with wheel, source archive, checksums and provenance.
-Its presence is not an enhanced-publication pass. No gate or documentation
-campaign was changed, and native GNATdoc has not been run for any new binding.
+Its presence is not an enhanced-publication pass. The unchanged repository
+gate still uses v0.1.10. On candidate `c19e969`, GNATdoc 26.0.0 produced 212
+HTML pages with zero warnings. The checked-in gate then failed during source
+staging: the local declaration index treats the convenience package renames as
+nested scopes (`unclosed Ada scope`). The inherited pin and enhancer gaps have
+not been requalified. No gate or independent campaign was changed.
+
+The exact source and authentic GNATdoc output, including generated compiler
+configuration and the full gate log, are archived with SHA-256 checksums in
+`/home/zboll/git/opencv/core-dualquat-001-evidence/publication-c19e969`.
 
 Native logs are in `/home/zboll/git/opencv/core-dualquat-001-evidence`. The
 systemd unit `core-dualquat-001-native.service` had a two-CPU quota, 4 GiB
 memory ceiling and 15-minute wall-clock limit. Read the terminal summary with
 `tail /home/zboll/git/opencv/core-dualquat-001-evidence/native-summary.log`;
 its completion marker is `DUALQUAT_NATIVE_CAMPAIGN_DONE status=0`.
+
+## Implementation qualification
+
+- Candidate: `c19e969bb063f2875eafb145f756c1191be6ca52`
+- Tree: `605de2d3e14a5df98f64ce57a9e1d270f5943859`
+- Host ABI comparison: 693 exports, all 688 retained, five added. No
+  public semantic validation is duplicated in the C++ shim. The new shim
+  guards check null pointers and dispatch; range scaling is adaptation of
+  native algorithms, not public policy.
+- API coverage audit in snapshot mode (`--allow-incomplete`) passed. This
+  does not certify exhaustive Core coverage or change the pinned inventory.
+- No new SPARK units. The new boundary and stream handling are ordinary Ada;
+  GNATprove was not run against them.
+
+The lane matrix is supervised by `core-dualquat-001-qualification.service`
+with an eight-CPU quota, a 14 GiB memory ceiling and a 110-minute deadline.
+It runs at most two lanes concurrently. For progress use
+`journalctl --user -u core-dualquat-001-qualification.service -n 30` or
+`tail -f /home/zboll/git/opencv/core-dualquat-001-evidence/qualification-summary.log`.
+The terminal marker is `DUALQUAT_QUALIFICATION_DONE`, with per-gate exit
+codes in each lane's evidence. `supervisor_exit=0` means the harness completed,
+not that every gate passed. The separate checkout-free consumer reports
+`DUALQUAT_DEBIAN12_DONE` in `debian12-summary.log`.
