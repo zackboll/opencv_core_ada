@@ -14,10 +14,10 @@ PROBE = ROOT / "tests" / "probes" / "dualquat_dimensions_poc.adb"
 COMPILER = os.environ.get("ADA_COMPILER", "gcc-12")
 
 
-class DualquatDimensionTests(unittest.TestCase):
-    def compile(self, source):
+class CompileControl(unittest.TestCase):
+    def compile(self, source, name=PROBE.name):
         with tempfile.TemporaryDirectory() as directory:
-            probe = Path(directory) / PROBE.name
+            probe = Path(directory) / name
             probe.write_text(source)
             return subprocess.run(
                 [COMPILER, "-c", "-gnatwa", "-gnatwe", f"-I{ROOT / 'src'}",
@@ -25,6 +25,8 @@ class DualquatDimensionTests(unittest.TestCase):
                 cwd=directory, capture_output=True, text=True, check=False,
             )
 
+
+class DualquatDimensionTests(CompileControl):
     def test_length_coefficients_and_unit(self):
         result = self.compile(PROBE.read_text())
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -52,6 +54,43 @@ class DualquatDimensionTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0, result.stderr)
         self.assertIn("dimensions mismatch in array aggregate", result.stderr)
         self.assertIn("expected dimension [L], found [T]", result.stderr)
+
+
+class PublicDualquatDimensionTests(CompileControl):
+    EXAMPLE = ROOT / "tests" / "probes" / "dimensional_dualquat_example.adb"
+
+    def control(self, old=None, new=None):
+        source = self.EXAMPLE.read_text()
+        if old is not None:
+            self.assertIn(old, source)
+            source = source.replace(old, new)
+        return self.compile(source, self.EXAMPLE.name)
+
+    def test_public_mks_instance(self):
+        result = self.control()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_public_instance_rejects_wrong_dual_dimension(self):
+        source = self.EXAMPLE.read_text().replace("(Length, 4)", "(Speed, 4)")
+        # Keep the example's coefficient comparison valid for the mutated
+        # dimension, so only the generic boundary can reject the instance.
+        source = source.replace(
+            "abs (Coeff.Dual (1) - 0.5 * m) > 1.0E-12 * m",
+            "abs (Coeff.Dual (1) - 0.5 * m / s) > 1.0E-12 * m / s",
+        )
+        result = self.compile(source, self.EXAMPLE.name)
+        self.assertNotEqual(result.returncode, 0, result.stderr)
+        self.assertIn("dimensions mismatch in assignment", result.stderr)
+
+    def test_public_instance_rejects_wrong_unit(self):
+        result = self.control("0.001 * m", "0.001 * s")
+        self.assertNotEqual(result.returncode, 0, result.stderr)
+        self.assertIn("expected dimension [L], found [T]", result.stderr)
+
+    def test_public_instance_rejects_incompatible_vector_package(self):
+        result = self.control("(Length, 4)", "(Length, 3)")
+        self.assertNotEqual(result.returncode, 0, result.stderr)
+        self.assertIn("does not match formal", result.stderr)
 
 
 if __name__ == "__main__":

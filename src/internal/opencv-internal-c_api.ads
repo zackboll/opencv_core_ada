@@ -5847,4 +5847,56 @@ package OpenCV.Internal.C_API is
      Convention    => C,
      External_Name => "opencv_core_affine3_linear_singular_values";
 
+   type Float32_Dualquat is record
+      Real, Dual : Float32_Quaternion;
+   end record
+   with Convention => C;
+
+   type Float64_Dualquat is record
+      Real, Dual : Float64_Quaternion;
+   end record
+   with Convention => C;
+
+   pragma Compile_Time_Error
+     (Float32_Dualquat'Size /= 256 or else Float64_Dualquat'Size /= 512,
+      "C dual quaternion size mismatch");
+
+   type Dualquat_Operation is
+     (DQ_Add, DQ_Subtract, DQ_Scale, DQ_Divide, DQ_Multiply,
+      DQ_Conjugate, DQ_Norm, DQ_Normalize, DQ_Inverse, DQ_Encode,
+      DQ_Sclerp, DQ_Blend)
+   with Size => 32, Convention => C;
+
+   function Dualquat_Available return C_UInt8
+   with Import, Convention => C,
+     External_Name => "opencv_core_dualquat_available";
+
+   function Float32_Dualquat_Evaluate
+     (Op          : Dualquat_Operation;
+      Left, Right : access constant Float32_Dualquat;
+      Scalar      : C_Float32;
+      Result      : access Float32_Dualquat) return Status
+   with Import, Convention => C,
+     External_Name => "opencv_core_float32_dualquat_evaluate";
+
+   function Float64_Dualquat_Evaluate
+     (Op          : Dualquat_Operation;
+      Left, Right : access constant Float64_Dualquat;
+      Scalar      : C_Float64;
+      Result      : access Float64_Dualquat) return Status
+   with Import, Convention => C,
+     External_Name => "opencv_core_float64_dualquat_evaluate";
+
+   function Float32_Dualquat_Translation
+     (Value  : access constant Float32_Dualquat;
+      Result : access Float32_Vec3) return Status
+   with Import, Convention => C,
+     External_Name => "opencv_core_float32_dualquat_translation";
+
+   function Float64_Dualquat_Translation
+     (Value  : access constant Float64_Dualquat;
+      Result : access Float64_Vec3) return Status
+   with Import, Convention => C,
+     External_Name => "opencv_core_float64_dualquat_translation";
+
 end OpenCV.Internal.C_API;

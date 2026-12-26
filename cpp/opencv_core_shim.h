@@ -3808,6 +3808,46 @@ OPENCV_CORE_DECLARE_AFFINE3_API(opencv_core_float64_affine3,
 opencv_core_status opencv_core_affine3_linear_singular_values(
     const opencv_core_float64_matx33 *linear, opencv_core_float64_vec3 *out);
 
+/* Dual quaternion value operands. Each part is WXYZ. No native layout,
+ * ownership or allocation crosses the boundary. Outputs are zeroed on
+ * failure and must not overlap inputs. */
+typedef struct {
+    opencv_core_float32_quaternion real, dual;
+} opencv_core_float32_dualquat;
+typedef struct {
+    opencv_core_float64_quaternion real, dual;
+} opencv_core_float64_dualquat;
+
+#define OPENCV_CORE_DQ_ADD 0
+#define OPENCV_CORE_DQ_SUBTRACT 1
+#define OPENCV_CORE_DQ_SCALE 2
+#define OPENCV_CORE_DQ_DIVIDE 3
+#define OPENCV_CORE_DQ_MULTIPLY 4
+#define OPENCV_CORE_DQ_CONJUGATE 5
+#define OPENCV_CORE_DQ_NORM 6
+#define OPENCV_CORE_DQ_NORMALIZE 7
+#define OPENCV_CORE_DQ_INVERSE 8
+#define OPENCV_CORE_DQ_ENCODE 9
+#define OPENCV_CORE_DQ_SCLERP 10
+#define OPENCV_CORE_DQ_BLEND 11
+
+/* Encode consumes (rotation, pure translation) as its left operand. For
+ * interpolation both operands are unit, already in the same hemisphere.
+ * The right pointer is mandatory, even for unary operations. */
+uint8_t opencv_core_dualquat_available(void);
+opencv_core_status opencv_core_float32_dualquat_evaluate(
+    int32_t op, const opencv_core_float32_dualquat *left,
+    const opencv_core_float32_dualquat *right, float scalar,
+    opencv_core_float32_dualquat *out);
+opencv_core_status opencv_core_float64_dualquat_evaluate(
+    int32_t op, const opencv_core_float64_dualquat *left,
+    const opencv_core_float64_dualquat *right, double scalar,
+    opencv_core_float64_dualquat *out);
+opencv_core_status opencv_core_float32_dualquat_translation(
+    const opencv_core_float32_dualquat *value, opencv_core_float32_vec3 *out);
+opencv_core_status opencv_core_float64_dualquat_translation(
+    const opencv_core_float64_dualquat *value, opencv_core_float64_vec3 *out);
+
 #ifdef __cplusplus
 }
 #endif

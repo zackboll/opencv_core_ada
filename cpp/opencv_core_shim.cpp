@@ -17442,3 +17442,142 @@ opencv_core_status opencv_core_affine3_linear_singular_values(
 } // extern "C"
 
 #undef OPENCV_CORE_DEFINE_AFFINE3_API
+
+#if OPENCV_CORE_SHIM_HAS_QUATERNION && __has_include(<opencv2/core/dualquaternion.hpp>)
+#define OPENCV_CORE_SHIM_HAS_DUALQUAT 1
+#include <opencv2/core/dualquaternion.hpp>
+#else
+#define OPENCV_CORE_SHIM_HAS_DUALQUAT 0
+#endif
+
+namespace {
+
+template <typename T> struct dualquat_abi;
+template <> struct dualquat_abi<float> { using type = opencv_core_float32_dualquat; };
+template <> struct dualquat_abi<double> { using type = opencv_core_float64_dualquat; };
+
+static_assert(sizeof(opencv_core_float32_dualquat) == 32 &&
+              offsetof(opencv_core_float32_dualquat, dual) == 16 &&
+              sizeof(opencv_core_float64_dualquat) == 64 &&
+              offsetof(opencv_core_float64_dualquat, dual) == 32,
+              "dual quaternion coefficient layout mismatch");
+
+#if OPENCV_CORE_SHIM_HAS_DUALQUAT
+template <typename T> struct dualquat_ops {
+    using ABI = typename dualquat_abi<T>::type;
+    using Q = quaternion_ops<T>;
+    using D = cv::DualQuat<T>;
+
+    static D in(const ABI &value) {
+        return D::createFromQuat(Q::in(value.real), Q::in(value.dual));
+    }
+    static ABI out(const D &value) {
+        return {Q::out(value.getRealPart()), Q::out(value.getDualPart())};
+    }
+    static D scaled_operation(int32_t op, const D &value) {
+        // OpenCV computes the operation, with each part scaled independently
+        // into native range to protect the squared norm and mixed products.
+        const auto real = value.getRealPart();
+        const auto dual = value.getDualPart();
+        const int r = quaternion_exponent(real);
+        const int d = quaternion_exponent(dual);
+        const D bounded = D::createFromQuat(quaternion_scaled(real, -r),
+                                           quaternion_scaled(dual, -d));
+        if (op == OPENCV_CORE_DQ_NORM) {
+            const D result = bounded.norm();
+            return D::createFromQuat(quaternion_scaled(result.getRealPart(), r),
+                                     quaternion_scaled(result.getDualPart(), d));
+        }
+        if (op == OPENCV_CORE_DQ_NORMALIZE) {
+            const D result = bounded.normalize();
+            return D::createFromQuat(result.getRealPart(),
+                                     quaternion_scaled(result.getDualPart(), d - r));
+        }
+        const D result = bounded.inv();
+        return D::createFromQuat(quaternion_scaled(result.getRealPart(), -r),
+                                 quaternion_scaled(result.getDualPart(), d - 2 * r));
+    }
+    static ABI evaluate(int32_t op, const ABI &left, const ABI &right, T scalar) {
+        const D l = in(left), r = in(right);
+        switch (op) {
+        case OPENCV_CORE_DQ_ADD: return out(l + r);
+        case OPENCV_CORE_DQ_SUBTRACT: return out(l - r);
+        case OPENCV_CORE_DQ_SCALE: return out(l * scalar);
+        case OPENCV_CORE_DQ_DIVIDE: return out(l / scalar);
+        case OPENCV_CORE_DQ_MULTIPLY: return out(l * r);
+        case OPENCV_CORE_DQ_CONJUGATE: return out(l.conjugate());
+        case OPENCV_CORE_DQ_NORM:
+        case OPENCV_CORE_DQ_NORMALIZE:
+        case OPENCV_CORE_DQ_INVERSE: return out(scaled_operation(op, l));
+        case OPENCV_CORE_DQ_ENCODE:
+            // Match createFromAngleAxisTrans, but halve first to avoid
+            // overflowing the intermediate unhalved product.
+            return out(D::createFromQuat(l.getRealPart(),
+                                         (l.getDualPart() * T(0.5)) * l.getRealPart()));
+        case OPENCV_CORE_DQ_SCLERP:
+            return out(D::sclerp(l, r, scalar, false, cv::QUAT_ASSUME_UNIT));
+        case OPENCV_CORE_DQ_BLEND:
+            return out(D::dqblend(l, r, scalar, cv::QUAT_ASSUME_UNIT));
+        default: throw std::invalid_argument("unknown dual quaternion operation");
+        }
+    }
+    static typename quaternion_abi<T>::vec3 translation(const ABI &value) {
+        const D q = in(value);
+        const int d = quaternion_exponent(q.getDualPart());
+        const D bounded = D::createFromQuat(q.getRealPart(),
+                                            quaternion_scaled(q.getDualPart(), -d));
+        const auto t = bounded.getTranslation(cv::QUAT_ASSUME_UNIT);
+        return Q::out(cv::Vec<T, 3>(std::ldexp(t[0], d), std::ldexp(t[1], d),
+                                    std::ldexp(t[2], d)));
+    }
+};
+#endif
+
+template <typename T, typename Out, typename Operation, typename... Inputs>
+opencv_core_status dualquat_call(Out *out, Operation operation,
+                                 const Inputs *...inputs) noexcept {
+    clear_error();
+    if (out == nullptr) return invalid_argument("out must not be null");
+    *out = Out{};
+    if (!((inputs != nullptr) && ...))
+        return invalid_argument("dual quaternion operand must not be null");
+#if OPENCV_CORE_SHIM_HAS_DUALQUAT
+    try {
+        *out = operation(dualquat_ops<T>{});
+        return OPENCV_CORE_OK;
+    } catch (...) {
+        return translate_current_exception();
+    }
+#else
+    static_cast<void>(operation);
+    set_error("Dual quaternion operations require OpenCV headers with cv::DualQuat (4.5.2 or newer)");
+    return OPENCV_CORE_ERROR_OPENCV;
+#endif
+}
+
+} // namespace
+
+extern "C" {
+uint8_t opencv_core_dualquat_available(void) {
+    return OPENCV_CORE_SHIM_HAS_DUALQUAT ? 1u : 0u;
+}
+
+#define OPENCV_CORE_DEFINE_DUALQUAT_API(T, p)                                 \
+    opencv_core_status p##_evaluate(                                          \
+        int32_t op, const dualquat_abi<T>::type *left,                         \
+        const dualquat_abi<T>::type *right, T scalar,                          \
+        dualquat_abi<T>::type *out) {                                         \
+        return dualquat_call<T>(out, [&](auto ops) {                           \
+            return ops.evaluate(op, *left, *right, scalar);                   \
+        }, left, right);                                                     \
+    }                                                                        \
+    opencv_core_status p##_translation(                                       \
+        const dualquat_abi<T>::type *value, quaternion_abi<T>::vec3 *out) {     \
+        return dualquat_call<T>(out, [&](auto ops) {                           \
+            return ops.translation(*value);                                  \
+        }, value);                                                           \
+    }
+OPENCV_CORE_DEFINE_DUALQUAT_API(float, opencv_core_float32_dualquat)
+OPENCV_CORE_DEFINE_DUALQUAT_API(double, opencv_core_float64_dualquat)
+#undef OPENCV_CORE_DEFINE_DUALQUAT_API
+} // extern "C"

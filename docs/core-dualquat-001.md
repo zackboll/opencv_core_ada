@@ -1,7 +1,7 @@
-# CORE-DUALQUAT-001 — native dual quaternion audit
+# CORE-DUALQUAT-001 — native dual quaternions and rigid transformations
 
-**Status: audit and dimensional proof of concept only.** No binding API, new
-C ABI symbol, qualification claim or pull request yet.
+**Status: implementation; qualification in progress.** The native audit below
+records the behavior of the unwrapped OpenCV library.
 
 The local branch `feature/core-dualquat-001` starts at the independently verified
 head of draft PR #109, branch `corrective/core-affine-001-r2`:
@@ -79,6 +79,59 @@ with full code generation for binary32 and binary64 on GNAT 12.2 and 16.1.
 The corresponding compile controls reject velocity coefficients at the
 conversion boundary and a time unit at the generic instance. This is not yet
 the public interface or a test of the installed Ada library.
+
+## Ada interface and invariants
+
+`OpenCV.Core.Dual_Quaternions.Float32` and `.Float64` expose the two native
+precisions. The parent package accepts the existing native quaternion and
+affine types. `OpenCV.Core.Generic_Dual_Quaternions` uses the caller's existing
+quaternion, direction cosine matrix, position vector and affine instances.
+Instantiate `Free_Vectors` with the caller's velocity or acceleration instance
+for a static change of frame; translation is never applied to those quantities.
+Motion of the frame itself is not modeled.
+
+`Dual_Quaternion` is a general pair of coefficients, not a pose. The private
+`Rigid_Transform` stores a normalized quaternion and the exact position vector.
+Its default is the identity. In the rigid-to-coefficient direction it encodes
+`d = (0,t)*r/2`; the inverse conversion checks unit length and orthogonality
+and then extracts translation natively. `q` and `-q` are different coefficient
+values for the same pose when both parts change sign. A coefficient round trip
+is numerical, not necessarily bit-exact. Compose applies the first operand
+first; multiplication applies its right operand first. Affine conversion
+rejects non-rigid linear parts according to the existing rotation tolerance;
+it does not silently project a scale, shear, or reflection into a rotation.
+
+`Sclerp` follows the native screw motion and `Blend` is normalized linear
+blending of two poses. Both align the end quaternion to the start hemisphere,
+return the stored start at fraction zero and the sign-aligned finish at one.
+An exactly half-turn tie does not prescribe a unique path. These operations
+check their native output before constructing a rigid map. Generalized
+blending, pitch parametrization, exponentiation and logarithms are not bound.
+
+Native norms, normalization and inversion use power-of-two range scaling;
+non-finite intermediates or final values that cannot be represented raise
+`OpenCV_Error`. The unit check bounds the error in squared norm by `2e-6`
+(binary32) or `2e-13` (binary64). The orthogonality check uses the same bound
+after scaling the dual part by its largest magnitude. Native translation
+units must be positive, finite and equal on the three axes. Underflow and
+rounding of the coefficients can lose small quantities; interpolation or
+conversion through native coefficients may reject extreme poses even when
+the stored typed translation is finite. The generic rejects constrained
+floating subtypes and unsupported representations through its matching
+quaternion instance; it does not claim to enforce assignments to additional
+caller subtypes outside the package.
+
+Streams encode seven native-precision Ada scalars: quaternion WXYZ, then
+translation XYZ in application units. This is not a portable wire format;
+writer and reader must agree on precision, scalar stream format and units.
+`Read` and `Input` reject a nonunit rotation or non-finite component with
+`Ada.IO_Exceptions.Data_Error`; truncation raises `End_Error`. `Read` does
+not change its target when validation fails. This validation does not require
+OpenCV and remains in force with ordinary Ada checks suppressed.
+
+Compilable examples: `tests/probes/dualquat_example.adb` and
+`tests/probes/dimensional_dualquat_example.adb`. Build with
+`alr -C tests -n exec -- gprbuild -P probes/dualquat_examples.gpr -p`.
 
 ## Publication and evidence
 

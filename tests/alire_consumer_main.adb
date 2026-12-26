@@ -4,6 +4,7 @@ with Ada.Text_IO;
 with OpenCV;
 with OpenCV.Core;
 with OpenCV.Core.Affine_Transforms;
+with OpenCV.Core.Dual_Quaternions;
 with OpenCV.Core.Fixed_Matrices;
 with OpenCV.Core.Float32_Access;
 with OpenCV.Core.Float32_Vec3;
@@ -125,6 +126,24 @@ begin
             Again : constant Axes.Vector := Attitude.Rotate (Q, Start);
          begin
             Require (abs (Again (1) - 1.0) <= 1.0E-6, "quaternion rotation");
+         end;
+      end if;
+   end;
+   declare
+      package D renames OpenCV.Core.Dual_Quaternions;
+      package Rigid renames D.Float32;
+   begin
+      if Rigid.Is_Available then
+         declare
+            Value : constant Rigid.Rigid_Transform :=
+              Rigid.From_Rotation_Translation
+                (D.Quat32.Identity, (2.0, 0.0, 0.0));
+            Mid   : constant Rigid.Rigid_Transform :=
+              Rigid.Sclerp (Rigid.Identity, Value, 0.5);
+         begin
+            Require
+              (abs (Rigid.Translation (Mid) (0) - 1.0) < 1.0E-6,
+               "native dual quaternion midpoint");
          end;
       end if;
    end;

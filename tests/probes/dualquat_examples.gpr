@@ -1,0 +1,14 @@
+with "../../opencv_core.gpr";
+
+project Dualquat_Examples is
+   for Source_Dirs use (".");
+   for Source_Files use ("dualquat_example.adb", "dimensional_dualquat_example.adb");
+   for Object_Dir use "../obj/dualquat-examples";
+   for Exec_Dir use "../bin";
+   for Create_Missing_Dirs use "True";
+   for Main use ("dualquat_example.adb", "dimensional_dualquat_example.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use ("-gnatwa", "-gnatwe", "-gnatVa", "-gnateF");
+   end Compiler;
+end Dualquat_Examples;
