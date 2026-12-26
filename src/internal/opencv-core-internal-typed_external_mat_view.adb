@@ -36,11 +36,7 @@ package body OpenCV.Core.Internal.Typed_External_Mat_View is
         Expected_Element_Bits,
         Buffer_Array'Component_Size,
         Native_Element_Alignment,
-        (case Required_Depth is
-           when UInt8 | Int8             => 1,
-           when UInt16 | Int16 | Float16 => 2,
-           when Int32 | Float32          => 4,
-           when Float64                  => 8));
+        Channel_Bytes (Required_Depth));
 
    procedure Raise_Invalid_View (Message : String) is
    begin
@@ -76,18 +72,6 @@ package body OpenCV.Core.Internal.Typed_External_Mat_View is
            (OpenCV_Error'Identity, Operation & " failed: " & Diagnostic);
       end if;
    end Raise_On_Error;
-
-   function To_C_Depth
-     (Value : Depth_Type) return OpenCV.Internal.C_API.C_Int32
-   is (case Value is
-         when UInt8   => OpenCV.Internal.C_API.Depth_UInt8,
-         when Int8    => OpenCV.Internal.C_API.Depth_Int8,
-         when UInt16  => OpenCV.Internal.C_API.Depth_UInt16,
-         when Int16   => OpenCV.Internal.C_API.Depth_Int16,
-         when Int32   => OpenCV.Internal.C_API.Depth_Int32,
-         when Float32 => OpenCV.Internal.C_API.Depth_Float32,
-         when Float64 => OpenCV.Internal.C_API.Depth_Float64,
-         when Float16 => OpenCV.Internal.C_API.Depth_Float16);
 
    function Expected_Byte_Count
      (Element_Count : Natural) return OpenCV.Internal.C_API.C_UInt64

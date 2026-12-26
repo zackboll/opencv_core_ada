@@ -292,9 +292,30 @@ package body OpenCV.Core is
       end;
    end To_Float16;
 
+   function Is_Depth_Available (Depth : Depth_Type) return Boolean is
+   begin
+      if Depth <= Float16 then
+         return True;
+      end if;
+      declare
+         Version : constant String := Native_Version_String;
+         First : constant Positive := Version'First;
+      begin
+         return Version'Length >= 4
+           and then Version (First .. First + 1) = "5."
+           and then (Depth <= UInt32
+                     or else Version (First + 2 .. First + 3) /= "0.");
+      end;
+   end Is_Depth_Available;
+
    function To_C_Depth
      (Value : Depth_Type) return OpenCV.Internal.C_API.C_Int32
-   is (case Value is
+   is
+   begin
+      if not Is_Depth_Available (Value) then
+         raise OpenCV_Error with "unavailable native depth: " & Value'Image;
+      end if;
+      return (case Value is
          when UInt8   => OpenCV.Internal.C_API.Depth_UInt8,
          when Int8    => OpenCV.Internal.C_API.Depth_Int8,
          when UInt16  => OpenCV.Internal.C_API.Depth_UInt16,
@@ -302,7 +323,15 @@ package body OpenCV.Core is
          when Int32   => OpenCV.Internal.C_API.Depth_Int32,
          when Float32 => OpenCV.Internal.C_API.Depth_Float32,
          when Float64 => OpenCV.Internal.C_API.Depth_Float64,
-         when Float16 => OpenCV.Internal.C_API.Depth_Float16);
+         when Float16 => OpenCV.Internal.C_API.Depth_Float16,
+         when BFloat16 => OpenCV.Internal.C_API.Depth_BFloat16,
+         when Bool => OpenCV.Internal.C_API.Depth_Bool,
+         when UInt64 => OpenCV.Internal.C_API.Depth_UInt64,
+         when Int64 => OpenCV.Internal.C_API.Depth_Int64,
+         when UInt32 => OpenCV.Internal.C_API.Depth_UInt32,
+         when Float8_E4M3FN => OpenCV.Internal.C_API.Depth_Float8_E4M3FN,
+         when Float8_E4M3FNUZ => OpenCV.Internal.C_API.Depth_Float8_E4M3FNUZ);
+   end To_C_Depth;
 
    function To_C_Norm_Kind
      (Value : Norm_Kind) return OpenCV.Internal.C_API.C_Int32
@@ -458,6 +487,16 @@ package body OpenCV.Core is
          when OpenCV.Internal.C_API.Depth_Float16 =>
             return Float16;
 
+         when OpenCV.Internal.C_API.Depth_BFloat16 => return BFloat16;
+         when OpenCV.Internal.C_API.Depth_Bool => return Bool;
+         when OpenCV.Internal.C_API.Depth_UInt64 => return UInt64;
+         when OpenCV.Internal.C_API.Depth_Int64 => return Int64;
+         when OpenCV.Internal.C_API.Depth_UInt32 => return UInt32;
+         when OpenCV.Internal.C_API.Depth_Float8_E4M3FN =>
+            return Float8_E4M3FN;
+         when OpenCV.Internal.C_API.Depth_Float8_E4M3FNUZ =>
+            return Float8_E4M3FNUZ;
+
          when others                              =>
             Ada.Exceptions.Raise_Exception
               (OpenCV_Error'Identity,
@@ -558,8 +597,16 @@ package body OpenCV.Core is
       end;
    end Create;
 
+   procedure Require_Arithmetic (Depth : Depth_Type) is
+   begin
+      if Depth in Bool | Float8_E4M3FN | Float8_E4M3FNUZ then
+         raise OpenCV_Error with "unsupported arithmetic: " & Depth'Image;
+      end if;
+   end Require_Arithmetic;
+
    procedure Validate_Arithmetic_Compatibility (Left, Right : Mat) is
    begin
+      Require_Arithmetic (Left.Depth);
       if Left.Rows /= Right.Rows then
          Ada.Exceptions.Raise_Exception
            (OpenCV_Error'Identity,
@@ -587,6 +634,7 @@ package body OpenCV.Core is
 
    procedure Validate_Arithmetic_Compatibility (Left, Right : UMat) is
    begin
+      Require_Arithmetic (Left.Depth);
       if Left.Rows /= Right.Rows then
          Ada.Exceptions.Raise_Exception
            (OpenCV_Error'Identity,
@@ -613,6 +661,7 @@ package body OpenCV.Core is
       Left_Dimensions  : constant Natural := Left.Dimension_Count;
       Right_Dimensions : constant Natural := Right.Dimension_Count;
    begin
+      Require_Arithmetic (Left.Depth);
       if Left_Dimensions /= Right_Dimensions then
          Ada.Exceptions.Raise_Exception
            (OpenCV_Error'Identity,
@@ -646,6 +695,7 @@ package body OpenCV.Core is
    procedure Validate_Add_Weighted_Compatibility (Left, Right : UMat) is
       Left_Dimensions : constant Natural := Left.Dimension_Count;
    begin
+      Require_Arithmetic (Left.Depth);
       if Left_Dimensions /= Right.Dimension_Count then
          Ada.Exceptions.Raise_Exception
            (OpenCV_Error'Identity,
@@ -752,7 +802,7 @@ package body OpenCV.Core is
       if Self.Is_Empty or else Self.Dimension_Count /= 2 then
          raise OpenCV_Error with "scalar modes require nonempty 2-D Mat";
       end if;
-      if Self.Depth = Float16
+      if Self.Depth >= Float16
         or else Self.Channels > (if Comparison then 1 else 4)
       then
          raise OpenCV_Error with "unsupported scalar depth or channel count";
@@ -1566,6 +1616,7 @@ package body OpenCV.Core is
       Handle : aliased OpenCV.Internal.C_API.UMat_Handle :=
         OpenCV.Internal.C_API.Null_UMat_Handle;
    begin
+      Require_Arithmetic (Self.Depth);
       Raise_On_Error (Operation (Self.Handle, Handle'Access), Name);
       OpenCV.Internal.C_API.UMat_Destroy (Result.Handle);
       Result.Handle := Handle;
@@ -1581,6 +1632,7 @@ package body OpenCV.Core is
       Handle : aliased OpenCV.Internal.C_API.UMat_Handle :=
         OpenCV.Internal.C_API.Null_UMat_Handle;
    begin
+      Require_Arithmetic (Self.Depth);
       Validate_Mask (Self, Mask);
       Raise_On_Error
         (Operation (Self.Handle, Mask.Handle, Handle'Access), Name);
@@ -1799,6 +1851,7 @@ package body OpenCV.Core is
         OpenCV.Internal.C_API.Null_Mat_Handle;
       Status     : OpenCV.Internal.C_API.Status;
    begin
+      Require_Arithmetic (Self.Depth);
       Status :=
         OpenCV.Internal.C_API.Mat_Bitwise_Not (Self.Handle, New_Handle'Access);
       Raise_On_Error (Status, "Mat bitwise not operation");
@@ -1813,6 +1866,7 @@ package body OpenCV.Core is
         OpenCV.Internal.C_API.Null_Mat_Handle;
       Status     : OpenCV.Internal.C_API.Status;
    begin
+      Require_Arithmetic (Self.Depth);
       Validate_Mask (Self, Mask);
       Status :=
         OpenCV.Internal.C_API.Mat_Bitwise_Not_Masked
@@ -1902,6 +1956,7 @@ package body OpenCV.Core is
 
    procedure Bitwise_Not (Self : Mat; Destination : in out Mat) is
    begin
+      Require_Arithmetic (Self.Depth);
       if Destination.Temporary_View then
          raise OpenCV_Error with "temporary Mat cannot be a destination";
       end if;
@@ -1913,6 +1968,7 @@ package body OpenCV.Core is
 
    procedure Bitwise_Not (Self, Mask : Mat; Destination : in out Mat) is
    begin
+      Require_Arithmetic (Self.Depth);
       Validate_Mask (Self, Mask);
       if Destination.Temporary_View then
          raise OpenCV_Error with "temporary Mat cannot be a destination";
@@ -1985,6 +2041,7 @@ package body OpenCV.Core is
 
    procedure Bitwise_Not (Self : UMat; Destination : in out UMat) is
    begin
+      Require_Arithmetic (Self.Depth);
       Raise_On_Error
         (OpenCV.Internal.C_API.UMat_Bitwise_Not_Into
            (Self.Handle, Destination.Handle),
@@ -1993,6 +2050,7 @@ package body OpenCV.Core is
 
    procedure Bitwise_Not (Self, Mask : UMat; Destination : in out UMat) is
    begin
+      Require_Arithmetic (Self.Depth);
       Validate_Mask (Self, Mask);
       Raise_On_Error
         (OpenCV.Internal.C_API.UMat_Bitwise_Not_Masked_Into
@@ -6370,16 +6428,8 @@ package body OpenCV.Core is
       Generator.State := Interfaces.Unsigned_64 (C_State);
    end Fill_Normal;
 
-   function Shuffle_Element_Size (Self : Mat) return Mat_Size is
-      Channel_Bytes : constant Mat_Size :=
-        (case Self.Depth is
-           when UInt8 | Int8             => 1,
-           when UInt16 | Int16 | Float16 => 2,
-           when Int32 | Float32          => 4,
-           when Float64                  => 8);
-   begin
-      return Channel_Bytes * Mat_Size (Self.Channels);
-   end Shuffle_Element_Size;
+   function Shuffle_Element_Size (Self : Mat) return Mat_Size
+   is (Mat_Size (Channel_Bytes (Self.Depth)) * Mat_Size (Self.Channels));
 
    procedure Validate_Shuffle_Destination (Self : Mat) is
       Element_Bytes : Mat_Size;
@@ -9310,10 +9360,10 @@ package body OpenCV.Core is
          when UInt8 | Int8 | UInt16 | Int16 | Int32 | Float32 | Float64 =>
             null;
 
-         when Float16                                                   =>
+         when Float16 .. Depth_Type'Last =>
             Ada.Exceptions.Raise_Exception
               (OpenCV_Error'Identity,
-               "Arg reduction does not support Float16 Mats in OpenCV 4.10");
+               "Arg reduction requires UInt8 through Float64");
       end case;
    end Validate_Arg_Reduction_Input;
 

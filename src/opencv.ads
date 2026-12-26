@@ -41,6 +41,15 @@ package OpenCV is
    --  Signed 32-bit element value (CV_32S).
    subtype Int32_Value is Interfaces.Integer_32;
 
+   --  Unsigned 32-bit element value (CV_32U).
+   subtype UInt32_Value is Interfaces.Unsigned_32;
+
+   --  Unsigned 64-bit element value (CV_64U).
+   subtype UInt64_Value is Interfaces.Unsigned_64;
+
+   --  Signed 64-bit element value (CV_64S).
+   subtype Int64_Value is Interfaces.Integer_64;
+
    --  IEEE binary32 element value (CV_32F).
    subtype Float32_Value is Interfaces.IEEE_Float_32;
 

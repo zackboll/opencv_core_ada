@@ -1313,6 +1313,13 @@ package OpenCV.Internal.C_API is
    Depth_Float32 : constant C_Int32 := 5;
    Depth_Float64 : constant C_Int32 := 6;
    Depth_Float16 : constant C_Int32 := 7;
+   Depth_BFloat16 : constant C_Int32 := 8;
+   Depth_Bool : constant C_Int32 := 9;
+   Depth_UInt64 : constant C_Int32 := 10;
+   Depth_Int64 : constant C_Int32 := 11;
+   Depth_UInt32 : constant C_Int32 := 12;
+   Depth_Float8_E4M3FN : constant C_Int32 := 13;
+   Depth_Float8_E4M3FNUZ : constant C_Int32 := 14;
 
    LP_Unique         : constant C_Int32 := 0;
    LP_Multiple       : constant C_Int32 := 1;

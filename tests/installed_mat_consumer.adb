@@ -2,15 +2,27 @@ with Ada.Text_IO;
 with OpenCV;
 with OpenCV.Core;
 with OpenCV.Core.UInt8_Access;
+with OpenCV.Core.UInt64_Access;
 
 procedure Installed_Mat_Consumer is
    use OpenCV.Core;
    use type OpenCV.UInt8_Value;
+   use type OpenCV.UInt64_Value;
    Image          : Mat := Create (3, 4, (Depth => UInt8, Channels => 1));
    Survivor       : Mat;
    Native_Version : constant String := Native_Version_String;
    Native_Build   : constant String := Native_Build_Information;
 begin
+   if Is_Depth_Available (UInt64) then
+      declare
+         Wide : Mat := Create (1, 1, (UInt64, 1));
+      begin
+         UInt64_Access.Set (Wide, 0, 0, OpenCV.UInt64_Value'Last);
+         if UInt64_Access.Get (Wide, 0, 0) /= OpenCV.UInt64_Value'Last then
+            raise Program_Error with "installed UInt64 lost precision";
+         end if;
+      end;
+   end if;
    if Image.Is_Empty or else Image.Depth /= UInt8 or else Image.Channels /= 1
    then
       raise Program_Error with "installed Mat metadata failed";

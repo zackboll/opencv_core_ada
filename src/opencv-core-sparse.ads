@@ -2,6 +2,9 @@ with Ada.Finalization;
 private with OpenCV.Internal.C_API;
 
 package OpenCV.Core.Sparse is
+   --  This package supports only the original UInt8 through Float16 storage
+   --  depths. Extended dense depths raise OpenCV_Error, including conversion
+   --  targets and From_Dense sources.
    --  Runtime-typed sparse N-dimensional matrix backed by a native OpenCV
    --  cv::SparseMat. Unlike a dense Mat, only explicitly stored elements (the
    --  nodes) occupy memory and are visited by the reductions here; a missing
