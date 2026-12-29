@@ -129,16 +129,16 @@ begin
    --  operations exist and run the available ones.
    declare
       use OpenCV.Core.Tensors;
-      Source : Mat := Create ((2, 1, 3), (UInt8, 1));
+      Source : Mat := Create (Shape => [2, 1, 3], Element_Type => (UInt8, 1));
    begin
       Source.Set_To (OpenCV.Make_Scalar (5.0));
       if (Is_Available (Transposition)
-          and then Transpose_ND (Source, (3, 1, 2)).Shape
-                   /= Dimension_Array'(3, 2, 1))
+          and then Transpose_ND (Source, [3, 1, 2]).Shape
+                   /= Dimension_Array'[3, 2, 1])
         or else (Is_Available (Axis_Reversal)
                  and then Flip_ND (Source, 3).Shape /= Source.Shape)
         or else (Is_Available (Broadcasting)
-                 and then Broadcast (Source, (2, 4, 3)).Count_Non_Zero /= 24)
+                 and then Broadcast (Source, [2, 4, 3]).Count_Non_Zero /= 24)
       then
          raise Program_Error with "installed tensor operations failed";
       end if;

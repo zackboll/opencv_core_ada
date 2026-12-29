@@ -20,8 +20,9 @@ procedure Tensor_Example is
    end Require;
 
    --  Two images, three planes, four rows, five columns.
-   Batch   : Mat := Create ((2, 3, 4, 5), (Float32, 1));
-   Offsets : Mat := Create ((3, 1, 1), (Float32, 1));
+   Batch   : Mat :=
+     Create (Shape => (2, 3, 4, 5), Element_Type => (Float32, 1));
+   Offsets : Mat := Create (Shape => (3, 1, 1), Element_Type => (Float32, 1));
 begin
    Batch.Set_To (OpenCV.Make_Scalar (0.0));
    Offsets.Set_To (OpenCV.Make_Scalar (0.0));

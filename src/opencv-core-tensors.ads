@@ -24,13 +24,15 @@
 --        use OpenCV.Core;
 --        use OpenCV.Core.Tensors;
 --        --  Two images of 4 rows by 5 columns, with 3 planes each.
---        Batch   : constant Mat := Create ((2, 3, 4, 5), (Float32, 1));
+--        Batch   : constant Mat :=
+--          Create (Shape => (2, 3, 4, 5), Element_Type => (Float32, 1));
 --        --  Planes last: the shape is (2, 4, 5, 3).
 --        Last    : constant Mat := Transpose_ND (Batch, (1, 3, 4, 2));
 --        --  Each image mirrored left to right.
 --        Mirror  : constant Mat := Flip_ND (Batch, Axis => 4);
 --        --  One offset per plane, repeated over every image and position.
---        Offsets : constant Mat := Create ((3, 1, 1), (Float32, 1));
+--        Offsets : constant Mat :=
+--          Create (Shape => (3, 1, 1), Element_Type => (Float32, 1));
 --        Full    : constant Mat := Broadcast (Offsets, (2, 3, 4, 5));
 --     begin
 --        null;
