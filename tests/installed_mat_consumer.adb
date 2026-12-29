@@ -1,6 +1,7 @@
 with Ada.Text_IO;
 with OpenCV;
 with OpenCV.Core;
+with OpenCV.Core.Tensors;
 with OpenCV.Core.UInt8_Access;
 
 procedure Installed_Mat_Consumer is
@@ -122,6 +123,24 @@ begin
         or else Hamming_Pairwise_Norm (Left, Right, Two_Bits) /= 3.0
       then
          raise Program_Error with "installed numerical norms failed";
+      end if;
+   end;
+   --  CORE-TENSOR-001: the installed child package and shim agree on which
+   --  operations exist and run the available ones.
+   declare
+      use OpenCV.Core.Tensors;
+      Source : Mat := Create ((2, 1, 3), (UInt8, 1));
+   begin
+      Source.Set_To (OpenCV.Make_Scalar (5.0));
+      if (Is_Available (Transposition)
+          and then Transpose_ND (Source, (3, 1, 2)).Shape
+                   /= Dimension_Array'(3, 2, 1))
+        or else (Is_Available (Axis_Reversal)
+                 and then Flip_ND (Source, 3).Shape /= Source.Shape)
+        or else (Is_Available (Broadcasting)
+                 and then Broadcast (Source, (2, 4, 3)).Count_Non_Zero /= 24)
+      then
+         raise Program_Error with "installed tensor operations failed";
       end if;
    end;
    Ada.Text_IO.Put_Line ("opencv_core installed Mat consumer ok");

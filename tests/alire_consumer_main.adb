@@ -4,6 +4,7 @@ with Ada.Text_IO;
 with OpenCV;
 with OpenCV.Core;
 with OpenCV.Core.Float32_Access;
+with OpenCV.Core.Tensors;
 with OpenCV.Core.UInt8_Access;
 
 procedure Core_Consumer is
@@ -56,6 +57,26 @@ begin
       Require
         (Destination.Is_Empty and then Destination.Channels = 3,
          "empty insert channel");
+   end;
+   --  CORE-TENSOR-001: N-dimensional operations through the public package.
+   declare
+      use OpenCV.Core.Tensors;
+      Row : Mat := Create (1, 3, (Depth => UInt8, Channels => 1));
+   begin
+      Row.Set_To (OpenCV.Make_Scalar (0.0));
+      UInt8_Access.Set (Row, 0, 2, 9);
+      if Is_Available (Transposition) then
+         Require
+           (UInt8_Access.Get (Transpose_ND (Row, (2, 1)), 2, 0) = 9,
+            "transpose nd");
+      end if;
+      if Is_Available (Axis_Reversal) then
+         Require (UInt8_Access.Get (Flip_ND (Row, 2), 0, 0) = 9, "flip nd");
+      end if;
+      if Is_Available (Broadcasting) then
+         Require
+           (UInt8_Access.Get (Broadcast (Row, (4, 3)), 3, 2) = 9, "broadcast");
+      end if;
    end;
    Ada.Text_IO.Put_Line ("PASS core consumer");
 end Core_Consumer;

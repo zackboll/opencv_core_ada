@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased — N-dimensional transformations (CORE-TENSOR-001)
+
+See the [qualification record](docs/core-tensor-001.md).
+
+- **`OpenCV.Core.Tensors`.** `Transpose_ND` reorders the axes of a Mat,
+  `Flip_ND` reverses one axis and `Broadcast` expands a Mat to a larger
+  shape. Axes are numbered from 1, as in `Extent`. Every result owns its
+  storage.
+- **Availability.** `Is_Available` reports what the OpenCV release provides:
+  transposition from 4.6, axis reversal from 4.7, broadcasting from 4.9, and
+  transposition of multi-channel or non-continuous Mats from 5.1. An
+  unavailable operation raises `OpenCV_Error`.
+- **C ABI.** Four functions added; the existing 626 exports are unchanged.
+
 ## Unreleased — OpenCV 5.1 compatibility (CORE-COMPAT-510-001)
 
 - Supported range extended to **OpenCV 4.1 through 5.1**. No public Ada,
