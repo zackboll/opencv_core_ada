@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html class=main>
+<link rel=stylesheet href=gnatdoc.css><body class=content><h1>Demo.Kernels.Angles</h1><h2>Entities</h2><h3>Generic formal parameters</h3><ul><li><a href=#12418c57498d3e93c92290c088682ee31c95da69175e25a64c2bea122c18eb7b>Angle</a><li><a href=#3985e9581a0d660408468c7bc2a770d7b3bd01ae0aa30af20bda0e17e63d8e16>One</a><li><a href=#101ba6b493d660d1c18de005d33515bbd172e2b5786fe3d538aecb2e877426d5>Quantity</a></ul><h3>Record Types</h3><ul><li><a href=#4515dc699ff164b29c57c4ea9054bcd30a98c6e34dacde46cec8f79ef4308907>Rotation</a></ul><h3>Subprograms</h3><ul><li><a href=#86d13886e9274df86fc2dba558071aee90ee3e5d69bef712697c115d7f7d5edc>Scale</a><li><a href=#5fc56afb52a52ce3411d3e48b71092d350b0735821198af19b2f601f3a4b85ac>Turn</a></ul><h2>Description</h2><p>Second nested generic package; a formal repeats the name Quantity.<h4 id=12418c57498d3e93c92290c088682ee31c95da69175e25a64c2bea122c18eb7b>Angle</h4><pre class=ada-code-snippet><code>type Angle is digits &lt;>;
+</code></pre><p>Angle type.<h4 id=3985e9581a0d660408468c7bc2a770d7b3bd01ae0aa30af20bda0e17e63d8e16>One</h4><pre class=ada-code-snippet><code>One : Angle;
+</code></pre><p>Unit angle.<h4 id=101ba6b493d660d1c18de005d33515bbd172e2b5786fe3d538aecb2e877426d5>Quantity</h4><pre class=ada-code-snippet><code>with package Quantity is new Demo.Vectors (Angle, 3);
+</code></pre><h4 id=4515dc699ff164b29c57c4ea9054bcd30a98c6e34dacde46cec8f79ef4308907>Rotation</h4><pre class=ada-code-snippet><code>type Rotation is record
+   Value : Angle;
+end record;
+</code></pre><p>A turn.<h5>Record fields</h5><dl><dt>Value<dd><p>Amount.</dl><h4 id=86d13886e9274df86fc2dba558071aee90ee3e5d69bef712697c115d7f7d5edc>Scale</h4><pre class=ada-code-snippet><code>function Scale (Value : Item) return Item
+</code></pre><p>Same profile again.<h5>Parameters</h5><dl><dt>Value<dd><p>Operand.</dl><h5>Return Value</h5><dl><dd><p>The result.</dl><h4 id=5fc56afb52a52ce3411d3e48b71092d350b0735821198af19b2f601f3a4b85ac>Turn</h4><pre class=ada-code-snippet><code>function Turn (Value : Quantity.Vector) return Rotation
+</code></pre><p>Rotation about a vector.<h5>Parameters</h5><dl><dt>Value<dd><p>A vector.</dl><h5>Return Value</h5><dl><dd><p>The turn.</dl>

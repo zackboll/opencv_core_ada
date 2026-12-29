@@ -1,0 +1,94 @@
+V "GNAT Lib v16"
+A -gnatA
+A -gnat2022
+A -gnatwa
+A -gnatwe
+A -mtune=generic
+A -march=x86-64
+P SS ZX
+
+RN
+RV NO_FLOATING_POINT
+RV NO_SECONDARY_STACK
+RV NO_DYNAMIC_SIZED_OBJECTS
+RV NO_IMPLEMENTATION_PRAGMAS
+
+U demo.operators%b	demo-operators.adb	b78c01ac NE OO PK
+W demo%s		demo.ads		demo.ali
+Z system.concat_2%s	s-conca2.adb		s-conca2.ali
+Z system.img_flt%s	s-imgflt.ads		s-imgflt.ali
+Z system.secondary_stack%s  s-secsta.adb	s-secsta.ali
+
+U demo.operators%s	demo-operators.ads	77f51431 EE NE OO PK
+W demo%s		demo.ads		demo.ali
+
+D demo.ads		20261225045631 d4a8f961 demo%s
+D demo-operators.ads	20261225050007 a35ded50 demo.operators%s
+D demo-operators.adb	20261225050007 14d1ecfc demo.operators%b
+D system.ads		20260430083320 e2b7c99d system%s
+D s-conca2.ads		20260430083320 b5fb73f7 system.concat_2%s
+D s-imager.ads		20260430083320 45c7157d system.image_r%s
+D s-imageu.ads		20260430083320 95851461 system.image_u%s
+D s-imgflt.ads		20260430083320 d12816b5 system.img_flt%s
+D s-imguns.ads		20260430083320 34f2a7d6 system.img_uns%s
+D s-parame.ads		20260430083320 a1aeab5c system.parameters%s
+D s-powflt.ads		20260430083320 a51ab9b8 system.powten_flt%s
+D s-secsta.ads		20260430083320 578279f5 system.secondary_stack%s
+D s-stoele.ads		20260430083320 ccded4e8 system.storage_elements%s
+D s-unstyp.ads		20260430083320 fa2a7f59 system.unsigned_types%s
+G a e
+G c Z s b [Oadd demo__operators 21 13 none]
+G c Z s b [Osubtract demo__operators 27 13 none]
+G c Z s b [Osubtract demo__operators 32 13 none]
+G c Z s b [Oadd demo__operators 38 13 none]
+G c Z s b [Omultiply demo__operators 44 13 none]
+G c Z s b [Oeq demo__operators 53 13 none]
+G c Z s b [Oabs demo__operators 58 13 none]
+G c Z s b [image demo__operators 64 13 none]
+G c Z s b [Odivide demo__operators 68 13 none]
+G c Z s b [Oeq demo__operators 80 24 none]
+G c Z s s [metreIP demo__operators 7 9 none]
+G c Z s s [secondIP demo__operators 13 9 none]
+X 1 demo.ads
+2K9*Demo 6e9 2|3r9 82r5 3|1r14 42r5
+X 2 demo-operators.ads
+3K14*Operators 1|2k9 2|82l10 82e19 3|1b19 42l10 42t19
+7R9*Metre 9e14 21r32 21r46 27r32 27r46 32r26 32r40 46r15 46r29 58r28 58r42
+. 65r19 68r25 68r54 74r43 74r57 80r43 3|3r32 3r46 6r32 6r46 9r26 9r40 19r15
+. 19r29 28r28 28r42 32r19 36r25 36r54 39r43
+8f7*Value{float} 3|4m8 4r22 4r36 7m8 7r22 7r36 11m15 11r31 21m15 21r37 29m8
+. 29r27 34r14 37m8 37r22 40r13 40r27
+13R9*Second 15e14 38r32 38r47 53r32 3|14r32 14r47 25r32
+14f7*Value{float} 3|15m8 15r22 15r36 26r13 26r27
+21V14*"+"{7R9} 21>18 21>24 3|3b14
+21r18 Left{7R9} 3|4r17
+21r24 Right{7R9} 3|4r30
+27V14*"-"{7R9} 27>18 27>24 3|6b14
+27r18 Left{7R9} 3|7r17
+27r24 Right{7R9} 3|7r30
+32V14*"-"{7R9} 32>18 3|9b14 12l9 12t11
+32r18 Right{7R9} 3|9b18 11r25
+38V14*"+"{13R9} 38>18 38>24 3|14b14
+38r18 Left{13R9} 3|15r17
+38r24 Right{13R9} 3|15r30
+44V14*"*"{7R9} 45>7 46>7 74r72 3|17b14 22l9 22t11
+45f7 Left{float} 3|18b7 21r24
+46r7 Right{7R9} 3|19b7 21r31
+53V14*"="{boolean} 53>18 53>24 3|25b14
+53r18 Left{13R9} 3|26r8
+53r24 Right{13R9} 3|26r21
+58V14*"abs"{7R9} 58>20 3|28b14
+58r20 Right{7R9} 3|29r21
+64V13*Image{string} 65>7 66>7 3|31b13
+65r7 Value{7R9} 3|34r8
+66a7 Separator{string} 3|34r28
+68V14*"/"{7R9} 68>18 68>32 3|36b14
+68r18 Left{7R9} 3|37r17
+68f32 Right{float} 3|37r30
+74V13*Scaled=74:71{7R9}
+74f21 Left{float}
+74r35 Right{7R9}
+80V25*"="{boolean} 80>29 80>35 3|39b25
+80r29 Left{7R9} 3|40r8
+80r35 Right{7R9} 3|40r21
+

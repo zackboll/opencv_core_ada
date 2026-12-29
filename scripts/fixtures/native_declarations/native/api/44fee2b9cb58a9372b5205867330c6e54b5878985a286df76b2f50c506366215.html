@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html class=main>
+<link rel=stylesheet href=gnatdoc.css><body class=content><h1>Demo.Vectors</h1><h2>Entities</h2><h3>Generic formal parameters</h3><ul><li><a href=#2fc8f8f7475da2ec3ec170f2093394673ea3765a7acab40e1833295177ec1d60>Element_Type</a><li><a href=#36ccdd6ba1e2ca42f8a247da04dae6b0acc2eeb2007fb9f561f5bbca1261603b>Length</a></ul><h3>Array Types</h3><ul><li><a href=#df0c64b23d46e83e5316885d1bba649b486f2010b7b4cdd0bb1b495964434c4e>Vector</a></ul><h3>Subtypes</h3><ul><li><a href=#5ab66452728623cee74c4014ab8887b003595d094d0ff10cbd169f2317fe3f35>Component_Index</a></ul><h2>Description</h2><p>Component position.<h4 id=5ab66452728623cee74c4014ab8887b003595d094d0ff10cbd169f2317fe3f35>Component_Index</h4><pre class=ada-code-snippet><code>subtype Component_Index is Natural range 0 .. Length - 1;
+</code></pre><p>Component position.<h4 id=2fc8f8f7475da2ec3ec170f2093394673ea3765a7acab40e1833295177ec1d60>Element_Type</h4><pre class=ada-code-snippet><code>type Element_Type is private;
+</code></pre><p>Element type.<h4 id=36ccdd6ba1e2ca42f8a247da04dae6b0acc2eeb2007fb9f561f5bbca1261603b>Length</h4><pre class=ada-code-snippet><code>Length : Positive;
+</code></pre><p>Number of elements.<h4 id=df0c64b23d46e83e5316885d1bba649b486f2010b7b4cdd0bb1b495964434c4e>Vector</h4><pre class=ada-code-snippet><code>type Vector is array (Component_Index) of Element_Type;
+</code></pre><p>One vector.
