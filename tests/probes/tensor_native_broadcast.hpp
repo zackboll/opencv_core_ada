@@ -39,6 +39,11 @@ static void flip_cases() {
             cv::flipND(make({2, 0, 3}, CV_8UC1), result, axis);
             return accepted(result);
         });
+        run("flipND empty view (2,0,3) axis " + std::to_string(axis), [=] {
+            cv::Mat result;
+            cv::flipND(empty_view(), result, axis);
+            return accepted(result);
+        });
     }
     for (int axis = 0; axis < 5; ++axis)
         flip_case("rank5", {2, 1, 3, 2, 5}, axis, CV_64FC1);

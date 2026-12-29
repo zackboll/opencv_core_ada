@@ -135,6 +135,15 @@ inline std::string text(const Shape &shape) {
     return result + ")";
 }
 
+// An empty (2,0,3) header over caller-owned storage: unlike a new empty Mat,
+// its data pointer is not null. OpenCV rejects empty N-D ranges, so a Mat
+// view cannot produce this state.
+inline cv::Mat empty_view() {
+    static uchar storage[16] = {};
+    const int shape[] = {2, 0, 3};
+    return cv::Mat(3, shape, CV_8UC1, storage);
+}
+
 inline Shape shape_of(const cv::Mat &value) {
     return Shape(value.size.p, value.size.p + value.dims);
 }

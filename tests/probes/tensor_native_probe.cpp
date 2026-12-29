@@ -77,6 +77,19 @@ static void transpose_cases() {
             native_transpose(make({2, 0, 3}, CV_8UC1), order, result);
             return accepted(result);
         });
+    for (const Shape &order : std::vector<Shape>{{0, 1, 2}, {2, 1, 0}})
+        run("transposeND empty view (2,0,3) order " + text(order), [=] {
+            const cv::Mat source = empty_view();
+            cv::Mat result;
+            native_transpose(source, order, result);
+            return accepted(result);
+        });
+    run("empty view properties", [] {
+        const cv::Mat source = empty_view();
+        return "continuous=" + std::to_string(source.isContinuous()) +
+               " null=" + std::to_string(source.data == nullptr) +
+               " dims=" + std::to_string(source.dims);
+    });
     run("transposeND in-place (3,3,3)", [] {
         cv::Mat value = make({3, 3, 3}, CV_8UC1);
         const cv::Mat source = value.clone();

@@ -16852,8 +16852,8 @@ opencv_core_status tensor_call(const opencv_core_mat_handle *source,
         return invalid_argument("source Mat handle must not be null");
     try {
         // ABI safety: for a zero extent, transposeND before 5.1 divides by a
-        // zero element count, and flipND before 5.1 indexes the size and step
-        // tables of a destination that copyTo has released to rank zero.
+        // zero element count (SIGFPE), and flipND before 5.0 indexes the size
+        // and step tables of a destination that copyTo released to rank zero.
         if (source->value.empty())
             return invalid_argument("source Mat must not be empty");
         cv::Mat result;

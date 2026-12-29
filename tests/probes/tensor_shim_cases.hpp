@@ -29,6 +29,7 @@ static void abi_contract() {
                 "null source");
         reject("empty source", cv::Mat(), call, invalid);
         reject("zero extent", make({2, 0, 3}, CV_8UC1), call, invalid);
+        reject("empty view", empty_view(), call, invalid);
     }
 }
 
