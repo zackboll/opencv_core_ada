@@ -129,16 +129,25 @@ begin
    --  operations exist and run the available ones.
    declare
       use OpenCV.Core.Tensors;
-      Source : Mat := Create (Shape => [2, 1, 3], Element_Type => (UInt8, 1));
+      --  No array aggregates: GNAT 12 compiles this file as Ada 2012 and
+      --  GNAT 16 as Ada 2022, with warnings as errors.
+      Source : Mat := Create (1, 3, (UInt8, 1));
+      Target : constant Mat := Create (4, 3, (UInt8, 1));
+      Swap   : Axis_Permutation (1 .. 2);
    begin
-      Source.Set_To (OpenCV.Make_Scalar (5.0));
+      Swap (1) := 2;
+      Swap (2) := 1;
+      Source.Set_To (OpenCV.Make_Scalar (0.0));
+      OpenCV.Core.UInt8_Access.Set (Source, 0, 2, 5);
       if (Is_Available (Transposition)
-          and then Transpose_ND (Source, [3, 1, 2]).Shape
-                   /= Dimension_Array'[3, 2, 1])
+          and then OpenCV.Core.UInt8_Access.Get
+                     (Transpose_ND (Source, Swap), 2, 0) /= 5)
         or else (Is_Available (Axis_Reversal)
-                 and then Flip_ND (Source, 3).Shape /= Source.Shape)
+                 and then OpenCV.Core.UInt8_Access.Get
+                            (Flip_ND (Source, 2), 0, 0) /= 5)
         or else (Is_Available (Broadcasting)
-                 and then Broadcast (Source, [2, 4, 3]).Count_Non_Zero /= 24)
+                 and then Broadcast (Source, Target.Shape).Count_Non_Zero
+                          /= 4)
       then
          raise Program_Error with "installed tensor operations failed";
       end if;
