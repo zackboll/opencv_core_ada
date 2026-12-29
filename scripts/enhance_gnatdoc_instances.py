@@ -61,7 +61,7 @@ def qualified_instances():
 
 
 def title(source):
-    return re.search(r'\bpackage\s+(' + NAME + r')\s+is\b', source.code, re.I)[1]
+    return source.title
 
 
 def native_instance(source):

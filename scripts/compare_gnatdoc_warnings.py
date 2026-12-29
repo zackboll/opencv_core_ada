@@ -41,6 +41,12 @@ OBJECT_RE = re.compile(r"^(\s*)([A-Za-z][A-Za-z0-9_.]*)\s*:")
 NAME_AFTER_KEYWORD_RE = re.compile(
     r"\s*([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*)"
 )
+# An operator function is named by its designator, quotes included, exactly as
+# GNATdoc prints it in headings and diagnostics.
+OPERATOR_RE = re.compile(
+    r'\s*("(?:and|or|xor|not|abs|mod|rem|/=|<=|>=|\*\*|[=<>+\-&*/])")', re.I
+)
+FORMAL_UNIT_RE = re.compile(r"\s*with\s+(package|procedure|function)\b")
 
 
 class WarningComparisonError(Exception):
@@ -79,11 +85,16 @@ def code_tokens(line):
 
 
 def name_at(line, column):
-    """Return the identifier occupying a 1-based column, ignoring comments."""
+    """Return the identifier or operator designator at a 1-based column."""
     if line.lstrip().startswith("--"):
         return None
     if not (0 < column <= len(line)):
         return None
+    if line[column - 1] == '"' and re.search(
+        r"\bfunction\s+$", code_tokens(line[:column - 1])
+    ):
+        operator = OPERATOR_RE.match(line, column - 1)
+        return None if operator is None else operator.group(1)
     if column > 1 and (line[column - 2].isalnum() or line[column - 2] == "_"):
         return None
     if not (line[column - 1].isalpha() or line[column - 1] == "_"):
@@ -102,6 +113,41 @@ def _normalize(text):
     signature = re.sub(r"\s*:\s*", " : ", signature)
     signature = re.sub(r"\s*;", ";", signature)
     return re.sub(r"\s+", " ", signature).strip()
+
+
+def _declared_name(line, code, start, kind):
+    """Name after a declaration keyword, or None.
+
+    `code` has string literals blanked, so an operator designator is read from
+    the original line. Offsets agree there: only the keywords come before it.
+    """
+    match = NAME_AFTER_KEYWORD_RE.match(code[start:])
+    if match is None and kind == "function":
+        match = OPERATOR_RE.match(line[start:])
+    return None if match is None else match.group(1)
+
+
+def _designated(signature, name):
+    """Restore the operator designator that code_tokens blanked."""
+    if not name.startswith('"'):
+        return signature
+    return re.sub(r"\bfunction\b", lambda _: "function " + name, signature, count=1)
+
+
+def _nested_unit_header(lines, start):
+    """Line of the unit a nested `generic` introduces; formals come before it."""
+    depth = 0
+    formal = False
+    for cursor in range(start + 1, len(lines)):
+        code = code_tokens(lines[cursor])
+        header = HEADER_RE.match(code)
+        if (depth == 0 and not formal and header
+                and header.group(3) in ("package", "procedure", "function")):
+            return cursor
+        depth += code.count("(") - code.count(")")
+        if code.strip():
+            formal = code.split()[-1] == "with"
+    raise WarningComparisonError(f"line {start + 1}: generic without a unit")
 
 
 def _scope_name(stack):
@@ -131,6 +177,24 @@ def declaration_index(lines):
         header = HEADER_RE.match(code)
         component = None if header else OBJECT_RE.match(code)
         if header is None and component is None:
+            if code.strip() == "generic" and stack:
+                # A nested generic unit: its formals belong to that unit, never
+                # to the enclosing package, so index them here and move past.
+                unit = _nested_unit_header(lines, index)
+                unit_code = code_tokens(lines[unit])
+                unit_header = HEADER_RE.match(unit_code)
+                unit_name = _declared_name(
+                    lines[unit], unit_code, unit_header.end(), unit_header.group(3)
+                )
+                if unit_name is None:
+                    raise WarningComparisonError(f"line {unit + 1}: unnamed generic unit")
+                declarations.extend(
+                    _generic_formals(
+                        lines, index + 1, unit, f"{_scope_name(stack)}.{unit_name}."
+                    )
+                )
+                index = unit
+                continue
             if code.strip() == "generic":
                 pending_generic.append(index)
             else:
@@ -159,13 +223,12 @@ def declaration_index(lines):
             )
             index = end + 1
             continue
-        name_match = NAME_AFTER_KEYWORD_RE.match(code[header.end():])
-        if name_match is None:
+        kind = header.group(3)
+        name = _declared_name(lines[index], code, header.end(), kind)
+        if name is None:
             index += 1
             continue
-        name = name_match.group(1)
         column = lines[index].find(name, header.end()) + 1
-        kind = header.group(3)
         if kind == "package":
             scope = ".".join(item[1] for item in stack if item[0] == "package")
             qualified = f"{scope}.{name}" if scope else name
@@ -204,7 +267,7 @@ def declaration_index(lines):
                 f"line {index + 1}: {name}: {error}"
             ) from error
         end, signature, depth_at_end = _declaration_span(lines, index, kind)
-        signature = _normalize(signature)
+        signature = _designated(_normalize(signature), name)
         qualified = f"{scope}.{name}"
         declarations.append(
             _declaration(index + 1, end + 1, column, name, qualified, signature)
@@ -243,13 +306,19 @@ def _package_header(lines, start):
     return _declaration_span(lines, start, "package")
 
 
-def _generic_formals(lines, start, stop):
-    """Return formal declarations between `generic` and the package header."""
+def _generic_formals(lines, start, stop, owner=""):
+    """Return formal declarations between `generic` and the unit header.
+
+    Formal packages and formal subprograms are formals like any other. `owner`
+    qualifies the formals of a nested unit, so that equal formals of two nested
+    units keep distinct identities.
+    """
     formals = []
     cursor = start
     while cursor < stop:
         code = code_tokens(lines[cursor])
-        header = HEADER_RE.match(code)
+        unit = FORMAL_UNIT_RE.match(code)
+        header = unit or HEADER_RE.match(code)
         formal = None if header else OBJECT_RE.match(code)
         if header is None and formal is None:
             cursor += 1
@@ -258,17 +327,18 @@ def _generic_formals(lines, start, stop):
             name = formal.group(2)
             column = lines[cursor].find(name) + 1
         else:
-            name_match = NAME_AFTER_KEYWORD_RE.match(code[header.end():])
-            if name_match is None:
+            name = _declared_name(
+                lines[cursor], code, header.end(), unit.group(1) if unit else "type"
+            )
+            if name is None:
                 cursor += 1
                 continue
-            name = name_match.group(1)
             column = lines[cursor].find(name, header.end()) + 1
         end, signature, _depth = _declaration_span(lines, cursor, "object")
         formals.append(
             _declaration(
                 cursor + 1, end + 1, column, name,
-                f"generic {name}", _normalize(signature),
+                f"generic {owner}{name}", _designated(_normalize(signature), name),
             )
         )
         cursor = end + 1
@@ -419,7 +489,12 @@ def _subject_declaration(lines, indexed, owner, subject, message):
     members with the same name, or none, fail closed.
     """
     if message.startswith("generic formal "):
-        start = 1
+        # Only the formal part directly before this unit, not an earlier one.
+        start = next(
+            (cursor + 1 for cursor in range(owner["start"] - 2, -1, -1)
+             if code_tokens(lines[cursor]).strip() == "generic"),
+            1,
+        )
     else:
         start = owner["start"]
     if message.startswith("component "):

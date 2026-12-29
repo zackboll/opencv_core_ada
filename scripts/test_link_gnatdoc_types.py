@@ -7,8 +7,116 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from link_gnatdoc_types import CrossReferenceError, process, SECTION, plain
+from link_gnatdoc_types import (CrossReferenceError, Source, process, SECTION,
+                                plain, sources)
 from validate_docs import validate, overload_sections
+
+
+class FormalPackages(unittest.TestCase):
+    """A formal package parameter declares no package of its unit."""
+
+    GENERIC = '''with Demo.Matrices;
+with Demo.Vectors;
+--  package Example is new Demo.Kernels (Real);
+generic
+   type Real is digits <>;
+   with package Matrices is new
+     Demo.Matrices
+       (Element => Real, Rows => 3, Columns => 3);
+   with package Vectors is new Demo.Vectors (Real, Length => 3);
+   with package Defaulted is new Demo.Vectors (<>);
+   with package Bare is new Demo.Singleton;
+package Demo.Kernels is
+
+   type Item is record
+      Value : Real;
+   end record;
+
+   generic
+      with package Quantities is new Demo.Vectors (Real, 3);
+   package Nested is
+      function Echo (Value : Item) return Item;
+   end Nested;
+
+end Demo.Kernels;
+'''
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+
+    def write(self, name, text):
+        path = self.root / name
+        path.write_text(text)
+        return path
+
+    def test_unit_is_named_by_its_declaration_not_a_formal(self):
+        source = Source(self.write('demo-kernels.ads', self.GENERIC))
+        self.assertEqual(source.package, 'demo.kernels')
+        self.assertFalse(source.instance)
+
+    def test_every_formal_package_is_a_formal_and_not_an_import(self):
+        source = Source(self.write('demo-kernels.ads', self.GENERIC))
+        formals = {'matrices', 'vectors', 'defaulted', 'bare', 'quantities'}
+        self.assertLessEqual(formals, source.formals)
+        self.assertEqual(source.imports, {'demo.matrices', 'demo.vectors'})
+        self.assertFalse(formals & set(source.members))
+        # The nested package still makes visibility resolution unsupported.
+        self.assertFalse(source.supported)
+
+    def test_single_formal_package_keeps_the_unit_supported(self):
+        source = Source(self.write('demo-one.ads', '''with Demo.Vectors;
+generic
+   with package Vectors is new Demo.Vectors (<>);
+package Demo.One is
+end Demo.One;
+'''))
+        self.assertEqual(source.package, 'demo.one')
+        self.assertTrue(source.supported)
+
+    def test_formal_packages_do_not_collide_between_units(self):
+        for name in ('first', 'second'):
+            self.write(f'demo-{name}.ads', self.GENERIC.replace(
+                'Demo.Kernels', 'Demo.' + name.title()))
+        self.write('matrices.ads', 'package Matrices is\nend Matrices;\n')
+        self.assertEqual(set(sources(self.root)),
+                         {'demo.first', 'demo.first.nested', 'demo.second',
+                          'demo.second.nested', 'matrices'})
+
+    def test_standalone_declarations_are_unchanged(self):
+        package = Source(self.write('demo.ads', '''with Ada.Finalization;
+package Demo is
+end Demo;
+'''))
+        instance = Source(self.write('demo-triple.ads', '''with Demo.Vectors;
+package Demo.Triple is new
+  Demo.Vectors (Element => Integer, Length => 3);
+'''))
+        self.assertEqual((package.package, package.instance), ('demo', False))
+        self.assertEqual(package.imports, {'ada.finalization'})
+        self.assertEqual((instance.package, instance.instance),
+                         ('demo.triple', True))
+        self.assertEqual(instance.imports, {'demo.vectors'})
+
+    def test_genuine_duplicate_declarations_are_rejected(self):
+        for second in ('package Demo.Kernels is\nend Demo.Kernels;\n',
+                       'with Demo.Vectors;\npackage DEMO.Kernels is new '
+                       'Demo.Vectors (Integer, 3);\n',
+                       self.GENERIC):
+            with self.subTest(second=second[:40]):
+                self.write('demo-kernels.ads', self.GENERIC)
+                self.write('other.ads', second)
+                with self.assertRaisesRegex(CrossReferenceError,
+                                            'duplicate source package'):
+                    sources(self.root)
+
+    def test_formal_part_without_a_declaration_is_rejected(self):
+        path = self.write('broken.ads', '''generic
+   with package Vectors is new Demo.Vectors (<>);
+''')
+        with self.assertRaisesRegex(CrossReferenceError, 'no library package'):
+            Source(path)
 
 
 class TypeLinks(unittest.TestCase):
