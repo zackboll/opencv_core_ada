@@ -1,0 +1,34 @@
+V "GNAT Lib v16"
+A -gnatA
+A -gnat2022
+A -gnatwa
+A -gnatwe
+A -mtune=generic
+A -march=x86-64
+P ZX
+
+RN
+RV NO_FLOATING_POINT
+RV NO_IMPLEMENTATION_PRAGMAS
+
+U demo.lengths%s	demo-lengths.ads	502823de NE OO PK
+W demo%s		demo.ads		demo.ali
+W demo.vectors%s	demo-vectors.ads	demo-vectors.ali
+
+D demo.ads		20261225045631 d4a8f961 demo%s
+D demo-lengths.ads	20261225045631 d3173b64 demo.lengths%s
+D demo-vectors.ads	20261225045702 5797e1db demo.vectors%s
+D system.ads		20260430083320 e2b7c99d system%s
+G a e
+G c s s s [s demo__lengths 4 1 none]
+G c Z s s [TvectorBIP demo__lengths 15 4 4_1]
+G r i none [s demo__lengths 4 1 none] [vectors demo 7 14 none]
+X 1 demo.ads
+2K9*Demo 6e9 2|1r6 4r9 5r3
+X 2 demo-lengths.ads
+4K14*Lengths[3|7] 1|2k9
+X 3 demo-vectors.ads
+4+9 Element_Type 2|6r6
+6i4 Length{positive} 2|7r6
+7k14*Vectors 2|1w11 5r8 3|17e17
+

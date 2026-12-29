@@ -1,0 +1,6 @@
+<!DOCTYPE html>
+<html class=main>
+<link rel=stylesheet href=gnatdoc.css><body class=content><h1>Demo.Groups</h1><h2>Entities</h2><h3>Subprograms</h3><ul><li><a href=#ef2b6e9812c07e69e721956ebcb5e0e2aa3b3f67d65d83f4bb48b0537a795f59>Is_On</a></ul><h3>Generic Instantiations</h3><ul><li><a href=#b50882dc95f64a24f646cf7a63033f1c199caf9426f91c84a3a75a56640cd3d3>Triples</a></ul><h2>Description</h2><p>Nested packages that are not generic.<h4 id=ef2b6e9812c07e69e721956ebcb5e0e2aa3b3f67d65d83f4bb48b0537a795f59>Is_On</h4><pre class=ada-code-snippet><code>function Is_On (Value : Inner.Flag) return Boolean
+</code></pre><p>Follows both nested packages.<h5>Parameters</h5><dl><dt>Value<dd><p>A flag.</dl><h5>Return Value</h5><dl><dd><p>Whether it is set.</dl><h4 id=b50882dc95f64a24f646cf7a63033f1c199caf9426f91c84a3a75a56640cd3d3>Triples</h4><pre class=ada-code-snippet><code>package Triples is new
+  Demo.Vectors (Element_Type => Float, Length => 3);
+</code></pre><p>Nested instance.
