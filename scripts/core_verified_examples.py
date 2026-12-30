@@ -4,12 +4,22 @@ import json
 
 from link_gnatdoc_types import require, sources, pages_and_targets, words, plain
 from highlight_gnatdoc_ada import strip_highlighting
-from core_doc_requalification import requalification
+from core_doc_requalification import requalification, addition
 
 CONFIGURATION = 'config/opencv_core_config.gpr'
 PUBLIC = 'public'
-# CORE-DOC-VER-001R1 fresh compiler maps for the comment-only source revision.
+# CORE-TENSOR-001-R1 fresh compiler maps: the thin Ada imports are a compiler
+# input of the example, and the native snapshot has one more package.
 MAPPINGS = {
+    'f405597289217976be3fd42d4b84da66179ebc412dad0f0a8c450861ee42a442': (
+        'docs/verified-examples/debian-core-tensor-001-r1.json',
+        '5e006c81a2d5a7481fafb1d17f09d09a527907e2d56406acdf6a0880f6b96d4c'),
+    'bed2db88e56f69de7bd437319d8b1ed4086afe24629e423f9afd1fb113b8442b': (
+        'docs/verified-examples/ubuntu-core-tensor-001-r1.json',
+        '7a59f86340093c7187dfaf4ee60eb400a928bf81a731586d9d934220920e5bcc'),
+}
+# Frozen CORE-DOC-VER-001R1 maps for the comment-only source revision.
+VER_MAPPINGS = {
     'f405597289217976be3fd42d4b84da66179ebc412dad0f0a8c450861ee42a442': (
         'docs/verified-examples/debian-core-doc-ver-001.json',
         'ee12bd1257568a99c15c2571fd5e48a7ca064e8a938397deeec6aa729848be31'),
@@ -64,7 +74,40 @@ def selected_mapping(root):
 
 
 def successor_of_predecessor(root, key, data):
-    """Bound a fresh map against its frozen predecessor; never a substitute check."""
+    """Bound a fresh map against both frozen generations; never a substitute check."""
+    name, pin = VER_MAPPINGS[key]
+    payload = regular(root, name).read_bytes()
+    require(digest(payload) == pin, 'frozen VER-001R1 compiler mapping changed')
+    old = json.loads(payload)
+    ver_successor_of_predecessor(root, key, old)
+    delta = addition(root)
+    require([(r['selected']['sha256'], r['compiler_selected']['sha256']) for r in data['mappings']] ==
+            [(r['selected']['sha256'], r['compiler_selected']['sha256']) for r in old['mappings']],
+            'compiler declaration source identity changed')
+    expected = json.loads(json.dumps(old))
+    inputs = delta['compiler_inputs']
+    require(not inputs['added'].keys() & old['inputs'].keys() and
+            old['native_sha256'] == delta['compiler_native']['before'] and
+            all(old['inputs'][n] == v['before'] for n, v in inputs['changed'].items()),
+            'compiler map predecessor differs from the reviewed record')
+    expected['inputs'].update(inputs['added'])
+    expected['inputs'].update({n: v['after'] for n, v in inputs['changed'].items()})
+    expected['native_sha256'] = delta['compiler_native']['after']
+    # Only the snapshot-bound fingerprints and the hash derived from them.
+    for field in ('evidence', 'project'):
+        expected['provenance'][field] = data['provenance'][field]
+    for record in expected['mappings']:
+        record['evidence_sha256'] = fingerprint(data['provenance'])
+    require(expected == data, 'compiler map changed outside the requalified tensor boundary')
+
+
+def fingerprint(value):
+    """The released generator's canonical JSON fingerprint."""
+    return digest((json.dumps(value, sort_keys=True, indent=2, ensure_ascii=False) + '\n').encode())
+
+
+def ver_successor_of_predecessor(root, key, data):
+    """CORE-DOC-VER-001R1 bound, unchanged, applied to the frozen VER-001R1 map."""
     name, pin = PREDECESSORS[key]
     payload = regular(root, name).read_bytes()
     require(digest(payload) == pin, 'frozen predecessor compiler mapping changed')

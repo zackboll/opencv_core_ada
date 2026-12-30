@@ -12,7 +12,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 const root = path.resolve(__dirname, '..');
 const record = JSON.parse(fs.readFileSync(path.join(root,
-  'docs/enhancer-qualification/source-view-core-doc-source-001.json')));
+  'docs/enhancer-qualification/source-view-core-tensor-001-r1.json')));
 const fileRoot = process.env.DOC_FILE_ROOT;
 const base = fileRoot ? pathToFileURL(path.resolve(fileRoot)).href + '/' : process.env.DOC_URL;
 assert.ok(base && base.endsWith('/'), 'set DOC_URL (ending in /) or DOC_FILE_ROOT');
@@ -46,6 +46,9 @@ const probes = [
   ['opencv.core.sparse', null, 'ordinary', 'sparse operation'],
   ['opencv.core.uint8_vec3_access', null, 'ordinary', 'typed access'],
   ['opencv.core.float32_matx3x3_conversions', null, 'ordinary', 'matrix conversion'],
+  ['opencv.core.tensors', 83, 'ordinary', 'tensor operation (Transpose_ND)'],
+  ['opencv.core.tensors', 70, 'expression', 'tensor expression function (Is_Available)'],
+  ['opencv.core.tensors', 45, null, 'tensor named number (Maximum_Rank)'],
   ['opencv', 184, null, 'specification expression function without .adb (Make_Scalar)'],
   ['opencv.core.vectors', null, null, 'bodyless generic template'],
   ['opencv.core.fixed_matrices', null, null, 'bodyless generic template'],

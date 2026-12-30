@@ -289,10 +289,10 @@ def validate_site(site, content):
     source_pages = [p for p in pages if p.parent == source_root]
     existing_pages = [p for p in pages if p.parent != site / "guides" and p not in source_pages]
     guide_pages = [p for p in pages if p.parent == site / "guides"]
-    if len(expected) != 195 or len(existing_pages) != 197 or not expected.issubset(actual):
-        errors.append("public package / HTML page baseline mismatch (expected 195 / 197)")
-    if len(guide_pages) != 5 or len(source_pages) != 362 or len(pages) != 564:
-        errors.append("guide / source / combined HTML page mismatch (expected 5 / 362 / 564)")
+    if len(expected) != 196 or len(existing_pages) != 198 or not expected.issubset(actual):
+        errors.append("public package / HTML page baseline mismatch (expected 196 / 198)")
+    if len(guide_pages) != 5 or len(source_pages) != 364 or len(pages) != 567:
+        errors.append("guide / source / combined HTML page mismatch (expected 5 / 364 / 567)")
     published_sources = {p.name.removesuffix(".html") for p in source_pages}
     authorized = {p.name for p in (root / "src").glob("*.ad[sb]")}
     if published_sources != authorized:
@@ -308,6 +308,7 @@ def validate_site(site, content):
         "OpenCV": ("Point_3D", "Rotated_Rect", "Make_Scalar"),
         "OpenCV.Core": ("Mat", "UMat", "Add", "Cart_To_Polar", "Transpose"),
         "OpenCV.Core.Transfers": ("To_UMat", "To_Mat"),
+        "OpenCV.Core.Tensors": ("Transpose_ND", "Flip_ND", "Broadcast", "Is_Available"),
         "OpenCV.Core.Persistence": ("File_Storage", "Open_Memory", "Read_Integer"),
         "OpenCV.Core.Sparse": ("Sparse_Mat", "Convert_To", "Normalize"),
         "OpenCV.Core.Fixed_Matrices": ("Element_Type", "Row_Count", "Matrix"),

@@ -157,7 +157,7 @@ class Requalification(unittest.TestCase):
         for name in rq.R1_AUTHORED_INPUTS:
             self.assertEqual(current['inputs'][name], r1['authored'][name]['after'])
             self.assertEqual(digest((ROOT / name).read_bytes()), r1['authored'][name]['after'])
-        composed = rq.publication()
+        composed = rq.r1_publication()
         self.assertEqual(set(composed), set(rq.requalification()['publication']) | rq.R1_PUBLICATION)
         for name, change in r1['publication'].items():
             self.assertEqual(composed[name]['after'], change['after'])
@@ -220,6 +220,74 @@ class Requalification(unittest.TestCase):
         stale = 'guides/interop-and-compatibility.html'
         with self.assertRaisesRegex(CrossReferenceError, 'requalified publication bytes differ'):
             rq.unchanged_or_requalified(baseline, dict(current, **{stale: baseline[stale]}), exempt)
+
+    # CORE-TENSOR-001-R1 successor: exactly one added package.
+    def test_tensor_records_add_exactly_one_package(self):
+        delta = rq.addition()
+        self.assertEqual(set(delta['added']), {rq.TENSOR_SPEC, rq.TENSOR_BODY, delta['page']})
+        for name in (rq.TENSOR_SPEC, rq.TENSOR_BODY):
+            self.assertEqual(digest((ROOT / name).read_bytes()), delta['added'][name])
+        old = rq.successor(ROOT, rq.GENERIC, {'source_sha256', 'native_sha256'})
+        new = rq.generic()
+        self.assertEqual(new['source_sha256'].keys() - old['source_sha256'].keys(), {rq.TENSOR_SPEC})
+        self.assertEqual(new['native_sha256'].keys() - old['native_sha256'].keys(), {delta['page']})
+        self.assertEqual({n for n, v in old['native_sha256'].items() if new['native_sha256'][n] != v},
+                         {rq.API_INDEX})
+
+    def test_tensor_successor_change_outside_boundary_rejected(self):
+        name, pin = rq.TENSOR_GENERIC
+        original = (self.root / name).read_bytes()
+        self.addCleanup(setattr, rq, 'TENSOR_GENERIC', (name, pin))
+        for mutate in (lambda d: d['source_sha256'].update({'src/opencv.ads': '0' * 64}),
+                       lambda d: d['source_sha256'].update({'src/extra.ads': '0' * 64}),
+                       lambda d: d['native_sha256'].update({rq.API_INDEX: '0' * 64}),
+                       lambda d: d['native_sha256'].popitem(),
+                       lambda d: d['instances'].popitem()):
+            data = json.loads(original)
+            mutate(data)
+            payload = (json.dumps(data, indent=2, sort_keys=True) + '\n').encode()
+            (self.root / name).write_bytes(payload)
+            rq.TENSOR_GENERIC = (name, digest(payload))
+            with self.assertRaisesRegex(CrossReferenceError, 'tensor successor changed outside boundary'):
+                rq.generic(self.root)
+
+    def test_tensor_record_scope_is_closed(self):
+        original, pin = (self.root / rq.TENSOR_RECORD).read_bytes(), rq.TENSOR_RECORD_SHA
+        self.addCleanup(setattr, rq, 'TENSOR_RECORD_SHA', pin)
+        with self.assertRaisesRegex(CrossReferenceError, 'unreviewed qualification record'):
+            (self.root / rq.TENSOR_RECORD).write_bytes(original + b'\n')
+            rq.addition(self.root)
+        for mutate, message in (
+                (lambda d: d['added'].update({'src/opencv-extra.ads': '0' * 64}), 'scope changed'),
+                (lambda d: d['publication'].update({'index.html': {'before': '0', 'after': '1'}}),
+                 'scope changed'),
+                (lambda d: d['publication'][rq.API_INDEX].update(before='0' * 64),
+                 'predecessor hash differs')):
+            data = json.loads(original)
+            mutate(data)
+            payload = json.dumps(data).encode()
+            (self.root / rq.TENSOR_RECORD).write_bytes(payload)
+            rq.TENSOR_RECORD_SHA = digest(payload)
+            with self.assertRaisesRegex(CrossReferenceError, message):
+                rq.addition(self.root)
+
+    @unittest.skipUnless((ROOT / '_site' / rq.SEARCH_INDEX).is_file(),
+                         'run sh scripts/generate_docs.sh first')
+    def test_only_tensor_entries_were_added_to_changed_files(self):
+        delta = rq.addition()
+        search = (ROOT / '_site' / rq.SEARCH_INDEX).read_bytes()
+        rq.without_addition(rq.SEARCH_INDEX, search, delta)
+        forged = search.replace(b'OpenCV.Core.Clone', b'OpenCV.Core.Clome', 1)
+        self.assertNotEqual(forged, search)
+        with self.assertRaisesRegex(CrossReferenceError, 'beyond the added package'):
+            rq.without_addition(rq.SEARCH_INDEX, forged, delta)
+        native = (ROOT / 'obj/docs/native' / rq.API_INDEX).read_bytes()
+        rq.without_addition(rq.API_INDEX, native, delta, native=True)
+        with self.assertRaisesRegex(CrossReferenceError, 'unexpected tensor entries'):
+            rq.without_addition(rq.API_INDEX, native.replace(b'>OpenCV.Core.Tensors<', b'>Other<'),
+                                delta, native=True)
+        with self.assertRaisesRegex(CrossReferenceError, 'no reviewed tensor delta'):
+            rq.without_addition('index.html', b'', delta)
 
     def test_successor_maps_bounded_by_frozen_predecessors(self):
         self.assertEqual(MAPPINGS.keys(), PREDECESSORS.keys())

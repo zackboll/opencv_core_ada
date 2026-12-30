@@ -1,0 +1,103 @@
+{
+  "added": {
+    "api/0cb6a6086a848f352f5c2858961161004b2c5b05db39e76be02bb75d765ebf87.html": "9eda53cccec549a3490238deba55212daae93eeaa5e4f6566d9371604caf1f51",
+    "src/opencv-core-tensors.adb": "c3f994e139d100ebe7570e2a91043e1807293c6194d07cdf985d430c6e95340d",
+    "src/opencv-core-tensors.ads": "a373975b599746f206e5db5a4390b3ab56c23cdc91441cabad953125ace4ca87"
+  },
+  "base": {
+    "commit": "a7c2482c7824fecd62926c3dad81283549dbb3d7",
+    "tree": "68f5bbd44fe71a0a84e4446dcbcf3a62d699bb0f"
+  },
+  "candidate": {
+    "commit": "b128fe0a59e9cafa3879b8aedf26c37dc5695b3f",
+    "tree": "2f4e45944491d4a92e65216ebe98191bfd9a038e"
+  },
+  "compiler_inputs": {
+    "added": {
+      "docs/compat-510-evidence/hosted-run-50682535330-alire-consumer/opencv_core_install.gpr": "fd336065f578b67d89f634e1054cc6524713798e5cbd8e715a412ba2f05d9b07",
+      "scripts/fixtures/native_declarations/fixture.gpr": "4f0c15750a1899c3682bfbea8c012647b413bb7172bf09de04c4f152ee1a264a",
+      "tests/probes/tensor_example.gpr": "1f7dbce35f95db26dc9a433659ef5c03f27b26293774cc7ebcc19ecd889566ed",
+      "tests/probes/tensor_fault_controls.gpr": "32f86081e39ac889cd5c93f1242159b40f8b44095158f215ce3e05592798115e"
+    },
+    "changed": {
+      "src/internal/opencv-internal-c_api.ads": {
+        "after": "efc43e965857f227b20b445e5651316b40fb9906e1d903d10f2e074e09c0b1d4",
+        "before": "eb73d6fb5a8d7367e2c6517f61d04b6fecbcac90368193ee830bd9298991d38e"
+      }
+    }
+  },
+  "compiler_maps": {
+    "debian": {
+      "map_sha256": "5e006c81a2d5a7481fafb1d17f09d09a527907e2d56406acdf6a0880f6b96d4c",
+      "provenance": {
+        "ali": "da9e03c47876db565c12a53fe99e73b852e1169a0a7fe356f582d6f5db06c7c4",
+        "compiler": "9a831d92a745fb293fbcf9e3c86d5b80846cb8beae1864b8a8c9d2252445909c",
+        "evidence": "c4602d0f3d8fff0affdeb316afb9ed45952337dcf0678f04af09604f936346a7",
+        "libadalang": "2d4b8d41169497d19dbf396ca27f94e600d1a5c18eea220e6a082d80851ee5c7",
+        "project": "c4f1f8a38964eec80386d3c8a4ca2f4077c9810d89a658f757af53d8c14ab19c"
+      }
+    },
+    "ubuntu": {
+      "map_sha256": "7a59f86340093c7187dfaf4ee60eb400a928bf81a731586d9d934220920e5bcc",
+      "provenance": {
+        "ali": "da9e03c47876db565c12a53fe99e73b852e1169a0a7fe356f582d6f5db06c7c4",
+        "compiler": "9a831d92a745fb293fbcf9e3c86d5b80846cb8beae1864b8a8c9d2252445909c",
+        "evidence": "76737cec81073ad63d5f9ba17a8395e8a85688faf0d3599b0a0083e1546c526e",
+        "libadalang": "2d4b8d41169497d19dbf396ca27f94e600d1a5c18eea220e6a082d80851ee5c7",
+        "project": "f965b4522422d07a874f4e1757607b023844d5acd26a510c9a8786fa84d8a59b"
+      }
+    }
+  },
+  "compiler_native": {
+    "after": "36da3671cbe8daba508e1f5980dbaab972effdc29da9b637473fdd1412493946",
+    "before": "438ad2dcf9199c1ad162aa61b0ae9903037790516173b5aa3d664943d8dce664"
+  },
+  "counts": {
+    "body_operation_links": 728,
+    "body_operation_omissions": 347,
+    "body_pages": 168,
+    "declaration_snippets": 1301,
+    "generic_actual_type_links": 25,
+    "generic_conversion_package_links": 1,
+    "generic_member_links": 51,
+    "generic_summary_links": 102,
+    "generic_template_links": 25,
+    "linked_external_types": 0,
+    "linked_local_types": 2769,
+    "linked_types": 2769,
+    "matrix_summaries": 1,
+    "native_instance_member_declarations": 0,
+    "presentation_only_anchors": 25,
+    "public_packages": 196,
+    "qualified_generic_instances": 25,
+    "source_links": 1491,
+    "source_pages": 196,
+    "unrendered_renderer_exceptions": 0,
+    "unsupported_instances": [],
+    "vector_summaries": 24
+  },
+  "native": {
+    "api/index.html": {
+      "after": "361216156f0f9eb782f5e46ee83e2e05241d48700b15ef51b02cb3b0bb3ccd7b",
+      "before": "ad64a963889099ec6f07bf130487e20ddd858d47a7a5f8b8aab4cee645f16835"
+    }
+  },
+  "package": "OpenCV.Core.Tensors",
+  "page": "api/0cb6a6086a848f352f5c2858961161004b2c5b05db39e76be02bb75d765ebf87.html",
+  "publication": {
+    "api/gnatdoc-search-index.json": {
+      "after": "2061f7cc30adb522e474d54bfdef62c9c42b9744f1c57928d82211bf810dd9cf",
+      "before": "3590d3da9d64edb2466c6841659dd4a8d06d2d5a61d594115194333f7fa94294"
+    },
+    "api/index.html": {
+      "after": "ac2a25fcf7570f7957246f052619b0c9e8ee3682bd024b70552e7ef8ca731d09",
+      "before": "3d0453a7c6601bf37f1dd89836cbad8c158dfa910f510618a657b081a6b0f812"
+    }
+  },
+  "published": {
+    "api/0cb6a6086a848f352f5c2858961161004b2c5b05db39e76be02bb75d765ebf87.html": "4cf8112ffba111c518663062216c7faf69a47635d1af58d77693beaec234695e"
+  },
+  "schema_version": 1,
+  "scope": "One added public package with its body. No other specification, body, native package page, guide or source page changes.",
+  "task": "CORE-TENSOR-001-R1"
+}

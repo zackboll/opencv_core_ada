@@ -25,7 +25,7 @@ def acquire(root, native, output):
     from markdown_it import MarkdownIt
     source = sources(root / 'src')
     pages, _ = pages_and_targets(native / 'api', source)
-    if len(pages) != 195 or set(pages) != set(source):
+    if len(pages) != 196 or set(pages) != set(source):
         raise ValueError('incomplete independently acquired public inventory')
     instances = discover(source)
     if len(instances) != 25:

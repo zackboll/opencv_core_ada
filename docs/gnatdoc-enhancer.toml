@@ -64,7 +64,7 @@ packages = [
   "OpenCV.Core.Sparse.Module_Interop",
   "OpenCV.Core.Sparse.UInt16_Access", "OpenCV.Core.Sparse.UInt16_Vec2_Access", "OpenCV.Core.Sparse.UInt16_Vec3_Access", "OpenCV.Core.Sparse.UInt16_Vec4_Access",
   "OpenCV.Core.Sparse.UInt8_Access", "OpenCV.Core.Sparse.UInt8_Vec2_Access", "OpenCV.Core.Sparse.UInt8_Vec3_Access", "OpenCV.Core.Sparse.UInt8_Vec4_Access",
-  "OpenCV.Core.Transfers",
+  "OpenCV.Core.Tensors", "OpenCV.Core.Transfers",
   "OpenCV.Core.UInt16_Access", "OpenCV.Core.UInt16_Buffer_Access", "OpenCV.Core.UInt16_Mat_View", "OpenCV.Core.UInt16_Row_Access",
   "OpenCV.Core.UInt16_Vec2", "OpenCV.Core.UInt16_Vec2_Access",
   "OpenCV.Core.UInt16_Vec2_Buffer_Access", "OpenCV.Core.UInt16_Vec2_Mat_View", "OpenCV.Core.UInt16_Vec2_Row_Access",
@@ -102,9 +102,9 @@ type_links = true
 external_hosts = ["github.com", "zackboll.github.io"]
 
 [generic_instances]
-# CORE-DOC-VER-001R1 successor; the CORE-DOC-EXAMPLES-002R1 record is retained.
-qualification = "docs/verified-examples/public-generic-qualification-core-doc-ver-001.json"
-sha256 = "bfbde59db7e3407d4f61abd4a3439d4b5e967d1b5d37c4b36c22049282f28137"
+# CORE-TENSOR-001-R1 successor; both earlier records are retained.
+qualification = "docs/verified-examples/public-generic-qualification-core-tensor-001-r1.json"
+sha256 = "de5119d7837517674e545aefb102f922af442165cc6f712bf671ffdaf75a1128"
 incoming_references = true
 
 [guides]
@@ -112,16 +112,16 @@ ada_example_highlighting = true
 ada_example_api_links = true
 ada_landing_example_highlighting = true
 mode = "authored-markdown"
-# CORE-COMPAT-510-001-R1 successor of the CORE-DOC-VER-001R1 record (both
-# retained); bounded by core-compat-510-001-r1-requalification.json.
-manifest = "docs/enhancer-qualification/gnatdoc-authored-core-compat-510-001-r1.json"
-sha256 = "51e6718946305ccb5858186fe445e3ae2706f044676e4adb58b66d92d555540e"
+# CORE-TENSOR-001-R1 successor of the CORE-COMPAT-510-001-R1 record (all
+# retained); bounded by core-tensor-001-r1-requalification.json.
+manifest = "docs/enhancer-qualification/gnatdoc-authored-core-tensor-001-r1.json"
+sha256 = "95c6fcf61253f57cbefd1da5625b4392c974e1ef731c6a74ee9e563cf9b61c49"
 
 # Staging selects exactly one immutable reviewed map using actual GPR bytes.
 [guides.verified_examples]
-# CORE-DOC-VER-001R1 successor; the CORE-DOC-EXAMPLES-002R1 map is retained.
-mapping = "docs/verified-examples/debian-core-doc-ver-001.json"
-sha256 = "ee12bd1257568a99c15c2571fd5e48a7ca064e8a938397deeec6aa729848be31"
+# CORE-TENSOR-001-R1 successor; both earlier maps are retained.
+mapping = "docs/verified-examples/debian-core-tensor-001-r1.json"
+sha256 = "5e006c81a2d5a7481fafb1d17f09d09a527907e2d56406acdf6a0880f6b96d4c"
 
 # CORE-DOC-SOURCE-001-R1: complete public specifications and their bodies.
 # Authorization was acquired with the official v0.1.10 sdist utility with
@@ -130,5 +130,6 @@ sha256 = "ee12bd1257568a99c15c2571fd5e48a7ca064e8a938397deeec6aa729848be31"
 [source_view]
 schema_version = 2
 mode = "public-specifications-and-bodies"
-native_manifest = "docs/source-native-bodies.json"
-native_manifest_sha256 = "886c361d0ada962fee1cafa0f88d5e41ec7e54782b2ebe121c7f6135273e2f30"
+# CORE-TENSOR-001-R1 successor; docs/source-native-bodies.json is retained.
+native_manifest = "docs/source-native-bodies-core-tensor-001-r1.json"
+native_manifest_sha256 = "ed253a62ecc17e0ed82e9b51ffb974494728d83767b13e5ce3c9f3e30af8730b"

@@ -28,6 +28,7 @@ from verify_core_examples import landing_example, STYLESHEET, CSS_SHA
 from core_verified_examples import PUBLIC, staged_config, selected_mapping
 from core_doc_requalification import (generic as requalified_generic,
                                       authored as requalified_authored,
+                                      addition, without_addition, API_INDEX, SEARCH_INDEX,
                                       unchanged_or_requalified)
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -42,7 +43,10 @@ CONFIG_SOURCE = 'docs/gnatdoc-enhancer.toml'
 # 3c2f27fa06e1e2e5e0969415a913bd73fa0611ca5fa9faebcd952062f3b0d3a0;
 # CORE-DOC-VER-001R1 751d9b7d245c9e50ad8edb645cb2e5d81a40d82cb8495157569b921bdc979093;
 # CORE-DOC-EXAMPLES-002R1 f8dbafdb5f524bd6c877842f37bc904193fdafeadb175320c63e297b4310fcbb.
-CONFIG_SHA = 'a815b2dddd6989e35c9c61fea95f7fa4aa1b9b52d0e58b41e34a195171c693ce'
+# CORE-TENSOR-001-R1 adds one package and selects the successor records. The
+# CORE-COMPAT-510-001-R1 digest was
+# a815b2dddd6989e35c9c61fea95f7fa4aa1b9b52d0e58b41e34a195171c693ce.
+CONFIG_SHA = '325526a3d3810043ee09fe089958fb10a02ec7bd7b0ac0447a00685b8ee18849'
 HISTORICAL_SHA = '100af3824ee113bf1e58e166501d3fba2141bdb4386540cf1d768f2df3812851'
 EXAMPLES_SHA = '2d2a628b00534d30bfc7eb6b5568cad8584a5ff7846cfbd3081b68e70a5f318e'
 EXAMPLE_CHANGES = {'index.html', 'api/presentation.json',
@@ -109,7 +113,7 @@ def validate_publication(site):
         require(digest((ROOT / name).read_bytes()) == sha, f'authoritative input changed: {name}')
     source = sources(ROOT / 'src')
     pages, targets = pages_and_targets(api, source)
-    require(len(pages) == 195 and set(pages) == set(source), 'public inventory mismatch')
+    require(len(pages) == 196 and set(pages) == set(source), 'public inventory mismatch')
     instances = discover(source)
     require(instances == qualified_instances(), 'changed instance associations')
     manifest = json.loads((api / 'presentation.json').read_text())
@@ -209,7 +213,7 @@ def validate_publication(site):
                           '<script src="gnatdoc-navigation.js" defer></script>' + STYLE, 1)
     require((api / 'index.html').read_text() == document(index, 'API Reference — OpenCV Core Ada'),
             'navigation shell/source destinations changed')
-    require((total, links, summaries) == (1293, 2758, 25), 'Core declaration/link/summary baseline mismatch')
+    require((total, links, summaries) == (1301, 2769, 25), 'Core declaration/link/summary baseline mismatch')
     require(incoming == Counter({key + ('.vector' if v[0] == VECTORS else '.matrix'):
                                  10 if v[0] == VECTORS else 2 for key, v in instances.items()}),
             'incoming instance-reference mismatch')
@@ -223,9 +227,18 @@ def validate_publication(site):
             'exact publication file inventory mismatch')
     require(not any(p.is_symlink() for p in site.rglob('*')), 'symlink publication')
     historical = record('search-publication-inventory.json', HISTORICAL_SHA)
-    require(len(historical) == 209 and names == historical.keys() | {STYLESHEET},
-            'historical 209-file to 210-file inventory mismatch')
+    delta = addition(ROOT)
+    require(len(historical) == 209 and delta['page'] not in historical and
+            names == historical.keys() | {STYLESHEET, delta['page']},
+            'historical 209-file to 211-file inventory mismatch')
     published = {name: digest((site / name).read_bytes()) for name in names}
+    # CORE-TENSOR-001-R1: the added page has its reviewed bytes, and the two
+    # files that list it equal history once its entries are removed.
+    require(published[delta['page']] == delta['published'][delta['page']],
+            'added package page differs from reviewed bytes')
+    for name in (API_INDEX, SEARCH_INDEX):
+        without_addition(name, (site / name).read_bytes(), delta)
+    without_addition(API_INDEX, originals[API_INDEX].encode(), delta, native=True)
     # Comment-only CORE-DOC-VER-001 edits: only the reviewed requalified files
     # may differ, and each only to its exact reviewed bytes.
     unchanged_or_requalified(historical, published, EXAMPLE_CHANGES)
@@ -239,18 +252,18 @@ def validate_publication(site):
     # Neither output metadata nor a new inventory can grant link authority.
     selected_mapping(ROOT)
     require(manifest['counts'] == {
-        'declaration_snippets': 1293, 'generic_actual_type_links': 25,
+        'declaration_snippets': 1301, 'generic_actual_type_links': 25,
         'generic_conversion_package_links': 1, 'generic_member_links': 51,
         'generic_summary_links': 102, 'generic_template_links': 25,
-        'linked_external_types': 0, 'linked_local_types': 2758, 'linked_types': 2758,
+        'linked_external_types': 0, 'linked_local_types': 2769, 'linked_types': 2769,
         'matrix_summaries': 1, 'native_instance_member_declarations': 0,
-        'presentation_only_anchors': 25, 'public_packages': 195,
+        'presentation_only_anchors': 25, 'public_packages': 196,
         'qualified_generic_instances': 25, 'unrendered_renderer_exceptions': 0,
         'unsupported_instances': [], 'vector_summaries': 24}, 'publication accounting mismatch')
     print(f'Core independent oracle: {len(inventory)} packages; {total} native sections; '
           f'{links} type links; {summaries} summaries; 242 incoming references; exact publication inventory')
-    print('Core independent search: 195 packages; 216 types/subtypes; 1071 operations; '
-          '5 guides; 1487 records (1462 fixture + 25 reconciled existing declarations)')
+    print('Core independent search: 196 packages; 219 types/subtypes; 1075 operations; '
+          '5 guides; 1495 records (1462 fixture + 25 reconciled existing declarations + 8 tensor)')
     return inventory
 
 
@@ -268,8 +281,8 @@ def validate_native(site):
             'pristine native inventory/hash mismatch; independent requalification required')
     source = sources(ROOT / 'src')
     pages, _ = pages_and_targets(site / 'api', source)
-    require(set(pages) == set(source) and len(pages) == 195, 'native/source inventory mismatch')
-    print('Pristine native/source inventory: 195 packages; reviewed hashes verified')
+    require(set(pages) == set(source) and len(pages) == 196, 'native/source inventory mismatch')
+    print('Pristine native/source inventory: 196 packages; reviewed hashes verified')
 
 
 if __name__ == '__main__':

@@ -4,10 +4,12 @@
 Authority comes from original Ada bytes, the reviewed pristine native
 acquisition, GNAT ALI cross-references and two pinned, reviewed records:
 
-* docs/source-native-bodies.json -- the source/native authorization acquired
-  with the official v0.1.10 sdist utility with source browsing disabled;
-* docs/enhancer-qualification/source-view-core-doc-source-001.json -- the
-  reviewed destination/omission inventory and exact source-page hashes.
+* MANIFEST -- the source/native authorization acquired with the official
+  v0.1.10 utility with source browsing disabled;
+* RECORD -- the reviewed destination/omission inventory and exact source-page
+  hashes.
+
+Each is the frozen CORE-DOC-SOURCE-001-R1 record plus one added package.
 
 Neither api/presentation.json nor any other generated output can authorize a
 source page, a destination, or a backlink. Every API-page insertion is
@@ -34,10 +36,16 @@ from enhance_gnatdoc_instances import title
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_SOURCE = 'docs/gnatdoc-enhancer.toml'
-MANIFEST = 'docs/source-native-bodies.json'
-MANIFEST_SHA = '886c361d0ada962fee1cafa0f88d5e41ec7e54782b2ebe121c7f6135273e2f30'
-RECORD = 'docs/enhancer-qualification/source-view-core-doc-source-001.json'
-RECORD_SHA = '2de76b773f18938524e92b8829a120ea38cce37a4fb1a491ed79b234ae22575c'
+# CORE-TENSOR-001-R1 successors: the frozen records below plus one package.
+MANIFEST = 'docs/source-native-bodies-core-tensor-001-r1.json'
+MANIFEST_SHA = 'ed253a62ecc17e0ed82e9b51ffb974494728d83767b13e5ce3c9f3e30af8730b'
+RECORD = 'docs/enhancer-qualification/source-view-core-tensor-001-r1.json'
+RECORD_SHA = '4404a69ac27b4f4983c016772254e5403bc11babdd5d316695e883e5955e2cdb'
+PREDECESSOR_MANIFEST = ('docs/source-native-bodies.json',
+                        '886c361d0ada962fee1cafa0f88d5e41ec7e54782b2ebe121c7f6135273e2f30')
+PREDECESSOR_RECORD = ('docs/enhancer-qualification/source-view-core-doc-source-001.json',
+                      '2de76b773f18938524e92b8829a120ea38cce37a4fb1a491ed79b234ae22575c')
+ADDED = 'opencv-core-tensors'
 SOURCE_CSS = 'api/gnatdoc-source.css'
 # Byte-identical to ada_gnatdoc_enhancer/assets/gnatdoc-source.css in the v0.1.10 wheel.
 SOURCE_CSS_SHA = '2e4eb69bd23e1ea97e3877383dc7e75d701429006c25581a0e16a75041823fdc'
@@ -47,8 +55,8 @@ THEME = '<link rel="stylesheet" href="gnatdoc-theme.css">'
 ALI_DIR = 'obj/development'
 SOURCE_VIEW = {'schema_version': 2, 'mode': 'public-specifications-and-bodies',
                'native_manifest': MANIFEST, 'native_manifest_sha256': MANIFEST_SHA}
-COUNTS = {'body_operation_links': 724, 'body_operation_omissions': 347,
-          'body_pages': 167, 'source_links': 1482, 'source_pages': 195}
+COUNTS = {'body_operation_links': 728, 'body_operation_omissions': 347,
+          'body_pages': 168, 'source_links': 1491, 'source_pages': 196}
 RESERVED = set('''abort abs abstract accept access aliased all and array at begin body
 case constant declare delay delta digits do else elsif end entry exception exit for
 function generic goto if in interface is limited loop mod new not null of or others
@@ -142,16 +150,44 @@ def check_inputs(root, acquisition):
     src = Path(root) / 'src'
     specs = {'public/' + p.name: {'package': title(source), 'sha256': digest(p.read_bytes())}
              for p, source in ((p, Source(p)) for p in sorted(src.glob('*.ads')))}
-    require(len(specs) == 195 and manifest['sources'] == specs,
+    require(len(specs) == 196 and manifest['sources'] == specs,
             'stale specification authorization; reacquire and review the source pin')
     bodies = {}
     for path in sorted(src.glob('*.adb')):
         require(not path.is_symlink() and (src / (path.stem + '.ads')).is_file(), 'unpaired body')
         bodies['public/' + path.name] = {'package': body_package(path)[1],
                                          'sha256': digest(path.read_bytes())}
-    require(len(bodies) == 167 and manifest['bodies'] == bodies,
+    require(len(bodies) == 168 and manifest['bodies'] == bodies,
             'stale body authorization; reacquire and review the source pin')
+    old = pinned(root, *PREDECESSOR_MANIFEST)
+    for table, suffix in (('sources', '.ads'), ('bodies', '.adb')):
+        name = 'public/' + ADDED + suffix
+        require(name not in old[table] and
+                manifest[table] == {**old[table], name: manifest[table].get(name)},
+                'source authorization changed beyond the added package')
     return manifest
+
+
+def reviewed_record(root):
+    """The reviewed destinations: the frozen predecessor plus one package."""
+    old, new = pinned(root, *PREDECESSOR_RECORD), pinned(root, RECORD, RECORD_SHA)
+    require(set(new) == set(old) == {'schema_version', 'task', 'enhancer', 'packages', 'pages', 'totals'} and
+            old['task'] == 'CORE-DOC-SOURCE-001-R1' and new['task'] == 'CORE-TENSOR-001-R1' and
+            (old['schema_version'], old['enhancer']) == (new['schema_version'], new['enhancer']),
+            'unapproved source-view record')
+    for table, names in (('packages', {ADDED.replace('-', '.')}),
+                         ('pages', {ADDED + '.ads', ADDED + '.adb'})):
+        require(new[table].keys() - old[table].keys() == names and
+                all(new[table].get(name) == value for name, value in old[table].items()),
+                'source-view record changed beyond the added package')
+    return new
+
+
+def declaration_kind(snippet):
+    """The first word, except that a named number or constant has no keyword."""
+    if re.match(r'\w+\s*:\s*constant\b', snippet, re.I):
+        return 'constant'
+    return snippet.split(None, 1)[0].casefold()
 
 
 class SourcePage(HTMLParser):
@@ -362,11 +398,11 @@ def expected_entries(root, key, src, page_text, record_entry, ali, has_body):
     for section in SECTION.finditer(page_text):
         snippet = plain(strip_highlighting(section[3]))
         declaration = src.match(snippet)
-        kind = snippet.split(None, 1)[0].casefold()
+        kind = declaration_kind(snippet)
         # An operator without a reviewed destination is listed as unlinked; one
         # with a destination is verified below like every other callable.
         if (declaration['scope'].startswith('generic ') or kind not in (
-                'type', 'subtype', 'function', 'procedure') or
+                'type', 'subtype', 'function', 'procedure', 'constant') or
                 declaration['name'].startswith('"') and section[1] not in reviewed):
             unlinked.append({'anchor': section[1], 'name': declaration['name'],
                              'reason': unlinked_reason(declaration, kind)})
@@ -479,9 +515,7 @@ def validate(site, root=ROOT):
     from core_doc_requalification import generic as requalified_generic
     site, root = Path(site), Path(root)
     check_inputs(root, requalified_generic(root))
-    record = pinned(root, RECORD, RECORD_SHA)
-    require(set(record) == {'schema_version', 'task', 'enhancer', 'packages', 'pages', 'totals'} and
-            record['task'] == 'CORE-DOC-SOURCE-001-R1', 'unapproved source-view record')
+    record = reviewed_record(root)
     src = sources(root / 'src')
     manifest = json.loads((site / 'api/presentation.json').read_text())
     native = {re.search(r'<h1>([^<]+)</h1>', text)[1].casefold(): name.removeprefix('api/')
@@ -578,7 +612,7 @@ def acquire(site, root=ROOT):
         for section in SECTION.finditer(text):
             snippet = plain(strip_highlighting(section[3]))
             declaration = src[key].match(snippet)
-            kind = snippet.split(None, 1)[0].casefold()
+            kind = declaration_kind(snippet)
             entry = released[key].get(section[1])
             if entry is None:
                 unlinked.append({'anchor': section[1], 'name': declaration['name'],
@@ -605,14 +639,14 @@ def acquire(site, root=ROOT):
             if page.is_file():
                 pages[f'{stem}.{extension}'] = digest(page.read_bytes())
     callables = [d for p in packages.values() for d in p['declarations'] if 'line' in d]
-    totals = {'specifications': 195, 'bodies': sum(k.endswith('.adb') for k in pages),
+    totals = {'specifications': len(packages), 'bodies': sum(k.endswith('.adb') for k in pages),
               'backlinks': len(pages), 'spec_destinations': len(callables),
               'body_destinations': sum('body_line' in d for d in callables),
               'expression_bodies': sum(d.get('body_kind') == 'expression' for d in callables),
               'omissions': sum('body_omission' in d for d in callables),
               'unlinked': sum(len(p['unlinked']) for p in packages.values()),
               'reciprocal_pages': 2 * sum(k.endswith('.adb') for k in pages)}
-    return {'schema_version': 1, 'task': 'CORE-DOC-SOURCE-001-R1', 'enhancer': ENHANCER,
+    return {'schema_version': 1, 'task': 'CORE-TENSOR-001-R1', 'enhancer': ENHANCER,
             'packages': dict(sorted(packages.items())), 'pages': dict(sorted(pages.items())),
             'totals': totals}
 
