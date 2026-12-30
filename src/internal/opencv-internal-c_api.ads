@@ -5338,4 +5338,37 @@ package OpenCV.Internal.C_API is
      Convention    => C,
      External_Name => "opencv_core_sparse_const_iterator_next_float64_vec4";
 
+   Tensor_Transpose            : constant C_Int32 := 0;
+   Tensor_Transpose_Any_Layout : constant C_Int32 := 1;
+   Tensor_Flip                 : constant C_Int32 := 2;
+   Tensor_Broadcast            : constant C_Int32 := 3;
+
+   function Tensor_Available (Capability : C_Int32) return C_UInt8
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_tensor_available";
+
+   function Mat_Transpose_ND
+     (Source          : Mat_Handle;
+      Dimension_Count : C_Int32;
+      Order           : access constant C_Int32;
+      Result          : access Mat_Handle) return Status
+   with
+     Import,
+     Convention    => C,
+     External_Name => "opencv_core_mat_transpose_nd";
+
+   function Mat_Flip_ND
+     (Source : Mat_Handle; Axis : C_Int32; Result : access Mat_Handle)
+      return Status
+   with Import, Convention => C, External_Name => "opencv_core_mat_flip_nd";
+
+   function Mat_Broadcast
+     (Source          : Mat_Handle;
+      Dimension_Count : C_Int32;
+      Sizes           : access constant C_Int32;
+      Result          : access Mat_Handle) return Status
+   with Import, Convention => C, External_Name => "opencv_core_mat_broadcast";
+
 end OpenCV.Internal.C_API;

@@ -1,0 +1,31 @@
+with "../../opencv_core.gpr";
+project Tensor_Fault_Controls is
+   for Source_Dirs use (".");
+   for Source_Files use ("tensor_fault_controls.adb", "tensor_fault_wrap.c");
+   for Object_Dir use "obj-tensor-fault";
+   for Exec_Dir use "bin-tensor-fault";
+   for Create_Missing_Dirs use "True";
+   for Main use ("tensor_fault_controls.adb");
+   for Languages use ("Ada", "C");
+   package Compiler is
+      for Default_Switches ("Ada") use ("-g", "-gnatwa", "-gnatwe");
+      for Default_Switches ("C") use
+        ("-g",
+         "-std=c11",
+         "-fexceptions",
+         "-Wall",
+         "-Wextra",
+         "-Werror",
+         "-I" & Tensor_Fault_Controls'Project_Dir & "../../cpp");
+   end Compiler;
+   package Linker is
+      for Switches ("Ada") use
+        ("-Wl,--wrap=_Znwm",
+         "-Wl,--wrap=opencv_core_mat_create",
+         "-Wl,--wrap=opencv_core_mat_copy",
+         "-Wl,--wrap=opencv_core_mat_destroy",
+         "-Wl,--wrap=opencv_core_mat_transpose_nd",
+         "-Wl,--wrap=opencv_core_mat_flip_nd",
+         "-Wl,--wrap=opencv_core_mat_broadcast");
+   end Linker;
+end Tensor_Fault_Controls;

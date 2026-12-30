@@ -16821,3 +16821,176 @@ opencv_core_status opencv_core_native_build_information(
 }
 } // extern "C"
 
+
+// CORE-TENSOR-001: N-dimensional transposition, axis reversal, broadcasting.
+#define OPENCV_CORE_SHIM_NATIVE_VERSION \
+    (CV_VERSION_MAJOR * 10000 + CV_VERSION_MINOR * 100 + CV_VERSION_REVISION)
+#define OPENCV_CORE_SHIM_HAS_TRANSPOSE_ND \
+    (OPENCV_CORE_SHIM_NATIVE_VERSION >= 40600)
+#define OPENCV_CORE_SHIM_HAS_FLIP_ND (OPENCV_CORE_SHIM_NATIVE_VERSION >= 40700)
+#define OPENCV_CORE_SHIM_HAS_BROADCAST \
+    (OPENCV_CORE_SHIM_NATIVE_VERSION >= 40900)
+#define OPENCV_CORE_SHIM_HAS_TRANSPOSE_ANY_LAYOUT \
+    (OPENCV_CORE_SHIM_NATIVE_VERSION >= 50100)
+
+namespace {
+#if !OPENCV_CORE_SHIM_HAS_BROADCAST
+opencv_core_status tensor_unavailable(const char *message) noexcept {
+    set_error(message);
+    return OPENCV_CORE_ERROR_OPENCV;
+}
+#endif
+
+template <typename Operation>
+opencv_core_status tensor_call(const opencv_core_mat_handle *source,
+                               opencv_core_mat_handle **out_mat,
+                               Operation operation) noexcept {
+    clear_error();
+    if (out_mat == nullptr) return invalid_argument("out_mat must not be null");
+    *out_mat = nullptr;
+    if (source == nullptr)
+        return invalid_argument("source Mat handle must not be null");
+    try {
+        // ABI safety: for a zero extent, transposeND before 5.1 divides by a
+        // zero element count (SIGFPE), and flipND before 5.0 indexes the size
+        // and step tables of a destination that copyTo released to rank zero.
+        if (source->value.empty())
+            return invalid_argument("source Mat must not be empty");
+        cv::Mat result;
+        const opencv_core_status status = operation(source->value, result);
+        if (status != OPENCV_CORE_OK) return status;
+        *out_mat = new opencv_core_mat_handle(result);
+        return OPENCV_CORE_OK;
+    } catch (...) {
+        return translate_current_exception();
+    }
+}
+} // namespace
+
+extern "C" {
+uint8_t opencv_core_tensor_available(int32_t capability) {
+    switch (capability) {
+    case OPENCV_CORE_TENSOR_TRANSPOSE:
+        return OPENCV_CORE_SHIM_HAS_TRANSPOSE_ND ? 1u : 0u;
+    case OPENCV_CORE_TENSOR_TRANSPOSE_ANY_LAYOUT:
+        return OPENCV_CORE_SHIM_HAS_TRANSPOSE_ANY_LAYOUT ? 1u : 0u;
+    case OPENCV_CORE_TENSOR_FLIP:
+        return OPENCV_CORE_SHIM_HAS_FLIP_ND ? 1u : 0u;
+    case OPENCV_CORE_TENSOR_BROADCAST:
+        return OPENCV_CORE_SHIM_HAS_BROADCAST ? 1u : 0u;
+    default:
+        return 0u;
+    }
+}
+
+opencv_core_status
+opencv_core_mat_transpose_nd(const opencv_core_mat_handle *source,
+                             int32_t ndims, const int32_t *order,
+                             opencv_core_mat_handle **out_mat) {
+    return tensor_call(source, out_mat, [=](const cv::Mat &input,
+                                            cv::Mat &result) {
+#if OPENCV_CORE_SHIM_HAS_TRANSPOSE_ND
+        // ABI safety: ndims bounds the read from the caller's order buffer.
+        if (order == nullptr || ndims < 1 || ndims > maximum_mat_dimensions)
+            return invalid_argument("order requires 1 .. 32 axes");
+        const std::vector<int> axes(order, order + ndims);
+#if OPENCV_CORE_SHIM_HAS_TRANSPOSE_ANY_LAYOUT
+        cv::transpose(input, axes, result); // 5.1 deprecates transposeND
+#else
+        cv::transposeND(input, axes, result);
+#endif
+        return OPENCV_CORE_OK;
+#else
+        static_cast<void>(ndims);
+        static_cast<void>(order);
+        static_cast<void>(input);
+        static_cast<void>(result);
+        return tensor_unavailable("transposeND requires OpenCV 4.6 or newer");
+#endif
+    });
+}
+
+opencv_core_status
+opencv_core_mat_flip_nd(const opencv_core_mat_handle *source, int32_t axis,
+                        opencv_core_mat_handle **out_mat) {
+    return tensor_call(source, out_mat, [=](const cv::Mat &input,
+                                            cv::Mat &result) {
+#if OPENCV_CORE_SHIM_HAS_FLIP_ND
+        // ABI safety: native flipND also accepts -dims .. -1. Such an alias
+        // would bypass the signed extent-product guard below.
+        if (axis < 0) return invalid_argument("axis must not be negative");
+#if OPENCV_CORE_SHIM_NATIVE_VERSION < 50100
+        // ABI safety: before 5.1 flipND multiplies the extents preceding the
+        // axis in signed int, which overflows for a larger product.
+        size_t outer = 1;
+        for (int index = 0; index < axis && index < input.dims; ++index) {
+            if (!checked_size_mul(outer, static_cast<size_t>(input.size[index]),
+                                  &outer) ||
+                outer > static_cast<size_t>(std::numeric_limits<int>::max()))
+                return invalid_argument(
+                    "extents before the flip axis exceed the native range");
+        }
+#endif
+        cv::flipND(input, result, static_cast<int>(axis));
+        return OPENCV_CORE_OK;
+#else
+        static_cast<void>(axis);
+        static_cast<void>(input);
+        static_cast<void>(result);
+        return tensor_unavailable("flipND requires OpenCV 4.7 or newer");
+#endif
+    });
+}
+
+opencv_core_status
+opencv_core_mat_broadcast(const opencv_core_mat_handle *source, int32_t ndims,
+                          const int32_t *sizes,
+                          opencv_core_mat_handle **out_mat) {
+    return tensor_call(source, out_mat, [=](const cv::Mat &input,
+                                            cv::Mat &result) {
+#if OPENCV_CORE_SHIM_HAS_BROADCAST
+        // ABI safety: ndims bounds the read from the caller's sizes buffer and
+        // the fixed native shape tables (MatShape::MAX_DIMS on OpenCV 5).
+        if (sizes == nullptr || ndims < 1 ||
+            ndims > native_maximum_mat_dimensions)
+            return invalid_argument(
+                "target rank is outside this OpenCV version's native range");
+        int shape[maximum_mat_dimensions];
+        size_t elements = 1;
+        for (int32_t index = 0; index < ndims; ++index) {
+            // ABI safety: 4.10 dereferences null storage for a zero extent,
+            // and 5.x returns a Mat with a negative extent for a negative one.
+            if (sizes[index] <= 0)
+                return invalid_argument("target extents must be positive");
+            // ABI safety: native plane counters and flattened extents are
+            // signed int, and Mat::create multiplies extents unchecked.
+            if (!checked_size_mul(elements, static_cast<size_t>(sizes[index]),
+                                  &elements) ||
+                elements > static_cast<size_t>(std::numeric_limits<int>::max()))
+                return invalid_argument(
+                    "target element count exceeds the native int range");
+            shape[index] = static_cast<int>(sizes[index]);
+        }
+        size_t bytes = 0;
+        if (!checked_size_mul(elements, input.elemSize(), &bytes))
+            return invalid_argument("target byte count exceeds size_t");
+        cv::broadcast(input, cv::Mat(1, static_cast<int>(ndims), CV_32S, shape),
+                      result);
+        return OPENCV_CORE_OK;
+#else
+        static_cast<void>(ndims);
+        static_cast<void>(sizes);
+        static_cast<void>(input);
+        static_cast<void>(result);
+        return tensor_unavailable("broadcast requires OpenCV 4.9 or newer");
+#endif
+    });
+}
+} // extern "C"
+
+#undef OPENCV_CORE_SHIM_HAS_TRANSPOSE_ANY_LAYOUT
+#undef OPENCV_CORE_SHIM_HAS_BROADCAST
+#undef OPENCV_CORE_SHIM_HAS_FLIP_ND
+#undef OPENCV_CORE_SHIM_HAS_TRANSPOSE_ND
+#undef OPENCV_CORE_SHIM_NATIVE_VERSION
+

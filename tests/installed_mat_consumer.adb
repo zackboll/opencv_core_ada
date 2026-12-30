@@ -1,6 +1,7 @@
 with Ada.Text_IO;
 with OpenCV;
 with OpenCV.Core;
+with OpenCV.Core.Tensors;
 with OpenCV.Core.UInt8_Access;
 
 procedure Installed_Mat_Consumer is
@@ -122,6 +123,33 @@ begin
         or else Hamming_Pairwise_Norm (Left, Right, Two_Bits) /= 3.0
       then
          raise Program_Error with "installed numerical norms failed";
+      end if;
+   end;
+   --  CORE-TENSOR-001: the installed child package and shim agree on which
+   --  operations exist and run the available ones.
+   declare
+      use OpenCV.Core.Tensors;
+      --  No array aggregates: GNAT 12 compiles this file as Ada 2012 and
+      --  GNAT 16 as Ada 2022, with warnings as errors.
+      Source : Mat := Create (1, 3, (UInt8, 1));
+      Target : constant Mat := Create (4, 3, (UInt8, 1));
+      Swap   : Axis_Permutation (1 .. 2);
+   begin
+      Swap (1) := 2;
+      Swap (2) := 1;
+      Source.Set_To (OpenCV.Make_Scalar (0.0));
+      OpenCV.Core.UInt8_Access.Set (Source, 0, 2, 5);
+      if (Is_Available (Transposition)
+          and then OpenCV.Core.UInt8_Access.Get
+                     (Transpose_ND (Source, Swap), 2, 0) /= 5)
+        or else (Is_Available (Axis_Reversal)
+                 and then OpenCV.Core.UInt8_Access.Get
+                            (Flip_ND (Source, 2), 0, 0) /= 5)
+        or else (Is_Available (Broadcasting)
+                 and then Broadcast (Source, Target.Shape).Count_Non_Zero
+                          /= 4)
+      then
+         raise Program_Error with "installed tensor operations failed";
       end if;
    end;
    Ada.Text_IO.Put_Line ("opencv_core installed Mat consumer ok");

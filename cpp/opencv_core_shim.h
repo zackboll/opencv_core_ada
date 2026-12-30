@@ -3653,6 +3653,47 @@ opencv_core_file_storage_read_string_at(
     const opencv_core_file_storage_handle *storage, uint64_t index,
     char *buffer, uint64_t capacity, uint64_t *out_length);
 
+/*
+ * N-dimensional transposition, axis reversal and broadcasting
+ * (CORE-TENSOR-001). Axes are zero-based native dimension numbers.
+ *
+ * opencv_core_tensor_available reports whether the OpenCV headers used to
+ * build the shim provide a capability. It cannot fail; an unknown identifier
+ * reports 0. TRANSPOSE needs OpenCV 4.6, FLIP 4.7 and BROADCAST 4.9.
+ * TRANSPOSE_ANY_LAYOUT (multi-channel and non-continuous sources) needs 5.1.
+ *
+ * Each operation returns one independently owned, continuous Mat of the
+ * source type. On every failure out_mat is null. An empty source is
+ * OPENCV_CORE_ERROR_INVALID_ARGUMENT. An operation missing from the OpenCV
+ * headers returns OPENCV_CORE_ERROR_OPENCV; no substitute is computed.
+ */
+#define OPENCV_CORE_TENSOR_TRANSPOSE            ((int32_t)0)
+#define OPENCV_CORE_TENSOR_TRANSPOSE_ANY_LAYOUT ((int32_t)1)
+#define OPENCV_CORE_TENSOR_FLIP                 ((int32_t)2)
+#define OPENCV_CORE_TENSOR_BROADCAST            ((int32_t)3)
+
+uint8_t opencv_core_tensor_available(int32_t capability);
+
+/* Result dimension i is source dimension order[i], for i in 0 .. ndims-1. */
+opencv_core_status
+opencv_core_mat_transpose_nd(const opencv_core_mat_handle *source,
+                             int32_t ndims, const int32_t *order,
+                             opencv_core_mat_handle **out_mat);
+
+/* Reverses the order of the elements along one dimension. */
+opencv_core_status
+opencv_core_mat_flip_nd(const opencv_core_mat_handle *source, int32_t axis,
+                        opencv_core_mat_handle **out_mat);
+
+/*
+ * Expands source to the ndims positive extents in sizes. The product of the
+ * extents must not exceed INT_MAX, the range of native broadcast counters.
+ */
+opencv_core_status
+opencv_core_mat_broadcast(const opencv_core_mat_handle *source, int32_t ndims,
+                          const int32_t *sizes,
+                          opencv_core_mat_handle **out_mat);
+
 #ifdef __cplusplus
 }
 #endif

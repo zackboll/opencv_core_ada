@@ -15,7 +15,7 @@ from pathlib import Path
 from highlight_gnatdoc_ada import strip_highlighting
 from link_gnatdoc_types import require, plain
 from render_gnatdoc_guides import GUIDES, expected as original_guides
-from core_doc_requalification import publication as requalified_publication
+from core_doc_requalification import publication as requalified_publication, TENSORS
 
 COUNTS = {'package': 195, 'symbol': 215, 'operation': 1047, 'guide': 5}
 # Additions already in Core's hash-qualified source/native acquisition but not
@@ -27,7 +27,9 @@ FIXTURE_ADDITIONS = {
     'Squared_L2_Difference_Norm': 2, 'Squared_L2_Norm': 2, 'Subtract': 2,
     'Subtract_From': 2,
 }
-CURRENT_COUNTS = {**COUNTS, 'symbol': 216, 'operation': 1071}
+# CORE-TENSOR-001-R1: one package with three types and four operations.
+TENSOR_COUNTS = {'package': 1, 'symbol': 3, 'operation': 4}
+CURRENT_COUNTS = {**COUNTS, 'package': 196, 'symbol': 219, 'operation': 1075}
 RECONCILIATION_SHA = 'a89090f9e2315ef15826659777ffa4bbd0877e0cd29219c338c31efdad7bf4b0'
 INDEX = 'api/gnatdoc-search-index.json'
 # CORE-DOC-VER-001R1: search records embed source comment text, so the
@@ -37,7 +39,9 @@ PREDECESSOR_INDEX_SHA = '91f0b80713ecad655e5560330a794244745ea0c19a71e60ce175f1a
 # reviewed support-range edits requalify the index again. The VER-001R1
 # digest d861a99d234fdfdfa1e96bb83ab2e36c0d3945b4d2c1395f00b19345b4a76b3c
 # is the R1 record's frozen "before" value.
-INDEX_SHA = '3590d3da9d64edb2466c6841659dd4a8d06d2d5a61d594115194333f7fa94294'
+# CORE-TENSOR-001-R1 adds the eight tensor records; the R1 digest was
+# 3590d3da9d64edb2466c6841659dd4a8d06d2d5a61d594115194333f7fa94294.
+INDEX_SHA = '2061f7cc30adb522e474d54bfdef62c9c42b9744f1c57928d82211bf810dd9cf'
 STYLE = '<link rel="stylesheet" href="gnatdoc-search.css">'
 
 
@@ -117,7 +121,9 @@ def expected_records(site, source, pages):
     counts = Counter(r['kind'] for r in records)
     require(counts == CURRENT_COUNTS,
             f'source/native search coverage differs from qualified Core fixture: {counts}')
-    require(len({r['href'] for r in records}) == 1462 + sum(FIXTURE_ADDITIONS.values()),
+    tensor = [r for r in records if (r['name'] + '.').startswith(TENSORS + '.')]
+    require(Counter(r['kind'] for r in tensor) == TENSOR_COUNTS, 'tensor search records differ')
+    require(len({r['href'] for r in records}) == 1462 + sum(FIXTURE_ADDITIONS.values()) + len(tensor),
             'duplicate independent search destination')
     reconciliation = (Path(__file__).resolve().parent.parent /
                       'docs/enhancer-qualification/search-reconciliation.json').read_bytes()
@@ -127,7 +133,7 @@ def expected_records(site, source, pages):
     require(Counter(r['name'].removeprefix('OpenCV.Core.') for r in additions) == FIXTURE_ADDITIONS,
             'fixture addition identities differ')
     require(all(r in records for r in additions), 'fixture additions lack independent source/native identity')
-    baseline = Counter(r['kind'] for r in records if r not in additions)
+    baseline = Counter(r['kind'] for r in records if r not in additions and r not in tensor)
     require(baseline == COUNTS, 'qualified fixture baseline not preserved')
     return records
 

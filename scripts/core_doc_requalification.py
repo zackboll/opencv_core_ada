@@ -47,6 +47,22 @@ PUBLIC_GENERIC = (('docs/verified-examples/public-generic-qualification.json',
                    '2623a2d5746241e567434fe0db4b86ea7b87ad518311cb24e45c71bd67e329be'),
                   ('docs/verified-examples/public-generic-qualification-core-doc-ver-001.json',
                    'bfbde59db7e3407d4f61abd4a3439d4b5e967d1b5d37c4b36c22049282f28137'))
+# CORE-TENSOR-001-R1: exactly one added public package, chained to the frozen
+# state above. TENSOR_RECORD names every added and changed file; removing the
+# package again must reproduce the predecessor bytes of each changed file.
+TENSORS = 'OpenCV.Core.Tensors'
+TENSOR_SPEC = 'src/opencv-core-tensors.ads'
+TENSOR_BODY = 'src/opencv-core-tensors.adb'
+TENSOR_RECORD = QUALIFICATION + '/core-tensor-001-r1-requalification.json'
+TENSOR_RECORD_SHA = 'fad1cbc7206dcdf0bb77fec1543d6c80760247409d1e78fbdd350afb9dd485d1'
+TENSOR_GENERIC = (QUALIFICATION + '/gnatdoc-generic-qualification-core-tensor-001-r1.json',
+                  '34131bb85f8e40006f22b1fc86fdf1ea6be1ccaeef9797198272b0bd192eaaa4')
+TENSOR_AUTHORED = (QUALIFICATION + '/gnatdoc-authored-core-tensor-001-r1.json',
+                   '95c6fcf61253f57cbefd1da5625b4392c974e1ef731c6a74ee9e563cf9b61c49')
+TENSOR_PUBLIC_GENERIC = ('docs/verified-examples/public-generic-qualification-core-tensor-001-r1.json',
+                         'de5119d7837517674e545aefb102f922af442165cc6f712bf671ffdaf75a1128')
+API_INDEX = 'api/index.html'
+SEARCH_INDEX = 'api/gnatdoc-search-index.json'
 PARAGRAPH = re.compile(r'<p>([^<]*)')
 
 
@@ -106,8 +122,84 @@ def successor(root, pair, table, prefix=''):
     return new
 
 
+def addition(root=ROOT):
+    """Reviewed CORE-TENSOR-001-R1 record: one package, chained to R1."""
+    data = pinned(root, TENSOR_RECORD, TENSOR_RECORD_SHA)
+    require(set(data) == {'schema_version', 'task', 'scope', 'base', 'candidate', 'package',
+                          'page', 'added', 'native', 'published', 'publication', 'counts',
+                          'compiler_inputs', 'compiler_native', 'compiler_maps'} and
+            data['schema_version'] == 1 and data['task'] == 'CORE-TENSOR-001-R1' and
+            data['package'] == TENSORS, 'unapproved tensor requalification record')
+    require(re.fullmatch(r'api/[0-9a-f]{64}\.html', data['page']) is not None and
+            set(data['added']) == {TENSOR_SPEC, TENSOR_BODY, data['page']} and
+            set(data['native']) == {API_INDEX} and set(data['published']) == {data['page']} and
+            set(data['publication']) == {API_INDEX, SEARCH_INDEX},
+            'tensor requalification scope changed')
+    changes = [*data['native'].values(), *data['publication'].values(),
+               *data['compiler_inputs']['changed'].values(), data['compiler_native']]
+    require(all(set(v) == {'before', 'after'} and v['before'] != v['after'] for v in changes),
+            'tensor entries must record distinct before/after hashes')
+    prior = r1_publication(root)
+    require(all(change['before'] == prior[name]['after']
+                for name, change in data['publication'].items()),
+            'tensor predecessor hash differs')
+    return data
+
+
+def extended(root, old, record, prefix='src/'):
+    """The predecessor plus exactly the reviewed package and native index."""
+    new, delta = pinned(root, *record), addition(root)
+    require(old.keys() == new.keys(), 'tensor successor fields changed')
+    for key in old:
+        expected = old[key]
+        if key == 'native_sha256':
+            require(delta['page'] not in old[key] and
+                    old[key][API_INDEX] == delta['native'][API_INDEX]['before'],
+                    'tensor native predecessor differs')
+            expected = {**old[key], delta['page']: delta['added'][delta['page']],
+                        API_INDEX: delta['native'][API_INDEX]['after']}
+        elif key == 'source_sha256':
+            name = prefix + TENSOR_SPEC.removeprefix('src/')
+            require(name not in old[key], 'tensor source predecessor differs')
+            expected = {**old[key], name: delta['added'][TENSOR_SPEC]}
+        require(new[key] == expected, f'tensor successor changed outside boundary: {key}')
+    return new
+
+
+def without_addition(name, payload, delta, native=False):
+    """Remove the added package from one changed file; the rest must be history."""
+    def drop(pattern, count, text):
+        text, found = re.subn(pattern, '', text)
+        require(found == count, f'unexpected tensor entries in {name}')
+        return text
+
+    if name == SEARCH_INDEX:
+        data = json.loads(payload)
+        kept = [r for r in data['records'] if not (r['name'] + '.').startswith(TENSORS + '.')]
+        require(len(data['records']) - len(kept) == 8, 'unexpected tensor search records')
+        result = (json.dumps(dict(data, records=kept), sort_keys=True, indent=2,
+                             ensure_ascii=False) + '\n').encode()
+    else:
+        require(name == API_INDEX, 'file has no reviewed tensor delta: ' + name)
+        page, title = delta['page'].removeprefix('api/'), re.escape(TENSORS)
+        text = drop(f'<li><a href={page} target=document-content>{title}</a>', 1, payload.decode())
+        if not native:
+            search = delta['publication'][SEARCH_INDEX]
+            text = drop(f'<a href="{page}#[^"]+" data-symbol="{title}\\.\\w+"></a>', 3, text)
+            text = drop(f'<a href="{page}(?:#[^"]+)?" target="document-content" '
+                        f'data-search-name="{title}(?:\\.\\w+)?" data-search-kind="\\w+"></a>', 8, text)
+            for new, old in (('data-sha256="' + search['after'], 'data-sha256="' + search['before']),
+                             ('data-count="1495"', 'data-count="1487"')):
+                require(text.count(new) == 1, 'search authority identity differs')
+                text = text.replace(new, old)
+        result = text.encode()
+    before = delta['native' if native else 'publication'][name]['before']
+    require(digest(result) == before, f'{name} differs from history beyond the added package')
+    return result
+
+
 def generic(root=ROOT):
-    return successor(root, GENERIC, {'source_sha256', 'native_sha256'})
+    return extended(root, successor(root, GENERIC, {'source_sha256', 'native_sha256'}), TENSOR_GENERIC)
 
 
 def r1_requalification(root=ROOT):
@@ -155,15 +247,24 @@ def authored(root=ROOT):
                     f'R1 authored input differs from reviewed delta: {name}')
         else:
             require(current['inputs'][name] == sha, f'R1 authored input changed: {name}')
-    return current
+    return extended(root, current, TENSOR_AUTHORED)
 
 
 def public_generic(root=ROOT):
-    return successor(root, PUBLIC_GENERIC, {'source_sha256', 'native_sha256'}, prefix='public/')
+    return extended(root, successor(root, PUBLIC_GENERIC, {'source_sha256', 'native_sha256'},
+                                    prefix='public/'), TENSOR_PUBLIC_GENERIC, prefix='public/')
 
 
 def publication(root=ROOT):
-    """Current qualified publication delta: VER-001R1 composed with R1.
+    """r1_publication with the two files that list the added package."""
+    changes = r1_publication(root)
+    for name, change in addition(root)['publication'].items():
+        changes[name]['after'] = change['after']
+    return changes
+
+
+def r1_publication(root=ROOT):
+    """Qualified publication delta: VER-001R1 composed with COMPAT-510 R1.
 
     Each entry's "before" is the frozen pre-VER-001R1 hash and "after" the
     current reviewed hash, so existing comparisons against frozen baselines

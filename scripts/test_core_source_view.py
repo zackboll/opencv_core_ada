@@ -60,12 +60,12 @@ class SourceView(unittest.TestCase):
     # Positive regression -------------------------------------------------
     def test_complete_reconstruction_and_coverage(self):
         totals = self.check()[2]
-        self.assertEqual(totals['specifications'], 195)
-        self.assertEqual(totals['bodies'], 167)
-        self.assertEqual(totals['backlinks'], 362)
-        self.assertEqual(totals['spec_destinations'], 1287)
+        self.assertEqual(totals['specifications'], 196)
+        self.assertEqual(totals['bodies'], 168)
+        self.assertEqual(totals['backlinks'], 364)
+        self.assertEqual(totals['spec_destinations'], 1295)
         self.assertEqual(totals['unlinked'], 6)
-        self.assertEqual(totals['body_destinations'], 724)
+        self.assertEqual(totals['body_destinations'], 728)
         self.assertEqual(totals['omissions'], 347)
 
     def test_every_source_page_returns_to_its_package(self):
@@ -77,7 +77,7 @@ class SourceView(unittest.TestCase):
             text = (self.site / record['page']).read_text()
             self.assertIn(f'<a href="../../{pages[record["package"]]}">Back to API documentation</a>', text)
             count += 1
-        self.assertEqual(count, 362)
+        self.assertEqual(count, 364)
 
     def test_both_body_forms_and_reciprocal_navigation(self):
         core = (SOURCE / 'opencv-core.adb.html').read_text()
@@ -240,11 +240,13 @@ class Authorization(unittest.TestCase):
     """Stale or substituted source/native authorization is rejected before rendering."""
 
     def setUp(self):
-        from core_doc_requalification import GENERIC, AUTHORED, RECORD
+        from core_doc_requalification import (GENERIC, AUTHORED, RECORD, R1_RECORD, TENSOR_RECORD,
+                                              TENSOR_GENERIC, QUALIFICATION)
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        names = [view.CONFIG_SOURCE, view.MANIFEST, RECORD,
+        names = [view.CONFIG_SOURCE, view.MANIFEST, view.PREDECESSOR_MANIFEST[0], RECORD, R1_RECORD,
+                 TENSOR_RECORD, TENSOR_GENERIC[0], QUALIFICATION + '/examples-publication-inventory.json',
                  *(name for pair in (GENERIC, AUTHORED) for name, _ in pair)]
         for name in names:
             target = self.root / name
@@ -260,7 +262,31 @@ class Authorization(unittest.TestCase):
     def test_current_inputs_accepted(self):
         manifest = self.check()
         self.assertEqual((len(manifest['sources']), len(manifest['bodies']), len(manifest['files'])),
-                         (195, 167, 197))
+                         (196, 168, 198))
+
+    def test_changed_predecessor_authorization_rejected(self):
+        path = self.root / view.PREDECESSOR_MANIFEST[0]
+        path.write_bytes(path.read_bytes() + b'\n')
+        with self.assertRaisesRegex(ValueError, 'unreviewed or stale record'):
+            self.check()
+
+    def test_reviewed_record_is_predecessor_plus_one_package(self):
+        for name in (view.RECORD, view.PREDECESSOR_RECORD[0]):
+            shutil.copyfile(ROOT / name, self.root / name)
+        view.reviewed_record(self.root)
+        original, pin = (self.root / view.RECORD).read_bytes(), view.RECORD_SHA
+        self.addCleanup(setattr, view, 'RECORD_SHA', pin)
+        for mutate in (lambda d: d['packages']['opencv.core']['declarations'].pop(),
+                       lambda d: d['pages'].update({'opencv.ads': '0' * 64}),
+                       lambda d: d['pages'].update({'extra.ads': '0' * 64}),
+                       lambda d: d['packages'].pop('opencv.core.tensors')):
+            data = json.loads(original)
+            mutate(data)
+            payload = json.dumps(data).encode()
+            (self.root / view.RECORD).write_bytes(payload)
+            view.RECORD_SHA = digest(payload)
+            with self.assertRaisesRegex(ValueError, 'beyond the added package'):
+                view.reviewed_record(self.root)
 
     def test_changed_body_rejected(self):
         body = self.root / 'src/opencv-core.adb'

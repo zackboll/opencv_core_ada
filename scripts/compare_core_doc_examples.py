@@ -11,10 +11,14 @@ from core_verified_examples import compiler_destinations, staged_config, PUBLIC
 from acquire_core_doc_v014 import ARCHIVE_SHA, ARTIFACT, RUN
 from verify_core_enhancer import EXAMPLES_SHA
 from core_doc_requalification import (requalification, prose_only,
-                                      publication as requalified_publication,
-                                      r1_requalification)
+                                      r1_publication as requalified_publication,
+                                      r1_requalification, addition, without_addition,
+                                      TENSORS, TENSOR_SPEC, API_INDEX, SEARCH_INDEX)
 
 ROOT = Path(__file__).resolve().parent.parent
+# Publication accounting of the added package, checked in total by validate.
+ADDED_COUNTS = {'declaration_snippets': 8, 'linked_local_types': 11, 'linked_types': 11,
+                'public_packages': 1}
 
 
 def compare():
@@ -22,13 +26,38 @@ def compare():
     verified source-disabled equivalent of the schema-2 publication."""
     from verify_core_source_view import disabled_equivalent
     with disabled_equivalent(ROOT / '_site', ROOT) as (site, totals):
+        validate(site)
+        remove_addition(site)
         compare_site(site)
-    print('Historical comparisons applied to the verified source-disabled publication; '
+    print('Historical comparisons applied to the verified source-disabled publication without '
+          f'{TENSORS}; that package, its entries in two files, '
           '{backlinks} source pages and the source stylesheet are the only additions'.format(**totals))
 
 
+def remove_addition(site):
+    """CORE-TENSOR-001-R1: turn a validated disposable copy into its predecessor.
+
+    without_addition requires the historical hash of every file it changes.
+    The unchanged historical gates then apply to every remaining byte.
+    """
+    delta = addition(ROOT)
+    path = site / 'api/presentation.json'
+    data = json.loads(path.read_bytes())
+    (site / delta['page']).unlink()
+    del data['original_api_html'][delta['page']], data['output_sha256'][delta['page']]
+    del data['source_sha256'][PUBLIC + '/' + Path(TENSOR_SPEC).name]
+    data['original_api_html'][API_INDEX] = without_addition(
+        API_INDEX, data['original_api_html'][API_INDEX].encode(), delta, native=True).decode()
+    for name in (API_INDEX, SEARCH_INDEX):
+        payload = without_addition(name, (site / name).read_bytes(), delta)
+        (site / name).write_bytes(payload)
+        data['output_sha256'][name] = digest(payload)
+    for name, count in ADDED_COUNTS.items():
+        data['counts'][name] -= count
+    path.write_text(json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False) + '\n')
+
+
 def compare_site(site):
-    validate(site)
     historical = record('search-publication-inventory.json', HISTORICAL_SHA)
     directory = ROOT / 'obj/docs/historical'
     artifact = json.loads((directory / 'artifact.json').read_text())

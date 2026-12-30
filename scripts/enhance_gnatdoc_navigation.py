@@ -31,7 +31,7 @@ def native_index(api):
     """
     source_map = sources(ROOT / 'src')
     pages, targets = pages_and_targets(api, source_map)
-    require(set(pages) == set(source_map) and len(pages) == 195,
+    require(set(pages) == set(source_map) and len(pages) == 196,
             'incomplete native package inventory')
     inventory = {}
     for identity in sorted(source_map):

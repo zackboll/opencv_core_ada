@@ -27,7 +27,7 @@ class NavigationTests(unittest.TestCase):
 
     def test_complete_inventory_and_idempotence(self):
         inventory = check_core(self.site) if self.shared else check_navigation(self.api)
-        self.assertEqual(len(inventory), 195)
+        self.assertEqual(len(inventory), 196)
         self.assertIn('OpenCV.Core', inventory)
         before = {p.name: p.read_bytes() for p in self.api.iterdir() if p.is_file()}
         if self.shared:

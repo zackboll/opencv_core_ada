@@ -8,3 +8,8 @@
 /probes/obj-compat-510/
 /probes/obj-compat-510-shim/
 /probes/obj-scalar-native/
+/probes/obj-tensor/
+/probes/obj-tensor-example/
+/probes/bin-tensor-example/
+/probes/obj-tensor-fault/
+/probes/bin-tensor-fault/
