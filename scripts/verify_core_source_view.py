@@ -4,9 +4,10 @@
 Authority comes from original Ada bytes, the reviewed pristine native
 acquisition, GNAT ALI cross-references and two pinned, reviewed records:
 
-* docs/source-native-bodies.json -- the source/native authorization acquired
-  with the official v0.1.10 sdist utility with source browsing disabled;
-* docs/enhancer-qualification/source-view-core-doc-source-001.json -- the
+* docs/source-native-bodies-core-depth-001-r1.json -- the source/native
+  authorization acquired with the official v0.1.11 sdist utility with source
+  browsing disabled;
+* docs/enhancer-qualification/source-view-core-depth-001-r1.json -- the
   reviewed destination/omission inventory and exact source-page hashes.
 
 Neither api/presentation.json nor any other generated output can authorize a
@@ -34,12 +35,20 @@ from enhance_gnatdoc_instances import title
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_SOURCE = 'docs/gnatdoc-enhancer.toml'
-MANIFEST = 'docs/source-native-bodies.json'
-MANIFEST_SHA = '886c361d0ada962fee1cafa0f88d5e41ec7e54782b2ebe121c7f6135273e2f30'
-RECORD = 'docs/enhancer-qualification/source-view-core-doc-source-001.json'
-RECORD_SHA = '2de76b773f18938524e92b8829a120ea38cce37a4fb1a491ed79b234ae22575c'
+# CORE-DEPTH-001-R1 successors. The CORE-DOC-SOURCE-001-R1 records stay frozen:
+# docs/source-native-bodies.json (886c361d0ada962fee1cafa0f88d5e41ec7e54782b2ebe121c7f6135273e2f30)
+# and PREDECESSOR_RECORD, whose every destination must still be published.
+MANIFEST = 'docs/source-native-bodies-core-depth-001-r1.json'
+MANIFEST_SHA = 'c5f9b28748373d1f99c9589d7f4acb6111f1c4ca6b37f0a4e2f50450bf96a583'
+RECORD = 'docs/enhancer-qualification/source-view-core-depth-001-r1.json'
+RECORD_SHA = 'ca9cf3f47e56a262b6df1001075dbf15dc02f868a15e38b220ab91859dd812b3'
+PREDECESSOR_RECORD = 'docs/enhancer-qualification/source-view-core-doc-source-001.json'
+PREDECESSOR_RECORD_SHA = '2de76b773f18938524e92b8829a120ea38cce37a4fb1a491ed79b234ae22575c'
+# Reviewed public generic bodies that the released enhancer does not publish.
+UNPUBLISHED_BODIES = {'opencv-core-channel_access.adb':
+                      '23e6e643895660762af038a962b9d1ffc5f9e38116e2435a7758f3553f92163f'}
 SOURCE_CSS = 'api/gnatdoc-source.css'
-# Byte-identical to ada_gnatdoc_enhancer/assets/gnatdoc-source.css in the v0.1.10 wheel.
+# Byte-identical to ada_gnatdoc_enhancer/assets/gnatdoc-source.css in the v0.1.11 wheel.
 SOURCE_CSS_SHA = '2e4eb69bd23e1ea97e3877383dc7e75d701429006c25581a0e16a75041823fdc'
 SOURCE_DIR = 'api/source/public'
 STYLESHEET = '<link rel="stylesheet" href="gnatdoc-source.css">'
@@ -47,8 +56,8 @@ THEME = '<link rel="stylesheet" href="gnatdoc-theme.css">'
 ALI_DIR = 'obj/development'
 SOURCE_VIEW = {'schema_version': 2, 'mode': 'public-specifications-and-bodies',
                'native_manifest': MANIFEST, 'native_manifest_sha256': MANIFEST_SHA}
-COUNTS = {'body_operation_links': 724, 'body_operation_omissions': 347,
-          'body_pages': 167, 'source_links': 1482, 'source_pages': 195}
+COUNTS = {'body_operation_links': 725, 'body_operation_omissions': 355,
+          'body_pages': 167, 'source_links': 1506, 'source_pages': 203}
 RESERVED = set('''abort abs abstract accept access aliased all and array at begin body
 case constant declare delay delta digits do else elsif end entry exception exit for
 function generic goto if in interface is limited loop mod new not null of or others
@@ -93,6 +102,17 @@ def body_package(path):
     require(closing and closing[-1].casefold() == found[0][1].casefold(),
             'ambiguous package body: ' + path.name)
     return found[0]
+
+
+def generic_template(src):
+    """True for a generic library package.
+
+    The released enhancer never publishes the body of a generic library
+    package (docs/source-view.md, "Opt in separately to specification and body
+    browsing"), so its callables have specification links only.
+    """
+    return re.search(r'\bgeneric\b.*?\bpackage\s+' + re.escape(title(src)) + r'\s+is\b',
+                     src.code, re.I | re.S) is not None
 
 
 def ali_bodies(root, stem, directory=ALI_DIR):
@@ -142,11 +162,15 @@ def check_inputs(root, acquisition):
     src = Path(root) / 'src'
     specs = {'public/' + p.name: {'package': title(source), 'sha256': digest(p.read_bytes())}
              for p, source in ((p, Source(p)) for p in sorted(src.glob('*.ads')))}
-    require(len(specs) == 195 and manifest['sources'] == specs,
+    require(len(specs) == 203 and manifest['sources'] == specs,
             'stale specification authorization; reacquire and review the source pin')
     bodies = {}
     for path in sorted(src.glob('*.adb')):
         require(not path.is_symlink() and (src / (path.stem + '.ads')).is_file(), 'unpaired body')
+        if generic_template(Source(src / (path.stem + '.ads'))):
+            require(UNPUBLISHED_BODIES.get(path.name) == digest(path.read_bytes()),
+                    'unreviewed generic package body: ' + path.name)
+            continue
         bodies['public/' + path.name] = {'package': body_package(path)[1],
                                          'sha256': digest(path.read_bytes())}
     require(len(bodies) == 167 and manifest['bodies'] == bodies,
@@ -241,8 +265,11 @@ def first_statement(text):
     return text
 
 
-def omission(lines, body_lines, has_body, profile):
+def omission(lines, body_lines, has_body, profile, generic=False):
     """Independent category for a callable without a released body destination."""
+    if generic:
+        require(len(body_lines) == 1, 'generic callable lacks one GNAT ALI body')
+        return 'generic-package-body', []
     if not has_body:
         return 'no-package-body', []
     if re.search(r'\brenames\b', first_statement(profile), re.I):
@@ -390,7 +417,8 @@ def expected_entries(root, key, src, page_text, record_entry, ali, has_body):
             else:
                 profile = ' '.join(re.sub(r'--[^\n]*', '', '\n'.join(
                     src.lines[declaration['start'] - 1:declaration['end']])).split())
-                category, features = omission(body_lines, evidence, has_body, profile)
+                category, features = omission(body_lines, evidence, has_body, profile,
+                                              generic_template(src))
                 require((category, features) == (review['category'], review['features']),
                         f'omission category differs from review: {entry["name"]}')
                 entry['body_omission'] = review['body_omission']
@@ -431,9 +459,10 @@ def check_package(site, root, key, src, api_page, manifest, record, totals):
     """Verify one package's API insertions and source pages; return records and stripped page."""
     stem = stem_of(key)
     spec_raw = (root / 'src' / (stem + '.ads')).read_bytes()
-    has_body = (root / 'src' / (stem + '.adb')).is_file()
+    body_file = (root / 'src' / (stem + '.adb')).is_file()
+    has_body = body_file and not generic_template(src)
     original = manifest['original_api_html']['api/' + api_page]
-    ali = ali_bodies(root, stem) if has_body else {}
+    ali = ali_bodies(root, stem) if body_file else {}
     entries, unlinked, omissions, expressions = expected_entries(
         root, key, src, original, record['packages'][key], ali, has_body)
     stripped, links = strip_api_page((site / 'api' / api_page).read_text())
@@ -474,6 +503,22 @@ def check_package(site, root, key, src, api_page, manifest, record, totals):
     return spec_record, body_record, pages, stripped
 
 
+def preserved(old, new):
+    """Every previously qualified destination and omission survives; lines may move."""
+    def state(entry):
+        return {name: value for name, value in entry.items() if name not in ('line', 'body_line')} | {
+            'body': 'body_line' in entry}
+    require(old['packages'].keys() <= new['packages'].keys() and old['pages'].keys() <= new['pages'].keys(),
+            'previously qualified package or source page removed')
+    for key, package in old['packages'].items():
+        current = {entry['anchor']: entry for entry in new['packages'][key]['declarations']}
+        for entry in package['declarations']:
+            require(entry['anchor'] in current and state(entry) == state(current[entry['anchor']]),
+                    f'previously qualified destination changed: {key}#{entry["anchor"]}')
+        require(package['unlinked'] == new['packages'][key]['unlinked'],
+                'previously unlinked declarations changed: ' + key)
+
+
 def validate(site, root=ROOT):
     """Verify every schema-2 addition; return (stripped API pages, added files, totals)."""
     from core_doc_requalification import generic as requalified_generic
@@ -481,7 +526,8 @@ def validate(site, root=ROOT):
     check_inputs(root, requalified_generic(root))
     record = pinned(root, RECORD, RECORD_SHA)
     require(set(record) == {'schema_version', 'task', 'enhancer', 'packages', 'pages', 'totals'} and
-            record['task'] == 'CORE-DOC-SOURCE-001-R1', 'unapproved source-view record')
+            record['task'] == 'CORE-DEPTH-001-R1', 'unapproved source-view record')
+    preserved(pinned(root, PREDECESSOR_RECORD, PREDECESSOR_RECORD_SHA), record)
     src = sources(root / 'src')
     manifest = json.loads((site / 'api/presentation.json').read_text())
     native = {re.search(r'<h1>([^<]+)</h1>', text)[1].casefold(): name.removeprefix('api/')
@@ -489,7 +535,9 @@ def validate(site, root=ROOT):
     require(native.keys() == src.keys() == record['packages'].keys(), 'source/native package inventory')
     totals = dict.fromkeys(record['totals'], 0)
     files, bodies, added, stripped = [], [], {SOURCE_CSS}, {}
-    for key in sorted(src, key=lambda k: title(src[k])):
+    # Records are ordered by case-folded package name. Title order differs for
+    # Float8_E4M3FN_Access and Float8_E4M3FNUZ_Access ('N' < '_' < 'n').
+    for key in sorted(src):
         spec, body, pages, text = check_package(site, root, key, src[key], native[key],
                                                 manifest, record, totals)
         files.append(spec)
@@ -545,10 +593,10 @@ def disabled_equivalent(site, root=ROOT):
         yield copy, totals
 
 
-ENHANCER = {'version': '0.1.10', 'tag_object': 'e4f686ba80b6514e62de655d40756258643b2dcd',
-            'commit': '9dbc8bc91a0f916d033c62a5f2e106bf44036e2a',
-            'tree': '75b4918e6a66670fd7ce1181ed208ca6f93043b9',
-            'wheel_sha256': 'a330ad5f13ebef89032af80ea6ce170caf4ce78ea0e845e32d4659807ec1c553'}
+ENHANCER = {'version': '0.1.11', 'tag_object': 'bc043f2ed428f44983b2f39e8b21890abdc289f9',
+            'commit': 'fab97ae8fa546f82cdf2fe3b0e4b59b89f1b0c8e',
+            'tree': '5df2841f4abdf8242dfcd07dc9835862c367c69b',
+            'wheel_sha256': 'ebe60b3edc7caa1491f58411847633c28dfe8649cb04e271646239f6241d1f1b'}
 
 
 def acquire(site, root=ROOT):
@@ -571,8 +619,10 @@ def acquire(site, root=ROOT):
             continue
         key = re.search(r'<h1>([^<]+)</h1>', text)[1].casefold()
         stem = stem_of(key)
-        has_body = (root / 'src' / (stem + '.adb')).is_file()
-        ali = ali_bodies(root, stem) if has_body else {}
+        generic = generic_template(src[key])
+        body_file = (root / 'src' / (stem + '.adb')).is_file()
+        has_body = body_file and not generic
+        ali = ali_bodies(root, stem) if body_file else {}
         body_lines = (root / 'src' / (stem + '.adb')).read_text().splitlines() if has_body else []
         declarations, unlinked = [], []
         for section in SECTION.finditer(text):
@@ -595,7 +645,7 @@ def acquire(site, root=ROOT):
                 else:
                     profile = ' '.join(re.sub(r'--[^\n]*', '', '\n'.join(
                         src[key].lines[declaration['start'] - 1:declaration['end']])).split())
-                    category, features = omission(body_lines, evidence, has_body, profile)
+                    category, features = omission(body_lines, evidence, has_body, profile, generic)
                     review.update(body_omission=entry['body_omission'], category=category,
                                   features=features)
             declarations.append(review)
@@ -605,14 +655,14 @@ def acquire(site, root=ROOT):
             if page.is_file():
                 pages[f'{stem}.{extension}'] = digest(page.read_bytes())
     callables = [d for p in packages.values() for d in p['declarations'] if 'line' in d]
-    totals = {'specifications': 195, 'bodies': sum(k.endswith('.adb') for k in pages),
+    totals = {'specifications': len(packages), 'bodies': sum(k.endswith('.adb') for k in pages),
               'backlinks': len(pages), 'spec_destinations': len(callables),
               'body_destinations': sum('body_line' in d for d in callables),
               'expression_bodies': sum(d.get('body_kind') == 'expression' for d in callables),
               'omissions': sum('body_omission' in d for d in callables),
               'unlinked': sum(len(p['unlinked']) for p in packages.values()),
               'reciprocal_pages': 2 * sum(k.endswith('.adb') for k in pages)}
-    return {'schema_version': 1, 'task': 'CORE-DOC-SOURCE-001-R1', 'enhancer': ENHANCER,
+    return {'schema_version': 1, 'task': 'CORE-DEPTH-001-R1', 'enhancer': ENHANCER,
             'packages': dict(sorted(packages.items())), 'pages': dict(sorted(pages.items())),
             'totals': totals}
 

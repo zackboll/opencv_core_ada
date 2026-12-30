@@ -137,6 +137,19 @@ def package_units(code):
     return found
 
 
+def abbreviated_enumeration(source):
+    """Words GNATdoc 26 prints for an enumeration of more than ten literals.
+
+    Its snippet keeps the first eight literals and the last one, with a single
+    ellipsis between them. Every other declaration is returned unchanged.
+    """
+    literals, commas = source[4:-2:2], source[5:-2:2]
+    if (source[:1] != ['type'] or source[2:4] != ['is', '('] or source[-2:] != [')', ';'] or
+            len(literals) <= 10 or len(commas) != len(literals) - 1 or set(commas) != {','}):
+        return source
+    return source[:20] + ['…', ','] + source[-3:]
+
+
 class Source:
     """One public package specification: a library unit or a nested package.
 
@@ -238,6 +251,8 @@ class Source:
                 if source[:len(prefix)] == prefix and source[len(prefix):len(prefix) + 1] in (
                         ['function'], ['procedure']):
                     source = source[len(prefix):]
+            if '…' in profile:
+                source = abbreviated_enumeration(source)
             # Other profiles are emitted intact, including record bodies.
             remainder = source[len(profile):]
             complete = not remainder or (
@@ -333,12 +348,14 @@ def pages_and_targets(api, source_map):
     return pages, targets
 
 
-def type_positions(text):
+def type_positions(text, formal=False):
     """Recognize type marks, not arbitrary identifiers or expressions.
 
     Colon profiles (including nested access-to-subprogram profiles), return
     profiles, array component definitions, subtype bases and derived bases.
     Constraints/defaults/attributes are never scanned as type references.
+    `formal` marks a declaration of the generic formal part, where an object
+    "Name : Mark;" without mode, default or constraint also has a type mark.
     """
     ts = tokens(text)
     ws = [t[0] for t in ts]
@@ -348,6 +365,9 @@ def type_positions(text):
         depth += (word == '(') - (word == ')')
         require(depth >= 0, "unbalanced Ada profile")
     require(depth == 0, "unbalanced Ada profile")
+    if (formal and len(ws) == 4 and re.fullmatch(IDENT, ws[0]) and ws[1] == ':' and
+            re.fullmatch(NAME, ws[2]) and ws[3] == ';'):
+        return [ts[2]]
     if ws[0] not in {'function', 'procedure', 'type', 'subtype'}:
         return []
     positions = set()
@@ -471,7 +491,8 @@ def resolve(name, package, declaration, source_map, targets):
 def render(raw, package, declaration, source_map, targets, filename, counts, families):
     text, starts, ends = decoded_offsets(raw)
     inserts = []
-    for name, start, end in type_positions(text):
+    formal = declaration['scope'].startswith('generic ')
+    for name, start, end in type_positions(text, formal):
         identity, status = resolve(name, package, declaration, source_map, targets)
         counts[status] += 1
         if not identity:

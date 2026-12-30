@@ -48,8 +48,11 @@ Markdown sources on GitHub.
 - Runtime-typed, controlled `Mat` and `UMat`, shallow assignment and explicit
   deep copies; 2-D and N-D construction and shared regions/slices.
 - `Sparse_Mat` with typed stored-node access and dense/sparse conversion.
-- Scalar and Vec2/Vec3/Vec4 access for all eight public depths, including exact
-  binary16 storage access; copied rows and scoped zero-copy rows/buffers.
+- Scalar and Vec2/Vec3/Vec4 access for the eight depths from UInt8 through
+  Float16, including exact binary16 storage access; copied rows and scoped
+  zero-copy rows/buffers.
+- Scalar and channel-array access for the dense element types added by OpenCV
+  5.0 (BFloat16, Bool, UInt32, UInt64, Int64) and 5.1 (two Float8 formats).
 - Packed and strided callback-scoped views over caller-owned Ada storage.
 - Arithmetic and reusable destinations, masks, channels, reductions, statistics,
   linear algebra, decompositions, spectral transforms, RNG and clustering.
@@ -316,8 +319,10 @@ migration table and 3-D value families included in the indexed `0.5.0` release.
 ## Typed access matrix
 
 `Mat` remains runtime-typed, not generic. Separate typed packages validate the
-runtime depth and channel count before accessing data. All eight public depths
-have C1 scalar and C2/C3/C4 vector element, row, buffer and external-view families.
+runtime depth and channel count before accessing data. The eight depths from
+UInt8 through Float16 have C1 scalar and C2/C3/C4 vector element, row, buffer and
+external-view families. The [OpenCV 5 element types](docs/typed-access-guide.md#opencv-5-element-types)
+have element access only.
 Float16 storage access preserves the exact binary16 encoding; arithmetic has
 different numerical guarantees.
 

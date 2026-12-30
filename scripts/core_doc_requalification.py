@@ -47,6 +47,23 @@ PUBLIC_GENERIC = (('docs/verified-examples/public-generic-qualification.json',
                    '2623a2d5746241e567434fe0db4b86ea7b87ad518311cb24e45c71bd67e329be'),
                   ('docs/verified-examples/public-generic-qualification-core-doc-ver-001.json',
                    'bfbde59db7e3407d4f61abd4a3439d4b5e967d1b5d37c4b36c22049282f28137'))
+# CORE-DEPTH-001-R1: the first successor that adds public units. It is chained
+# to the CORE-COMPAT-510-001-R1 state and may add or change only the entries
+# listed in DEPTH_RECORD. It can never remove an entry.
+DEPTH_RECORD = QUALIFICATION + '/core-depth-001-r1-requalification.json'
+DEPTH_RECORD_SHA = '79cbe7e90ae78d90d90718ca27176d63481a916862df43d21e60bae5064f7622'
+DEPTH_GENERIC = (QUALIFICATION + '/gnatdoc-generic-qualification-core-depth-001-r1.json',
+                 'cffb77e086ead4500b28a78b0562e82e4910a0921a449bfa3d479a4f890d79de')
+DEPTH_AUTHORED = (QUALIFICATION + '/gnatdoc-authored-core-depth-001-r1.json',
+                  'bfb31e4e142b2932ef24f41ba23944923c1695f702f33169bff08c3e5a142418')
+DEPTH_PUBLIC_GENERIC = (
+    'docs/verified-examples/public-generic-qualification-core-depth-001-r1.json',
+    'f201114b248a5e6f0b18a7a85536ddeacbbe6433fc621c61e6bfa0c8b21fe54c')
+DEPTH_ADDED_SPECS = {f'src/opencv-core-{name}_access.ads' for name in (
+    'bfloat16', 'bool', 'channel', 'float8_e4m3fn', 'float8_e4m3fnuz', 'int64', 'uint32', 'uint64')}
+DEPTH_CHANGED_SPECS = {'src/opencv.ads', 'src/opencv-core.ads', 'src/opencv-core-sparse.ads'}
+DEPTH_AUTHORED_INPUTS = {'README.md', 'docs/core-operations-guide.md', 'docs/documentation.md',
+                         'docs/interop-and-compatibility.md', 'docs/typed-access-guide.md'}
 PARAGRAPH = re.compile(r'<p>([^<]*)')
 
 
@@ -106,8 +123,64 @@ def successor(root, pair, table, prefix=''):
     return new
 
 
+def depth_requalification(root=ROOT):
+    """Reviewed CORE-DEPTH-001-R1 record: exact additions and changes, no removals."""
+    data = pinned(root, DEPTH_RECORD, DEPTH_RECORD_SHA)
+    require(set(data) == {'schema_version', 'task', 'scope', 'base', 'sources', 'native',
+                          'authored', 'publication', 'declarations', 'compiler_inputs'} and
+            data['schema_version'] == 1 and data['task'] == 'CORE-DEPTH-001-R1',
+            'unapproved depth requalification record')
+    require(set(data['compiler_inputs']) == {'src/internal/opencv-internal-c_api.ads'},
+            'depth compiler input scope changed')
+    for table in ('sources', 'native', 'authored', 'publication'):
+        delta = data[table]
+        require(set(delta) == {'added', 'changed'} and
+                not delta['added'].keys() & delta['changed'].keys() and
+                all(re.fullmatch('[0-9a-f]{64}', sha) for sha in delta['added'].values()) and
+                all(set(v) == {'before', 'after'} and v['before'] != v['after'] and
+                    all(re.fullmatch('[0-9a-f]{64}', v[k]) for k in v)
+                    for v in delta['changed'].values()), 'malformed depth delta: ' + table)
+    require(set(data['sources']['added']) == DEPTH_ADDED_SPECS and
+            set(data['sources']['changed']) == DEPTH_CHANGED_SPECS,
+            'depth source requalification scope changed')
+    require(not data['authored']['added'] and
+            set(data['authored']['changed']) == DEPTH_AUTHORED_INPUTS,
+            'depth authored requalification scope changed')
+    require(len(data['native']['added']) == len(DEPTH_ADDED_SPECS) and
+            data['native']['added'].keys() == data['publication']['added'].keys(),
+            'depth native/publication additions differ')
+    return data
+
+
+def extended(predecessor, current, delta, label):
+    """Current inventory is the predecessor plus exactly the reviewed delta."""
+    expected = dict(predecessor)
+    for name, change in delta['changed'].items():
+        require(expected.get(name) == change['before'], f'depth predecessor hash differs: {name}')
+        expected[name] = change['after']
+    require(not expected.keys() & delta['added'].keys(), f'depth addition already qualified: {label}')
+    expected.update(delta['added'])
+    for name in sorted(expected.keys() | current.keys()):
+        require(expected.get(name) == current.get(name),
+                f'depth {label} entry differs from reviewed delta: {name}')
+
+
+def depth_successor(root, predecessor, pair, tables):
+    current = pinned(root, *pair)
+    require(predecessor.keys() == current.keys(), 'depth record fields changed')
+    for key in predecessor:
+        if key in tables:
+            extended(predecessor[key], current[key], tables[key], key)
+        else:
+            require(predecessor[key] == current[key], f'depth record changed: {key}')
+    return current
+
+
 def generic(root=ROOT):
-    return successor(root, GENERIC, {'source_sha256', 'native_sha256'})
+    predecessor = successor(root, GENERIC, {'source_sha256', 'native_sha256'})
+    delta = depth_requalification(root)
+    return depth_successor(root, predecessor, DEPTH_GENERIC,
+                           {'source_sha256': delta['sources'], 'native_sha256': delta['native']})
 
 
 def r1_requalification(root=ROOT):
@@ -138,6 +211,13 @@ def r1_requalification(root=ROOT):
 
 
 def authored(root=ROOT):
+    """R1 authored state, then the exact CORE-DEPTH-001-R1 successor."""
+    delta = depth_requalification(root)
+    return depth_successor(root, r1_authored(root), DEPTH_AUTHORED,
+                           {'inputs': delta['authored'], 'native_sha256': delta['native']})
+
+
+def r1_authored(root=ROOT):
     """VER-001R1 successor, then the exact R1 authored successor."""
     predecessor = successor(root, AUTHORED, {'native_sha256'})
     current = pinned(root, *R1_AUTHORED)
@@ -159,11 +239,16 @@ def authored(root=ROOT):
 
 
 def public_generic(root=ROOT):
-    return successor(root, PUBLIC_GENERIC, {'source_sha256', 'native_sha256'}, prefix='public/')
+    predecessor = successor(root, PUBLIC_GENERIC, {'source_sha256', 'native_sha256'}, prefix='public/')
+    delta = depth_requalification(root)
+    sources = {table: {'public/' + name.removeprefix('src/'): value for name, value in entries.items()}
+               for table, entries in delta['sources'].items()}
+    return depth_successor(root, predecessor, DEPTH_PUBLIC_GENERIC,
+                           {'source_sha256': sources, 'native_sha256': delta['native']})
 
 
 def publication(root=ROOT):
-    """Current qualified publication delta: VER-001R1 composed with R1.
+    """Qualified changes of frozen files: VER-001R1, R1 and CORE-DEPTH-001-R1.
 
     Each entry's "before" is the frozen pre-VER-001R1 hash and "after" the
     current reviewed hash, so existing comparisons against frozen baselines
@@ -176,7 +261,16 @@ def publication(root=ROOT):
             changes[name]['after'] = change['after']
         else:
             changes[name] = {'before': examples[name], 'after': change['after']}
+    for name, change in depth_requalification(root)['publication']['changed'].items():
+        prior = changes[name]['after'] if name in changes else examples.get(name)
+        require(change['before'] == prior, f'depth predecessor hash differs: {name}')
+        changes.setdefault(name, {'before': prior})['after'] = change['after']
     return changes
+
+
+def publication_added(root=ROOT):
+    """Reviewed files that no frozen publication contains."""
+    return depth_requalification(root)['publication']['added']
 
 
 def unchanged_or_requalified(baseline, current, exempt, root=ROOT):
@@ -184,8 +278,12 @@ def unchanged_or_requalified(baseline, current, exempt, root=ROOT):
 
     Files in `exempt` keep their pre-existing structural checks. Requalified
     files must have their recorded frozen hash and exactly the reviewed new
-    hash. Every other baseline file must be byte-identical.
+    hash, and added files exactly their reviewed hash. Every other baseline
+    file must be byte-identical.
     """
+    for name, sha in publication_added(root).items():
+        require(name not in baseline, f'added file is in the frozen baseline: {name}')
+        require(current.get(name) == sha, f'added publication bytes differ: {name}')
     changes = publication(root)
     require(changes.keys() <= baseline.keys(), 'requalified file absent from frozen baseline')
     for name, sha in baseline.items():

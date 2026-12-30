@@ -4,12 +4,23 @@ import json
 
 from link_gnatdoc_types import require, sources, pages_and_targets, words, plain
 from highlight_gnatdoc_ada import strip_highlighting
-from core_doc_requalification import requalification
+from core_doc_requalification import requalification, depth_requalification
 
 CONFIGURATION = 'config/opencv_core_config.gpr'
 PUBLIC = 'public'
-# CORE-DOC-VER-001R1 fresh compiler maps for the comment-only source revision.
+# CORE-DEPTH-001-R1 fresh compiler maps for the added dense depths.
 MAPPINGS = {
+    'f405597289217976be3fd42d4b84da66179ebc412dad0f0a8c450861ee42a442': (
+        'docs/verified-examples/debian-core-depth-001-r1.json',
+        '5e1495346b18e141649367b1db00adf3047888c68702d0702b70f6b79cd5a60a'),
+    'bed2db88e56f69de7bd437319d8b1ed4086afe24629e423f9afd1fb113b8442b': (
+        'docs/verified-examples/ubuntu-core-depth-001-r1.json',
+        'bc6bcffc07c7debc05230fbce8d4e8b9830399269b7b157257a73e550b04f400'),
+}
+DEPTH_INPUTS = {'src/opencv.ads', 'src/opencv-core.ads', 'src/internal/opencv-internal-c_api.ads'}
+DEPTH_LINE_SHIFT = 27
+# Frozen CORE-DOC-VER-001R1 maps for the comment-only source revision.
+VER_001 = {
     'f405597289217976be3fd42d4b84da66179ebc412dad0f0a8c450861ee42a442': (
         'docs/verified-examples/debian-core-doc-ver-001.json',
         'ee12bd1257568a99c15c2571fd5e48a7ca064e8a938397deeec6aa729848be31'),
@@ -31,10 +42,10 @@ PREDECESSORS = {
 }
 SOURCE_BOUND = 'src/opencv-core.ads'
 # Reviewed coordinates, never selected by name/order or a URL in metadata.
-CALLS = ((1130, 5, 28, 87, 93, 'Create'),
-         (1242, 6, 34, 168, 173, 'Clone'),
-         (3661, 8, 24, 204, 208, 'Rows'),
-         (3669, 8, 47, 227, 234, 'Columns'))
+CALLS = ((1157, 5, 28, 87, 93, 'Create'),
+         (1269, 6, 34, 168, 173, 'Clone'),
+         (3688, 8, 24, 204, 208, 'Rows'),
+         (3696, 8, 47, 227, 234, 'Columns'))
 
 
 def digest(payload):
@@ -59,8 +70,49 @@ def selected_mapping(root):
     require(data['inputs'][CONFIGURATION] == key, 'incorrect mapping selection')
     for name, expected in data['inputs'].items():
         require(digest(regular(root, name).read_bytes()) == expected, 'stale/missing compiler input: ' + name)
-    successor_of_predecessor(root, key, data)
+    successor_of_ver_001(root, key, data)
     return MAPPINGS[key], data
+
+
+def successor_of_ver_001(root, key, data):
+    """Bound a CORE-DEPTH-001-R1 map against its frozen VER-001R1 predecessor.
+
+    Only the three reviewed Ada inputs, the generator fingerprints bound to
+    them and the common declaration line shift may differ.
+    """
+    name, pin = VER_001[key]
+    payload = regular(root, name).read_bytes()
+    require(digest(payload) == pin, 'frozen VER-001R1 compiler mapping changed')
+    old = json.loads(payload)
+    successor_of_predecessor(root, key, old)
+    record = depth_requalification(root)
+    reviewed = {**record['sources']['changed'], **record['compiler_inputs']}
+    require(old['inputs'].keys() == data['inputs'].keys(), 'depth compiler input inventory changed')
+    changed = {n: {'before': sha, 'after': data['inputs'][n]}
+               for n, sha in old['inputs'].items() if sha != data['inputs'][n]}
+    require(changed == {n: reviewed[n] for n in DEPTH_INPUTS},
+            'depth map does not requalify exactly the reviewed compiler inputs')
+    require(len(old['mappings']) == len(data['mappings']) and
+            all(new[field]['line'] == before[field]['line'] + DEPTH_LINE_SHIFT and
+                new[field]['sha256'] == data['inputs'][SOURCE_BOUND]
+                for before, new in zip(old['mappings'], data['mappings'])
+                for field in ('selected', 'compiler_selected')),
+            'depth compiler declaration identity changed')
+
+    def normalized(value):
+        value = json.loads(json.dumps(value))
+        value['native_sha256'] = None
+        for name in DEPTH_INPUTS:
+            value['inputs'][name] = None
+        for field in ('ali', 'evidence', 'project'):
+            value['provenance'][field] = None
+        for entry in value['mappings']:
+            entry['evidence_sha256'] = None
+            for field in ('selected', 'compiler_selected'):
+                entry[field]['line'] = entry[field]['sha256'] = None
+        return value
+    require(normalized(old) == normalized(data),
+            'compiler map changed outside the reviewed depth boundary')
 
 
 def successor_of_predecessor(root, key, data):

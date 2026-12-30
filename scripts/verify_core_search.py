@@ -27,7 +27,20 @@ FIXTURE_ADDITIONS = {
     'Squared_L2_Difference_Norm': 2, 'Squared_L2_Norm': 2, 'Subtract': 2,
     'Subtract_From': 2,
 }
-CURRENT_COUNTS = {**COUNTS, 'symbol': 216, 'operation': 1071}
+# CORE-DEPTH-001 public units and declarations, listed by kind and name. The
+# records themselves are reconstructed from source and native identities.
+DEPTH_ADDITIONS = Counter({
+    **{('package', f'OpenCV.Core.{name}_Access'): 1 for name in (
+        'BFloat16', 'Bool', 'Channel', 'Float8_E4M3FN', 'Float8_E4M3FNUZ', 'Int64', 'UInt32', 'UInt64')},
+    **{('symbol', name): 1 for name in (
+        'OpenCV.Int64_Value', 'OpenCV.UInt32_Value', 'OpenCV.UInt64_Value',
+        'OpenCV.Core.BFloat16_Value', 'OpenCV.Core.Float8_E4M3FN_Value',
+        'OpenCV.Core.Float8_E4M3FNUZ_Value', 'OpenCV.Core.Channel_Access.Channel_Array')},
+    ('operation', 'OpenCV.Core.Is_Depth_Available'): 1,
+    ('operation', 'OpenCV.Core.Channel_Access.Get'): 4,
+    ('operation', 'OpenCV.Core.Channel_Access.Set'): 4,
+})
+CURRENT_COUNTS = {**COUNTS, 'package': 203, 'symbol': 223, 'operation': 1080}
 RECONCILIATION_SHA = 'a89090f9e2315ef15826659777ffa4bbd0877e0cd29219c338c31efdad7bf4b0'
 INDEX = 'api/gnatdoc-search-index.json'
 # CORE-DOC-VER-001R1: search records embed source comment text, so the
@@ -37,7 +50,10 @@ PREDECESSOR_INDEX_SHA = '91f0b80713ecad655e5560330a794244745ea0c19a71e60ce175f1a
 # reviewed support-range edits requalify the index again. The VER-001R1
 # digest d861a99d234fdfdfa1e96bb83ab2e36c0d3945b4d2c1395f00b19345b4a76b3c
 # is the R1 record's frozen "before" value.
-INDEX_SHA = '3590d3da9d64edb2466c6841659dd4a8d06d2d5a61d594115194333f7fa94294'
+# CORE-DEPTH-001-R1: 24 added records and the reviewed guide and source text.
+# The R1 digest 3590d3da9d64edb2466c6841659dd4a8d06d2d5a61d594115194333f7fa94294
+# is the depth record's frozen "before" value.
+INDEX_SHA = 'd720b02d966c73bfdb3deef8ee9919124a733fc2ee8a0a27f6c6c744100ce47b'
 STYLE = '<link rel="stylesheet" href="gnatdoc-search.css">'
 
 
@@ -117,8 +133,11 @@ def expected_records(site, source, pages):
     counts = Counter(r['kind'] for r in records)
     require(counts == CURRENT_COUNTS,
             f'source/native search coverage differs from qualified Core fixture: {counts}')
-    require(len({r['href'] for r in records}) == 1462 + sum(FIXTURE_ADDITIONS.values()),
+    require(len({r['href'] for r in records}) ==
+            1462 + sum(FIXTURE_ADDITIONS.values()) + sum(DEPTH_ADDITIONS.values()),
             'duplicate independent search destination')
+    depth = Counter((r['kind'], r['name']) for r in records if (r['kind'], r['name']) in DEPTH_ADDITIONS)
+    require(depth == DEPTH_ADDITIONS, 'CORE-DEPTH-001 search additions differ')
     reconciliation = (Path(__file__).resolve().parent.parent /
                       'docs/enhancer-qualification/search-reconciliation.json').read_bytes()
     require(hashlib.sha256(reconciliation).hexdigest() == RECONCILIATION_SHA,
@@ -127,7 +146,8 @@ def expected_records(site, source, pages):
     require(Counter(r['name'].removeprefix('OpenCV.Core.') for r in additions) == FIXTURE_ADDITIONS,
             'fixture addition identities differ')
     require(all(r in records for r in additions), 'fixture additions lack independent source/native identity')
-    baseline = Counter(r['kind'] for r in records if r not in additions)
+    baseline = Counter(r['kind'] for r in records if r not in additions and
+                       (r['kind'], r['name']) not in DEPTH_ADDITIONS)
     require(baseline == COUNTS, 'qualified fixture baseline not preserved')
     return records
 

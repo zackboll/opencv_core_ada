@@ -11,6 +11,7 @@ and fragments intended for the surrounding application.
 
 - [Shared value types](#shared-value-types)
 - [Typed access matrix](#typed-access-matrix)
+- [OpenCV 5 element types](#opencv-5-element-types)
 - Related: [borrowed and external views](ownership-and-views.md) and
   [sparse typed access](sparse-and-persistence-guide.md#sparse-matrices)
 
@@ -22,7 +23,8 @@ crates. The `opencv_core` crate still distributes the parent package.
 
 Shared root types include numeric value subtypes (`OpenCV.UInt8_Value`,
 `OpenCV.Int8_Value`, `OpenCV.UInt16_Value`, `OpenCV.Int16_Value`,
-`OpenCV.Int32_Value`, `OpenCV.Float32_Value`, `OpenCV.Float64_Value`),
+`OpenCV.Int32_Value`, `OpenCV.UInt32_Value`, `OpenCV.UInt64_Value`,
+`OpenCV.Int64_Value`, `OpenCV.Float32_Value`, `OpenCV.Float64_Value`),
 integer coordinates
 and geometry (`OpenCV.Point_Coordinate`, `OpenCV.Size_Coordinate`,
 `OpenCV.Point`, `OpenCV.Point_Array`, `OpenCV.Point_3D`,
@@ -68,8 +70,9 @@ Representative spellings:
 
 ## Typed access matrix
 
-Direct typed access covers thirty-two layouts: every supported depth in
-C1/C2/C3/C4:
+Direct typed access covers thirty-two layouts: each of the eight depths from
+UInt8 through Float16 in C1/C2/C3/C4. The depths added by OpenCV 5 use
+[a separate access family](#opencv-5-element-types).
 
 | Layout | 2-D Get/Set | N-D Get/Set | Classification | Copied row | Borrowed row | Continuous buffer borrow | Packed caller buffer -> `Mat` | Strided caller buffer -> `Mat` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -338,3 +341,85 @@ package OpenCV.Core.Fixed_Matrices;
 
 A predefined Float32 3x3 fixed matrix and copy conversions to/from `Mat` are
 included. C++ `cv::Matx` objects do not cross the ABI.
+
+---
+
+## OpenCV 5 element types
+
+Seven dense `Mat` depths exist only with a sufficiently new native OpenCV:
+
+| Depth | First OpenCV release | Access package | Ada channel value | Bytes |
+| --- | --- | --- | --- | --- |
+| `BFloat16` | 5.0 | `BFloat16_Access` | `BFloat16_Value`, raw encoding | 2 |
+| `Bool` | 5.0 | `Bool_Access` | `Boolean` | 1 |
+| `UInt32` | 5.0 | `UInt32_Access` | `OpenCV.UInt32_Value` | 4 |
+| `UInt64` | 5.0 | `UInt64_Access` | `OpenCV.UInt64_Value` | 8 |
+| `Int64` | 5.0 | `Int64_Access` | `OpenCV.Int64_Value` | 8 |
+| `Float8_E4M3FN` | 5.1 | `Float8_E4M3FN_Access` | `Float8_E4M3FN_Value`, raw encoding | 1 |
+| `Float8_E4M3FNUZ` | 5.1 | `Float8_E4M3FNUZ_Access` | `Float8_E4M3FNUZ_Value`, raw encoding | 1 |
+
+None of them is available on OpenCV 4.x. `Is_Depth_Available` reports whether
+the linked OpenCV can store a depth. It does not report whether an algorithm
+supports it. `Create` and `Convert_To` raise `OpenCV_Error` for an unavailable
+depth; nothing is substituted or emulated. OpenCV 5 accepts at most 128
+channels, for every depth.
+
+The seven packages are instances of `OpenCV.Core.Channel_Access`:
+
+- `Get` and `Set` take `(Row, Column)` for a 2-D Mat, or an `Index_Array` with
+  one index per dimension.
+- The scalar forms require a single-channel Mat. The `Channel_Array` forms
+  transfer one complete element, with one value per channel in native channel
+  order. `Get` returns bounds starting at 0; `Set` accepts any lower bound.
+- Non-contiguous Regions and N-D slices are supported.
+- `Get` returns independent values and `Set` copies its argument. No reference
+  to native storage escapes. A write is visible through every Mat that shares
+  the storage, including shallow copies and parents of a Region; `Clone` makes
+  an independent copy.
+- A wrong depth, channel count, number of indices or position raises
+  `OpenCV_Error`.
+
+The integer types hold every 32-bit or 64-bit value exactly. The three
+floating types are modular types that hold **bits, not numbers**: use
+`Mat.Convert_To` for native numerical conversion, not an Ada type conversion.
+`Bool_Access` stores `False` as byte 0 and `True` as byte 1, and raises
+`OpenCV_Error` when it reads any other byte.
+
+`Convert_To` between `UInt64` and `Int64` without scaling does not pass through
+floating point. This says nothing about scaled conversion, floating-point
+destinations or operations that return a `Scalar`.
+
+```ada
+with OpenCV; use OpenCV;
+with OpenCV.Core; use OpenCV.Core;
+with OpenCV.Core.UInt64_Access;
+with OpenCV.Core.BFloat16_Access;
+with OpenCV.Core.Float32_Access;
+
+procedure Depth_Example is
+   use type UInt64_Access.Channel_Array;
+begin
+   if Is_Depth_Available (UInt64) then
+      declare
+         A : Mat := Create (Dimension_Array'(2, 3, 4), (UInt64, 3));
+         V : constant UInt64_Access.Channel_Array :=
+           (0, 9_007_199_254_740_993, UInt64_Value'Last);
+         F : Mat := Create (1, 1, (Float32, 1));
+      begin
+         UInt64_Access.Set (A, (1, 2, 3), V);
+         if UInt64_Access.Get (A, (1, 2, 3)) /= V then
+            raise Program_Error;
+         end if;
+         Float32_Access.Set (F, 0, 0, 1.00390625);
+         if BFloat16_Access.Get (F.Convert_To (BFloat16), 0, 0) /= 16#3F81# then
+            raise Program_Error;
+         end if;
+      end;
+   end if;
+end Depth_Example;
+```
+
+Algorithm support is separate from storage and depends on the operation. For
+example, `Add` raises `OpenCV_Error` for `Bool` and both Float8 depths. These
+depths have no vector, row, buffer or external-view packages, and
+`OpenCV.Core.Sparse` rejects them.

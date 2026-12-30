@@ -84,13 +84,14 @@ class Publication(unittest.TestCase):
 
     def test_rehashed_source_or_configuration_is_not_approved(self):
         root = Path(self.temp.name) / 'inputs'
-        from core_verified_examples import selected_mapping, PREDECESSORS, CONFIGURATION, digest
-        from core_doc_requalification import RECORD
+        from core_verified_examples import selected_mapping, PREDECESSORS, VER_001, CONFIGURATION, digest
+        from core_doc_requalification import RECORD, DEPTH_RECORD
         (mapping_name, _), mapping = selected_mapping(ROOT)
-        # CORE-DOC-VER-001R1 map selection also authenticates the frozen
-        # predecessor map and the reviewed requalification record.
-        predecessor, _ = PREDECESSORS[digest((ROOT / CONFIGURATION).read_bytes())]
-        for name in [mapping_name, predecessor, RECORD, *mapping['inputs']]:
+        # Map selection also authenticates both frozen predecessor maps and
+        # the reviewed requalification records.
+        key = digest((ROOT / CONFIGURATION).read_bytes())
+        for name in [mapping_name, VER_001[key][0], PREDECESSORS[key][0], RECORD, DEPTH_RECORD,
+                     *mapping['inputs']]:
             target = root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, target)

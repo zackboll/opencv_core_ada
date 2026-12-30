@@ -232,3 +232,17 @@ was compiled on Ubuntu 24.04 using the byte-identical qualified Debian
 configuration GPR (`f4055972…`). All 27 inputs equal the qualified Debian inputs,
 and the OpenCV version is not a mapping input, but this differs from the 002R1
 practice described above.
+
+# CORE-DEPTH-001-R1 — successor evidence for the OpenCV 5 dense depths
+
+Every record above stays byte-identical and pinned. The current maps are
+`debian-core-depth-001-r1.json` and `ubuntu-core-depth-001-r1.json`; the current
+generic record is `public-generic-qualification-core-depth-001-r1.json`. The
+reviewed delta is
+`../enhancer-qualification/core-depth-001-r1-requalification.json`. Unlike the
+earlier deltas it adds public units; it cannot remove an entry.
+
+The four declarations are now at lines 1157, 1269, 3688 and 3696 of
+`src/opencv-core.ads`. Hashes, the exact differences from the CORE-DOC-VER-001R1
+maps and the two generation deviations are in
+[core-depth-001-r1.md](../core-depth-001-r1.md#compiler-maps).

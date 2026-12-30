@@ -289,12 +289,14 @@ def validate_site(site, content):
     source_pages = [p for p in pages if p.parent == source_root]
     existing_pages = [p for p in pages if p.parent != site / "guides" and p not in source_pages]
     guide_pages = [p for p in pages if p.parent == site / "guides"]
-    if len(expected) != 195 or len(existing_pages) != 197 or not expected.issubset(actual):
-        errors.append("public package / HTML page baseline mismatch (expected 195 / 197)")
-    if len(guide_pages) != 5 or len(source_pages) != 362 or len(pages) != 564:
-        errors.append("guide / source / combined HTML page mismatch (expected 5 / 362 / 564)")
+    if len(expected) != 203 or len(existing_pages) != 205 or not expected.issubset(actual):
+        errors.append("public package / HTML page baseline mismatch (expected 203 / 205)")
+    if len(guide_pages) != 5 or len(source_pages) != 370 or len(pages) != 580:
+        errors.append("guide / source / combined HTML page mismatch (expected 5 / 370 / 580)")
     published_sources = {p.name.removesuffix(".html") for p in source_pages}
-    authorized = {p.name for p in (root / "src").glob("*.ad[sb]")}
+    # The enhancer publishes no body page for a generic library package.
+    authorized = {p.name for p in (root / "src").glob("*.ad[sb]")} - {
+        "opencv-core-channel_access.adb"}
     if published_sources != authorized:
         errors.append("source pages differ from public src/*.ads and src/*.adb")
     if any("internal" in name.split(".")[0].split("-") for name in published_sources):

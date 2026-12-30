@@ -8,8 +8,8 @@ command -v python3 >/dev/null
 python=${DOC_PYTHON:-"$root/.doc-tools/enhancer/bin/python"}
 enhancer="$(dirname -- "$python")/gnatdoc-enhancer"
 test -x "$enhancer" || { echo 'error: run sh scripts/install_doc_enhancer.sh first' >&2; exit 1; }
-test "$("$enhancer" --version)" = 0.1.10
-"$python" -c 'import sys, json; from importlib.metadata import distribution; assert sys.prefix != sys.base_prefix; assert sys.version_info[:2] in ((3,11),(3,12),(3,13)); d=distribution("ada-gnatdoc-enhancer"); assert d.version == "0.1.10"; u=json.loads(d.read_text("direct_url.json")); assert not u.get("dir_info") and u["url"].endswith("/ada_gnatdoc_enhancer-0.1.10-py3-none-any.whl"); assert u.get("archive_info", {}).get("hashes", {}).get("sha256") == "a330ad5f13ebef89032af80ea6ce170caf4ce78ea0e845e32d4659807ec1c553"'
+test "$("$enhancer" --version)" = 0.1.11
+"$python" -c 'import sys, json; from importlib.metadata import distribution; assert sys.prefix != sys.base_prefix; assert sys.version_info[:2] in ((3,11),(3,12),(3,13)); d=distribution("ada-gnatdoc-enhancer"); assert d.version == "0.1.11"; u=json.loads(d.read_text("direct_url.json")); assert not u.get("dir_info") and u["url"].endswith("/ada_gnatdoc_enhancer-0.1.11-py3-none-any.whl"); assert u.get("archive_info", {}).get("hashes", {}).get("sha256") == "ebe60b3edc7caa1491f58411847633c28dfe8649cb04e271646239f6241d1f1b"'
 test "$(alr --version)" = 'alr 2.1.1' || {
     echo 'error: documentation requires Alire 2.1.1' >&2; exit 1;
 }
