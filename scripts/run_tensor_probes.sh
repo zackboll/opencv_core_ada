@@ -37,9 +37,14 @@ echo "pkg-config $package=$(pkg-config --modversion "$package") libdir=$libdir"
 "$cxx" -std=c++17 -O1 -g -Wall -Wextra -Wpedantic -Werror $flags \
     "$root/tests/probes/tensor_native_probe.cpp" \
     -L"$libdir" -Wl,-rpath,"$libdir" -lopencv_core -o "$out/native-probe"
-(cd /; "$out/native-probe") > "$out/native-report.txt"
+cases="$root/tests/probes/tensor_native_cases.txt"
+status=0
+(cd /; "$out/native-probe" "$cases") > "$out/native-report.txt" || status=$?
 cat "$out/native-report.txt" > "${1:-/dev/stdout}"
-grep -q '^wrong results|0$' "$out/native-report.txt"
+test "$status" = 0
+grep -q '^native probe|[1-9][0-9]* cases, 0 failures$' "$out/native-report.txt"
+if grep -q '^FAIL|' "$out/native-report.txt"; then exit 1; fi
+sh "$root/scripts/run_tensor_probe_controls.sh" "$out/native-probe" "$cases" "$out"
 for mode in native sanitized; do
     sanitizers=
     if [ "$mode" = sanitized ]; then

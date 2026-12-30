@@ -1,9 +1,38 @@
 // CORE-TENSOR-001 native reference probe. Calls OpenCV directly and never
-// includes the shim.
+// includes the shim. Usage: native-probe CASE_LIST [MUTATION]; a mutation is
+// one deliberate fault, for the controls in scripts/run_tensor_probes.sh.
 #include "tensor_probe_support.hpp"
 
-#include <algorithm>
+#include "tensor_probe_gate.hpp"
 
+#include <opencv2/core/utility.hpp>
+
+#include <memory>
+
+static std::unique_ptr<Gate> gate;
+
+// Error codes of CV_Check... and CV_Assert.
+constexpr int check_failed = cv::Error::StsError;
+constexpr int assertion_failed = cv::Error::StsAssert;
+
+// verify, with the native result first falsified when a control asks for it.
+static std::string confirm(const cv::Mat &source, cv::Mat result,
+                           const Shape &shape, const Map &origin) {
+    const std::string &fault = active_fault();
+    if (fault == "wrong-bytes") result.data[0] ^= 1;
+    if (fault == "wrong-shape") result = make({1, 1}, source.type());
+    if (fault == "wrong-type") result = make(shape, CV_16SC2);
+    if (fault == "shared-storage") result = source;
+    return verify(source, result, shape, origin);
+}
+
+// Each operation has its own guard: a release may declare only some of them.
+#if HAVE_TRANSPOSE_ND
+#include "tensor_native_transpose.hpp"
+#endif
+#if HAVE_FLIP_ND
+#include "tensor_native_flip.hpp"
+#endif
 #if HAVE_BROADCAST
 #include "tensor_native_broadcast.hpp"
 #endif
@@ -12,107 +41,56 @@ static int quiet(int, const char *, const char *, const char *, int, void *) {
     return 0;
 }
 
-#if HAVE_TRANSPOSE_ND
-static void native_transpose(const cv::Mat &source, const Shape &order,
-                             cv::Mat &result) {
-#if PROBE_VERSION >= 50100
-    cv::transpose(source, order, result);  // transposeND is deprecated here
-#else
-    cv::transposeND(source, order, result);
-#endif
-}
-
-static void transpose_case(const std::string &name, const Shape &shape,
-                           const Shape &order, int type, bool strided = false) {
-    run("transposeND " + name + " " + text(shape) + " order " + text(order),
-        [=] {
-            const cv::Mat source = make(shape, type, strided);
-            cv::Mat result;
-            native_transpose(source, order, result);
-            Shape expected;
-            for (int axis : order)
-                expected.push_back(shape[static_cast<size_t>(axis)]);
-            return verify(source, result, expected, [=](const Shape &index) {
-                Shape from(index.size());
-                for (size_t i = 0; i < order.size(); ++i)
-                    from[static_cast<size_t>(order[i])] = index[i];
-                return from;
-            });
-        });
-}
-
-static void transpose_cases() {
-    for (int depth = CV_8U; depth <= CV_16F; ++depth) {
-        Shape order{0, 1, 2};
-        do transpose_case("depth" + std::to_string(depth), {2, 3, 4}, order,
-                          CV_MAKETYPE(depth, 1));
-        while (std::next_permutation(order.begin(), order.end()));
-    }
-    for (int channels = 2; channels <= 5; ++channels)
-        transpose_case("C" + std::to_string(channels), {2, 3, 4}, {2, 0, 1},
-                       CV_MAKETYPE(CV_16S, channels));
-    transpose_case("2d", {3, 5}, {1, 0}, CV_32FC1);
-    transpose_case("2d-C3", {3, 5}, {1, 0}, CV_32FC3);
-    transpose_case("strided", {2, 3, 4}, {2, 1, 0}, CV_32FC1, true);
-    transpose_case("strided-identity", {2, 3, 4}, {0, 1, 2}, CV_32FC1, true);
-    transpose_case("singleton", {1, 3, 1, 2}, {2, 1, 3, 0}, CV_8UC1);
-    transpose_case("rank5", {2, 1, 3, 2, 4}, {4, 2, 0, 3, 1}, CV_64FC1);
-    transpose_case("rank10", {2, 1, 2, 1, 2, 1, 2, 1, 2, 3},
-                   {9, 8, 7, 6, 5, 4, 3, 2, 1, 0}, CV_8UC1);
-    for (const Shape &order : std::vector<Shape>{
-             {0, 1}, {0, 1, 2, 3}, {0, 1, 1}, {0, 1, 3}, {-1, 1, 2}})
-        run("transposeND (2,3,4) invalid order " + text(order), [=] {
-            cv::Mat result;
-            native_transpose(make({2, 3, 4}, CV_8UC1), order, result);
-            return accepted(result);
-        });
-    run("transposeND default-empty", [] {
+// One positive and one rejected case that every release can run, so that the
+// harness controls have a subject even without any tensor operation.
+static void control_cases() {
+    gate->run("control clone (2,3,4)", correct(), [] {
+        const cv::Mat source = make({2, 3, 4}, CV_8UC1);
+        return confirm(source, source.clone(), {2, 3, 4}, same);
+    });
+    const int mismatch = PROBE_VERSION >= 50100 ? assertion_failed
+                                                : cv::Error::StsUnmatchedSizes;
+    gate->run("control rejection", rejected(mismatch), [] {
         cv::Mat result;
-        native_transpose(cv::Mat(), Shape(), result);
+        cv::add(make({2, 3}, CV_8UC1), make({3, 2}, CV_8UC1), result);
         return accepted(result);
     });
-    for (const Shape &order : std::vector<Shape>{{0, 1, 2}, {2, 1, 0}})
-        run("transposeND zero-extent (2,0,3) order " + text(order), [=] {
-            cv::Mat result;
-            native_transpose(make({2, 0, 3}, CV_8UC1), order, result);
-            return accepted(result);
-        });
-    for (const Shape &order : std::vector<Shape>{{0, 1, 2}, {2, 1, 0}})
-        run("transposeND empty view (2,0,3) order " + text(order), [=] {
-            const cv::Mat source = empty_view();
-            cv::Mat result;
-            native_transpose(source, order, result);
-            return accepted(result);
-        });
-    run("empty view properties", [] {
-        const cv::Mat source = empty_view();
-        return "continuous=" + std::to_string(source.isContinuous()) +
-               " null=" + std::to_string(source.data == nullptr) +
-               " dims=" + std::to_string(source.dims);
-    });
-    run("transposeND in-place (3,3,3)", [] {
-        cv::Mat value = make({3, 3, 3}, CV_8UC1);
-        const cv::Mat source = value.clone();
-        native_transpose(value, Shape{2, 1, 0}, value);
-        return verify(source, value, {3, 3, 3}, [](const Shape &i) {
-            return Shape{i[2], i[1], i[0]};
-        });
-    });
 }
-#endif
 
-int main() {
+// OpenCV 5 cannot build a Mat of more than 10 dimensions at all.
+static void rank_limit_cases() {
+    for (int rank : {11, 32})
+        if (rank > native_rank_limit)
+            gate->run("create rank " + std::to_string(rank),
+                      rejected(assertion_failed), [=] {
+                const Shape shape = long_shape(rank);
+                return accepted(cv::Mat(rank, shape.data(), CV_8UC1));
+            });
+}
+
+int main(int argc, char **argv) {
+    if (argc < 2 || argc > 3) return 2;
     cv::redirectError(quiet);
     std::printf("opencv|%s\n", CV_VERSION);
+    // The outcomes below belong to the headers' release, so the library that
+    // was actually loaded must be the same one.
+    if (cv::getVersionString() != CV_VERSION) {
+        std::printf("FAIL|loaded library|%s\n", cv::getVersionString().c_str());
+        return 2;
+    }
     std::printf("declared|transposeND=%d flipND=%d broadcast=%d\n",
                 HAVE_TRANSPOSE_ND, HAVE_FLIP_ND, HAVE_BROADCAST);
+    gate.reset(new Gate(argv[1], PROBE_VERSION, argc == 3 ? argv[2] : ""));
+    control_cases();
 #if HAVE_TRANSPOSE_ND
     transpose_cases();
 #endif
-#if HAVE_BROADCAST
+#if HAVE_FLIP_ND
     flip_cases();
+#endif
+#if HAVE_BROADCAST
     broadcast_cases();
 #endif
-    std::printf("wrong results|%d\n", wrong_results());
-    return 0;
+    rank_limit_cases();
+    return gate->finish();
 }

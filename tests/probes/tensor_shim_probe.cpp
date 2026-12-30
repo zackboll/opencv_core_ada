@@ -84,6 +84,7 @@ int main() {
     transpose_contract();
     flip_contract();
     broadcast_contract();
+    rank_contract();
     std::printf("tensor shim probe: %d checks, %d failures\n", checks,
                 failures);
     return failures == 0 ? 0 : 1;

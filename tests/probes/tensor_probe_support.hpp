@@ -1,16 +1,12 @@
-// CORE-TENSOR-001 probe support. Every case runs in its own process, so a
-// native crash is recorded as an observation. Expected elements come from
-// independent index arithmetic, not from another OpenCV operation.
+// CORE-TENSOR-001 probe support, shared by the native and the shim probe.
+// Expected elements come from independent index arithmetic, not from another
+// OpenCV operation.
 #ifndef TENSOR_PROBE_SUPPORT_HPP
 #define TENSOR_PROBE_SUPPORT_HPP
 
 #include <opencv2/core.hpp>
 
-#include <sys/wait.h>
-#include <unistd.h>
-
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
 #include <functional>
 #include <string>
@@ -25,46 +21,23 @@
 using Shape = std::vector<int>;
 using Map = std::function<Shape(const Shape &)>;
 
-inline int &wrong_results() {
-    static int count = 0;
-    return count;
+// Number of dimensions a native Mat can have. OpenCV 5 stores 10 at most.
+constexpr int native_rank_limit = CV_VERSION_MAJOR >= 5 ? 10 : 32;
+
+// The ranks among 10, 11 and 32 that this release can store.
+inline std::vector<int> supported_ranks() {
+    std::vector<int> result;
+    for (int rank : {10, 11, 32})
+        if (rank <= native_rank_limit) result.push_back(rank);
+    return result;
 }
 
-inline void run(const std::string &name,
-                const std::function<std::string()> &body) {
-    std::fflush(stdout);
-    int channel[2];
-    if (pipe(channel) != 0) std::abort();
-    const pid_t child = fork();
-    if (child < 0) std::abort();
-    if (child == 0) {
-        close(channel[0]);
-        std::string text;
-        try {
-            text = body();
-        } catch (const cv::Exception &e) {
-            text = "exception " + std::to_string(e.code);
-        } catch (const std::exception &) {
-            text = "std-exception";
-        }
-        const ssize_t written = write(channel[1], text.data(), text.size());
-        _exit(written == static_cast<ssize_t>(text.size()) ? 0 : 1);
-    }
-    close(channel[1]);
-    std::string text;
-    char buffer[256];
-    ssize_t count;
-    while ((count = read(channel[0], buffer, sizeof buffer)) > 0)
-        text.append(buffer, static_cast<size_t>(count));
-    close(channel[0]);
-    int status = 0;
-    waitpid(child, &status, 0);
-    if (WIFSIGNALED(status))
-        text = "signal " + std::to_string(WTERMSIG(status));
-    else if (WEXITSTATUS(status) != 0)
-        text = "exit " + std::to_string(WEXITSTATUS(status));
-    if (text.compare(0, 5, "WRONG") == 0) ++wrong_results();
-    std::printf("%s|%s\n", name.c_str(), text.c_str());
+// Six elements at any rank: (2,1,...,1,3).
+inline Shape long_shape(int rank) {
+    Shape result(static_cast<size_t>(rank), 1);
+    result.front() = 2;
+    result.back() = 3;
+    return result;
 }
 
 // Visits every index of shape in row-major order.

@@ -74,6 +74,42 @@ static void transpose_contract() {
            }, invalid);
 }
 
+// Ranks 10, 11 and 32 where the release can store them. OpenCV 5 stores 10
+// dimensions at most, and the shim must refuse a longer target before the
+// native call.
+static void rank_contract() {
+    for (int rank : supported_ranks()) {
+        const std::string name = " rank " + std::to_string(rank);
+        const Shape shape = long_shape(rank);
+        const cv::Mat source = make(shape, CV_8UC1);
+        const size_t last = static_cast<size_t>(rank) - 1;
+        if (HAVE_TRANSPOSE_ND) {
+            Shape order, reversed(shape.rbegin(), shape.rend());
+            for (int axis = rank - 1; axis >= 0; --axis) order.push_back(axis);
+            expect("transpose" + name, source, transpose(order), reversed,
+                   [](const Shape &index) {
+                       return Shape(index.rbegin(), index.rend());
+                   });
+        }
+        if (HAVE_FLIP_ND)
+            expect("flip" + name, source, flip(rank - 1), shape,
+                   [=](const Shape &index) {
+                       Shape from(index);
+                       from[last] = shape[last] - 1 - index[last];
+                       return from;
+                   });
+        if (HAVE_BROADCAST)
+            expect("broadcast" + name, make({1, 3}, CV_8UC1),
+                   broadcast(shape), shape, [=](const Shape &index) {
+                       return Shape{0, index[last]};
+                   });
+    }
+    for (int rank : {11, 32})
+        if (HAVE_BROADCAST && rank > native_rank_limit)
+            reject("broadcast above the native rank", make({1, 3}, CV_8UC1),
+                   broadcast(long_shape(rank)), invalid);
+}
+
 static void flip_contract() {
     const cv::Mat source = make({2, 3, 4}, CV_8UC1);
     if (!HAVE_FLIP_ND) {
