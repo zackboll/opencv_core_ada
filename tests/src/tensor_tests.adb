@@ -1,6 +1,8 @@
+with Ada.Exceptions;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 with Mat_Test_Support;
+with Module_Bridge_Probe;
 with OpenCV;
 with OpenCV.Core;
 with OpenCV.Core.Tensors;
@@ -286,6 +288,87 @@ package body Tensor_Tests is
         (Numbered ((2, 1, 4), Strided => True), Box, "strided Mat");
    end Broadcast_Rejects_Invalid;
 
+   --  Ranks 10, 11 and 32, with two elements on the first axis and three on
+   --  the last. OpenCV 5 stores at most 10 dimensions.
+   procedure High_Ranks (Test : in out Mat_Test_Fixture) is
+      pragma Unreferenced (Test);
+
+      function Long_Shape (Rank : Positive) return Dimension_Array is
+         Result : Dimension_Array (1 .. Rank) := (others => 1);
+      begin
+         Result (1) := 2;
+         Result (Rank) := 3;
+         return Result;
+      end Long_Shape;
+
+      procedure Check (Rank : Positive) is
+         Order : Axis_Permutation (1 .. Rank) := (others => 1);
+      begin
+         for Axis in Order'Range loop
+            Order (Axis) := Axis_Number (Rank + 1 - Axis);
+         end loop;
+         if Usable (Transposition) then
+            Check_Transpose (Long_Shape (Rank), Order);
+         end if;
+         if Usable (Axis_Reversal) then
+            Check_Flip (Long_Shape (Rank), 1);
+            Check_Flip (Long_Shape (Rank), Axis_Number (Rank));
+         end if;
+         if Usable (Broadcasting) then
+            Check_Broadcast ((1, 3), Long_Shape (Rank));
+         end if;
+      end Check;
+   begin
+      Check (10);
+      if Module_Bridge_Probe.OpenCV_Major_Version < 5 then
+         Check (11);
+         Check (32);
+      else
+         Reject_Broadcast
+           (Numbered ((1, 3)), Long_Shape (11), "rank 11 on OpenCV 5");
+         Reject_Broadcast
+           (Numbered ((1, 3)), Long_Shape (32), "rank 32 on OpenCV 5");
+      end if;
+   end High_Ranks;
+
+   --  A failure below the Ada checks must keep its diagnostic. These targets
+   --  pass every Ada check and are refused by the shim or by OpenCV.
+   procedure Failures_Keep_Diagnostic (Test : in out Mat_Test_Fixture) is
+      pragma Unreferenced (Test);
+      Prefix : constant String := "Broadcast failed: ";
+      Last   : constant OpenCV.Size_Coordinate := OpenCV.Size_Coordinate'Last;
+
+      procedure Check (Target : Dimension_Array; Name : String) is
+      begin
+         declare
+            Ignored : constant Mat := Broadcast (Numbered ((1, 1)), Target);
+         begin
+            Assert (False, Name & ": no exception");
+         end;
+      exception
+         when Occurrence : OpenCV.OpenCV_Error =>
+            declare
+               Message : constant String :=
+                 Ada.Exceptions.Exception_Message (Occurrence);
+            begin
+               Assert
+                 (Message'Length > Prefix'Length
+                  and then Message
+                             (Message'First
+                              .. Message'First + Prefix'Length - 1)
+                           = Prefix,
+                  Name & ": diagnostic lost in '" & Message & "'");
+            end;
+      end Check;
+   begin
+      if Usable (Broadcasting) then
+         Check ((Last, 2), "element count");
+         if Module_Bridge_Probe.OpenCV_Major_Version < 5 then
+            Check ((3, 1), "native trailing singleton");
+         end if;
+      end if;
+   end Failures_Keep_Diagnostic;
+
    procedure Results_Own_Their_Storage (Test : in out Mat_Test_Fixture) is
       pragma Unreferenced (Test);
 
@@ -370,6 +453,12 @@ package body Tensor_Tests is
         (Caller.Create
            ("Tensor results own their storage",
             Results_Own_Their_Storage'Access));
+      Result.Add_Test
+        (Caller.Create ("Tensor ranks 10, 11 and 32", High_Ranks'Access));
+      Result.Add_Test
+        (Caller.Create
+           ("Tensor failures keep the native diagnostic",
+            Failures_Keep_Diagnostic'Access));
       return Result'Access;
    end Suite;
 

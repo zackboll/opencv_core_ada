@@ -121,6 +121,8 @@ jobs:
               sh scripts/run_tensor_probes.sh
               alr -C tests -n exec -- gprbuild -P probes/tensor_example.gpr -p
               tests/probes/bin-tensor-example/tensor_example
+              alr -C tests -n exec -- gprbuild -P probes/tensor_fault_controls.gpr -p
+              tests/probes/bin-tensor-fault/tensor_fault_controls
               alr -C tests -n exec -- gprbuild -P probes/runtime_identity_controls.gpr -p
               tests/probes/bin-runtime-controls/runtime_identity_controls
               alr -C tests -n exec -- gprbuild -P probes/numerical_norms_example.gpr -p

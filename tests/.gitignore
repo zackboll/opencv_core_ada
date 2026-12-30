@@ -11,3 +11,5 @@
 /probes/obj-tensor/
 /probes/obj-tensor-example/
 /probes/bin-tensor-example/
+/probes/obj-tensor-fault/
+/probes/bin-tensor-fault/

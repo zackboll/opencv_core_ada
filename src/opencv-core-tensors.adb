@@ -15,11 +15,18 @@ package body OpenCV.Core.Tensors is
       end if;
    end Require;
 
-   --  Takes ownership of Handle after a successful native call.
-   function To_Mat
-     (Status : C.Status; Handle : C.Mat_Handle; Operation : String) return Mat
-   is
-      Result : Mat;
+   --  Moves the handle of a successful native call into Result, or raises
+   --  OpenCV_Error with the native diagnostic.
+   --
+   --  Result must be initialized before that native call. Initializing a Mat
+   --  calls the shim, which clears the diagnostic, and it can fail, which
+   --  would leave Handle without an owner. Nothing here allocates once the
+   --  call has succeeded.
+   procedure Take_Result
+     (Result    : in out Mat;
+      Status    : C.Status;
+      Handle    : C.Mat_Handle;
+      Operation : String) is
    begin
       if Status /= C.Success then
          raise OpenCV_Error
@@ -28,8 +35,7 @@ package body OpenCV.Core.Tensors is
 
       C.Mat_Destroy (Result.Handle);
       Result.Handle := Handle;
-      return Result;
-   end To_Mat;
+   end Take_Result;
 
    function Is_Available (Feature : Capability) return Boolean
    is (C.Tensor_Available
@@ -78,15 +84,16 @@ package body OpenCV.Core.Tensors is
             Position := Position + 1;
          end loop;
 
-         Status :=
-           C.Mat_Transpose_ND
-             (Source          => Self.Handle,
-              Dimension_Count => C.C_Int32 (Rank),
-              Order           => Order (Order'First)'Access,
-              Result          => Handle'Access);
+         return Result : Mat do
+            Status :=
+              C.Mat_Transpose_ND
+                (Source          => Self.Handle,
+                 Dimension_Count => C.C_Int32 (Rank),
+                 Order           => Order (Order'First)'Access,
+                 Result          => Handle'Access);
+            Take_Result (Result, Status, Handle, "Transpose_ND");
+         end return;
       end;
-
-      return To_Mat (Status, Handle, "Transpose_ND");
    end Transpose_ND;
 
    function Flip_ND (Self : Mat; Axis : Axis_Number) return Mat is
@@ -100,12 +107,14 @@ package body OpenCV.Core.Tensors is
         (Natural (Axis) <= Self.Dimension_Count,
          "Flip_ND axis is outside the Mat dimension range");
 
-      Status :=
-        C.Mat_Flip_ND
-          (Source => Self.Handle,
-           Axis   => C.C_Int32 (Axis) - 1,
-           Result => Handle'Access);
-      return To_Mat (Status, Handle, "Flip_ND");
+      return Result : Mat do
+         Status :=
+           C.Mat_Flip_ND
+             (Source => Self.Handle,
+              Axis   => C.C_Int32 (Axis) - 1,
+              Result => Handle'Access);
+         Take_Result (Result, Status, Handle, "Flip_ND");
+      end return;
    end Flip_ND;
 
    function Broadcast (Self : Mat; Target : Dimension_Array) return Mat is
@@ -148,15 +157,16 @@ package body OpenCV.Core.Tensors is
             Position := Position + 1;
          end loop;
 
-         Status :=
-           C.Mat_Broadcast
-             (Source          => Self.Handle,
-              Dimension_Count => C.C_Int32 (Target'Length),
-              Sizes           => Sizes (Sizes'First)'Access,
-              Result          => Handle'Access);
+         return Result : Mat do
+            Status :=
+              C.Mat_Broadcast
+                (Source          => Self.Handle,
+                 Dimension_Count => C.C_Int32 (Target'Length),
+                 Sizes           => Sizes (Sizes'First)'Access,
+                 Result          => Handle'Access);
+            Take_Result (Result, Status, Handle, "Broadcast");
+         end return;
       end;
-
-      return To_Mat (Status, Handle, "Broadcast");
    end Broadcast;
 
 end OpenCV.Core.Tensors;
