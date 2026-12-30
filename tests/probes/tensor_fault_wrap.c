@@ -2,8 +2,10 @@
  * reaches the real shim: a forced failure is a real rejection with its real
  * diagnostic, and an allocation failure is a real std::bad_alloc.
  *
- * Only references from the Ada binding and the static shim are wrapped. The
- * OpenCV library keeps its own allocator. */
+ * Only references from this executable, which holds the Ada binding and the
+ * static shim, are wrapped. OpenCV keeps its own allocator, except where the
+ * dynamic linker binds an inline standard library function of OpenCV to the
+ * copy in this executable. */
 struct opencv_core_scalar;
 #include "opencv_core_shim.h"
 #include <stddef.h>

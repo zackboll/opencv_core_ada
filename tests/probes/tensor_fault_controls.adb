@@ -12,6 +12,7 @@ with OpenCV.Core.Tensors; use OpenCV.Core.Tensors;
 
 procedure Tensor_Fault_Controls is
 
+   use type Interfaces.C.unsigned;
    use type Interfaces.Integer_64;
 
    subtype Count is Interfaces.C.unsigned;
@@ -132,9 +133,17 @@ procedure Tensor_Fault_Controls is
       Name   : constant String := Item'Image;
       Needed : Count;
    begin
+      --  The first call may include one-time native initialization, such as
+      --  the IPP setup of OpenCV 5. Only a count that repeats can be injected.
+      Observe (Item, 0, False, Name & " first");
+      Check (Result = Completed, Name & " completes at first");
       Observe (Item, 0, False, Name);
       Check (Result = Completed, Name & " completes uninjected");
       Needed := Allocations;
+      Observe (Item, 0, False, Name & " repeated");
+      Check
+        (Result = Completed and then Allocations = Needed,
+         Name & " allocation count is not stable:" & Allocations'Image);
       Ada.Text_IO.Put_Line
         (Name
          & ":"
@@ -159,6 +168,7 @@ procedure Tensor_Fault_Controls is
             Step : constant String := Name & " allocation" & Failing'Image;
          begin
             Observe (Item, Failing, False, Step);
+            Check (Allocations >= Failing, Step & " was never reached");
             Check
               (Result = Failed_As_OpenCV_Error,
                Step & " " & Result'Image & ": " & Message (1 .. Last));
@@ -175,6 +185,10 @@ begin
          Exercise (Item);
       else
          Ada.Text_IO.Put_Line (Item'Image & " unavailable; not injected");
+         Observe (Item, 0, False, Item'Image & " unavailable");
+         Check
+           (Result = Failed_As_OpenCV_Error,
+            Item'Image & " unavailable class: " & Message (1 .. Last));
       end if;
    end loop;
 
