@@ -1,0 +1,171 @@
+{
+  "authored": {
+    "added": {},
+    "changed": {
+      "README.md": {
+        "after": "a3b9f3e0c41c0181533f56bf4dbab10926fd0dcde0d5f3ab43113cbe49f2b8e7",
+        "before": "f0a043dfad4ae3c84adf3dcc29780b522968336728b54b644b358b371d216a13"
+      },
+      "docs/core-operations-guide.md": {
+        "after": "4455977053a582fe216dc6d5a564268d90a044609459193681941ee733d69ac4",
+        "before": "dab7b31cb38b681145322efb44f9a80e7e0d653afc34451aac50d9da3cbacb43"
+      },
+      "docs/documentation.md": {
+        "after": "a0b7f05423f23712371c7e4aa861fcd91efea17d2b2b25f98610385c36555f32",
+        "before": "4e187763febcd45654207c0b22bcc56c8a1aa9f99d0ac7fcb6933857690011c1"
+      },
+      "docs/interop-and-compatibility.md": {
+        "after": "c3935e5a52150edcfe8fb1207f727cf6266c3d6db6eb7729e5bf9c5529657f71",
+        "before": "b07219bd35d9431ca3f3e3ca60c802f371312294391182d69b447cfbe7de9742"
+      },
+      "docs/typed-access-guide.md": {
+        "after": "82520c33fddbc9c2f42e300e7be7dd8effdd9b089f7f17d754504dfcfdb23435",
+        "before": "213fad57085b7b90e7925dd14e8e4a779ed4b2bfb46e3bb138e9359a20b1134c"
+      }
+    }
+  },
+  "base": {
+    "commit": "a7c2482c7824fecd62926c3dad81283549dbb3d7",
+    "tree": "68f5bbd44fe71a0a84e4446dcbcf3a62d699bb0f"
+  },
+  "compiler_inputs": {
+    "src/internal/opencv-internal-c_api.ads": {
+      "after": "c6b878de3665ed9694da6520dd703c490cb8451ceb57107908426587b91fb9c8",
+      "before": "eb73d6fb5a8d7367e2c6517f61d04b6fecbcac90368193ee830bd9298991d38e"
+    }
+  },
+  "declarations": {
+    "added": [
+      "OpenCV.Core.BFloat16_Value#20b4674b362a35451b725f4fb8c7decf710e350f09b688ba66f4e0dd0e1ffb2a",
+      "OpenCV.Core.Channel_Access.Channel_Array#6e6ac8e3a0d6d757ee8280ec60b7b655217f1a659e3409d2b0583a17c988bc44",
+      "OpenCV.Core.Channel_Access.Get#0b084c56d543bea4e976b55dc08181251181d8668bf4df90fdaf552564d08702",
+      "OpenCV.Core.Channel_Access.Get#815c94fb08c6d666b32be39295b3b95ebe30419591d4a7e44c7a16195d8e7966",
+      "OpenCV.Core.Channel_Access.Get#820169f3267b50ff7fb0894765e913330a4dab830d5eb84f563f0ceea0aa603b",
+      "OpenCV.Core.Channel_Access.Get#9b098a7f4a74ec85002bb5ff6b8a835719bdbed854fccb78e91521df0e66494b",
+      "OpenCV.Core.Channel_Access.Required_Depth#7c47180996112bc0f722da71ba704820d7ff895a55852e40f569e8a2fcd0cc96",
+      "OpenCV.Core.Channel_Access.Set#599fc90deded5897c38f1a380ac38b24d1bfc237b890511d68b786a0527189b8",
+      "OpenCV.Core.Channel_Access.Set#68a5454c5b486f91c777a56c47ddfd6b4a13a0f3e9ac87cd252d1ed11bb2c543",
+      "OpenCV.Core.Channel_Access.Set#833756955db456e6e6a77ea1484b1ddf1dcdaadd9a0e710b738447e4c01f53f7",
+      "OpenCV.Core.Channel_Access.Set#f13bb07f566cd5d767bdd8fe08037f2a4cd02c0852c8977ac79b8c3f21eb6bd0",
+      "OpenCV.Core.Channel_Access.Value_Type#4cc21e1d4e370cd2d271bbdf0c126d9327c574063c739eae0d932b8b8e6a46dc",
+      "OpenCV.Core.Float8_E4M3FNUZ_Value#0a034637b92604c2d598099aafc12c9dee64cbd9337d8764d143a89d3f91e584",
+      "OpenCV.Core.Float8_E4M3FN_Value#9a1bb482497ed37e4de95abf5ba5be9317f0a65d7d95b6084c3d03f40d99f651",
+      "OpenCV.Core.Is_Depth_Available#1b0b417fb093767b06a229b433c243783a29402c1179ad2e26a24ea3eb874ba8",
+      "OpenCV.Int64_Value#422760596a5890431563138a24d02cc8f98044b15196340d552be17ea36c4529",
+      "OpenCV.UInt32_Value#bb58acccacd7d8223328bbd0f7d5d0f82c6f8acbc8b0d85508aab2bc6b651452",
+      "OpenCV.UInt64_Value#05e62e0f9e6f03cf32977b2e884ae975f46839e579a56a489e1f42e1ba913b7c"
+    ],
+    "after": 1311,
+    "before": 1293,
+    "changed": [
+      "OpenCV.Core.Depth_Type#95fd22fd3d604ecabe07b79064ba0beb07e9032ac1ac63117f972632675d962e",
+      "OpenCV.Core.Sparse.Sparse_Mat#402b8f512153a49639f4226bd78dd8026e0fb927a0d6d369d26dfaf0271b13ac"
+    ],
+    "removed": []
+  },
+  "native": {
+    "added": {
+      "api/00654b7a344e5b167ffe70e05d55273dfca6c382bdcc8b6cd25ee4f042b5df0d.html": "544f42801cdb368317d05fbaaa77e51a2e6fc798ad37c2013844e4fef7a36d16",
+      "api/036b9b8420c50505e8224e464c0e3adaa1fed51952ca469e561b90cbd6a8b304.html": "2e6a8561805c55e189d517ee79463550ebdd9f6151083a765fa7b39bc7cc6cac",
+      "api/1c2198cca60b28488af4deb6675123662474c4e41c577c7916cded5e0c521599.html": "606fbc1bce251f8d52d5b7e2c3518d269ad0dfcccde5fd3e0c00fc6ec6b0417a",
+      "api/3d0b9c98d533bdb4aa87b745d9317389545b182be6431397e24b6f32cc02c2ec.html": "8bf632a15d298fa9c29a2fcdba80d7b979e3d586abac621d396070ffdf2834f7",
+      "api/7a8130f221f9f7cc286e297fd75c888d2b8eeea7d932f7428eea07e41a989126.html": "d7b9f8fb4224c4d72293adbeadd4c2e1e883e5ec59a5a1a41817538806d6ebdb",
+      "api/aa1ffea5509ee6dd54b8515fa81a41bfd4e715a0bae26b2d4b33c5e68961efc9.html": "9dfa8faac3c2bd29ba9a3852361b49f4f20098521a0d59c119e30296511312f6",
+      "api/e34c74f62875d73e02918a577d5b2d550d27161d0b9da37d79008cc072483576.html": "965d1e130cc25c098adec62f966f45e7a5d7d5b77427d71ffe117488c78e3699",
+      "api/f382c9b8d100dd73a343e0425798e052e57535b79631c40c1516a25a94781dfe.html": "6651ba91af69608291bada505fb2a0c977dbe81a52e7a6adf2e2fe0a46b94758"
+    },
+    "changed": {
+      "api/6913f2e7169ad4fb9224d4d93fd20e50615a317c7374a7e469bab89cdd6bb7e9.html": {
+        "after": "9a2dd8c026b074a35d77bcdf500064fb96608a58f8e3e90f6925e60ae52cb3a2",
+        "before": "a39bf79133fa2c9bb62bd11d1cc7b10a4ddeb8dc0f8fb84176be0c0a4c63c13f"
+      },
+      "api/9aa6811813f30d654470eef73b91572dcee60c7f3e24f078f934520bf9e82dc8.html": {
+        "after": "fdfe0dac2b802d587b4774fb253e233ffcf43b1c178e43b8320a3050c4c62312",
+        "before": "9e8bc162ff4cdf0a7c154da0498d6959ac221ac45c7990889ed42845c99cbaf9"
+      },
+      "api/ea2ebcbc108269c77d7c6d44d2dabdfb5f6d0179ad5622b1be3cbceaee5c44aa.html": {
+        "after": "e17bae985fb92c9ec61df382dbba4cd40aade705c9f8a776f2cbd451eee1e797",
+        "before": "322960abaa53682f113481ae778098b8e38263c1b4e128ab6c41f37f0b4b34ec"
+      },
+      "api/index.html": {
+        "after": "d17a4af9936f0681cf3198fc7cd7278ab9f14722781d06ad779ea44d739cd665",
+        "before": "ad64a963889099ec6f07bf130487e20ddd858d47a7a5f8b8aab4cee645f16835"
+      }
+    }
+  },
+  "publication": {
+    "added": {
+      "api/00654b7a344e5b167ffe70e05d55273dfca6c382bdcc8b6cd25ee4f042b5df0d.html": "e35ceefd93f1f12452db5eae99b029ce4875b5d91e2f585ae4a4b7be707b89f5",
+      "api/036b9b8420c50505e8224e464c0e3adaa1fed51952ca469e561b90cbd6a8b304.html": "3624211d6ddd28aede684efbf5ec5ca4c9cfa0a475605b7e7229d60be1853d46",
+      "api/1c2198cca60b28488af4deb6675123662474c4e41c577c7916cded5e0c521599.html": "95ae9e674dcd174e31eb97a3f61c7aa896eccb754657aee25009914b894e5aba",
+      "api/3d0b9c98d533bdb4aa87b745d9317389545b182be6431397e24b6f32cc02c2ec.html": "76170f127027ceb1a179c9fdd9affac320ab16830ba0e3d1815f59419f586d7f",
+      "api/7a8130f221f9f7cc286e297fd75c888d2b8eeea7d932f7428eea07e41a989126.html": "512b06518abf59d3a3ddeb8dfe9bda1134c2ea8db0eff11e803e2de0146ddc31",
+      "api/aa1ffea5509ee6dd54b8515fa81a41bfd4e715a0bae26b2d4b33c5e68961efc9.html": "1038f2637a2e2656a4f5f1815cc61ec10a976319345512d57aa70840ec0d5f67",
+      "api/e34c74f62875d73e02918a577d5b2d550d27161d0b9da37d79008cc072483576.html": "afc3fd54c8c4de0537b2e2516932afc472c8252b80dd4d1fdb10fad4b7139ec9",
+      "api/f382c9b8d100dd73a343e0425798e052e57535b79631c40c1516a25a94781dfe.html": "fe785987593e9a58097bc5efd803c4c8a8621e00062d857db1377e5dd07ff6e3"
+    },
+    "changed": {
+      "api/6913f2e7169ad4fb9224d4d93fd20e50615a317c7374a7e469bab89cdd6bb7e9.html": {
+        "after": "6e9a58d4fb56c0f3c84cfc3d04469e2085728d30bc3dd9c30b12b39791efd8f7",
+        "before": "d9547e05d3c9f86eb77963b37ab1719b1658945ef45e48f5cf7d15bfee24d489"
+      },
+      "api/9aa6811813f30d654470eef73b91572dcee60c7f3e24f078f934520bf9e82dc8.html": {
+        "after": "66e0b5eec0020fa69cc65900985de6344d41f3d2ff8d47d21495e3e8dcc9d13d",
+        "before": "839133b74776fadc055fc437624a1ae074d4b049684aa641cab439f9c211b0dd"
+      },
+      "api/ea2ebcbc108269c77d7c6d44d2dabdfb5f6d0179ad5622b1be3cbceaee5c44aa.html": {
+        "after": "c4ef9a40c40c9ba40835eed743ffa354c2cef7f22c4ee17fecf73600ad2de5eb",
+        "before": "48e5b768cf62e70294901f81016627021d44af9f7d9c7a7b6a19f596511ef8c2"
+      },
+      "api/gnatdoc-search-index.json": {
+        "after": "d720b02d966c73bfdb3deef8ee9919124a733fc2ee8a0a27f6c6c744100ce47b",
+        "before": "3590d3da9d64edb2466c6841659dd4a8d06d2d5a61d594115194333f7fa94294"
+      },
+      "api/index.html": {
+        "after": "2e8ef9e7f77e8d639a449dc9ca0879d35ede43c1d5bd9aa868d3f162bdc61226",
+        "before": "3d0453a7c6601bf37f1dd89836cbad8c158dfa910f510618a657b081a6b0f812"
+      },
+      "guides/core-operations-guide.html": {
+        "after": "807647d0754b6b0d111ecfde72f844790778daf6abcca0b615ae1e0ac5b91e4c",
+        "before": "81eaf414fd0786836ac85c08a2fe83c0c45ae3d1e755c01ee91cf1031d5f025d"
+      },
+      "guides/interop-and-compatibility.html": {
+        "after": "2c08c390806e501b0c21ae8c9cbcda8c5c442e834029e1f2e09bb372a3514994",
+        "before": "9f817ca9c98ce0bdf20a72f1c43eae992dc52f6518c2cf33b69e3d1b47795127"
+      },
+      "guides/typed-access-guide.html": {
+        "after": "bf8c7bd278b5dd1bbe6e1e6bb6630c8195cb6a5c4c348d804e32009c225cfd7f",
+        "before": "e3cff989aed58f5b1f1974967f4d6c5aafc9f2dd42e7aef7f16114c216a044db"
+      }
+    }
+  },
+  "schema_version": 1,
+  "scope": "CORE-DEPTH-001 dense Mat depths: eight added public specifications, three changed ones, and five authored documentation inputs",
+  "sources": {
+    "added": {
+      "src/opencv-core-bfloat16_access.ads": "136fabdf5066f186691054ddc4cf9b6fe534f6bccd98a10bbb69760de0eeb582",
+      "src/opencv-core-bool_access.ads": "fadf6f6fab7a14d54c2af69f790f966db35a4bb8caf74a08f76dc709b3d09c58",
+      "src/opencv-core-channel_access.ads": "a1218a9c061da05ed925b29c88ee9ba07576e09d512fc9a45e405784a05d4447",
+      "src/opencv-core-float8_e4m3fn_access.ads": "7248fe69da4a29443c8e5262888ca4775cd6b0041e2c5b8515630739ccb1ff6f",
+      "src/opencv-core-float8_e4m3fnuz_access.ads": "14ae3c17889df0b8d8341a6cca295f29b200a5cfd50f17d38bf6cfec0b2bd366",
+      "src/opencv-core-int64_access.ads": "382559f5f7e589b0a1559d699b1fe8ff348eed8a724cb499882c1063ce18ac5d",
+      "src/opencv-core-uint32_access.ads": "8739aafaae3fd970e76a3add9430363a4f2649d49e9104e07d7d921798e6fe26",
+      "src/opencv-core-uint64_access.ads": "cc30e9ae5da4970e4cf3cfbe67dc3fcb20ac0edc2ec4d48671a224e1acc6b0d8"
+    },
+    "changed": {
+      "src/opencv-core-sparse.ads": {
+        "after": "57c9135e34e32d31338826e74ecf8358eff1d56a866ac27063f8843c051e558d",
+        "before": "b03caeca9b6c86fcd7805eb0d7500187dc388a43898b216d5b786992c332f28d"
+      },
+      "src/opencv-core.ads": {
+        "after": "31ca2f02d257eb6ea1a970d72fc4fd9a22f168ca05790580897897332d8df84b",
+        "before": "b7c0bc44b27b88343cd5a7c9ee53029d1f494f2eb98961576dbd89faf6d186be"
+      },
+      "src/opencv.ads": {
+        "after": "7dd5ad72e2dd1600b275b164c5cd175880f4c2a8f58dba540ad309aa8d0ebb8b",
+        "before": "2ebf97ba3b08e88cef529f77e78cf896cab17fa24b7a6f3363db33016b58d076"
+      }
+    }
+  },
+  "task": "CORE-DEPTH-001-R1"
+}

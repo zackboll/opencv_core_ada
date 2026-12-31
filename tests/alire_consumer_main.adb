@@ -5,6 +5,7 @@ with OpenCV;
 with OpenCV.Core;
 with OpenCV.Core.Float32_Access;
 with OpenCV.Core.UInt8_Access;
+with OpenCV.Core.Bool_Access;
 
 procedure Core_Consumer is
    use OpenCV.Core;
@@ -22,6 +23,14 @@ procedure Core_Consumer is
    Empty : Mat;
 begin
    Ada.Text_IO.Put_Line ("OpenCV " & Native_Version_String);
+   if Is_Depth_Available (Bool) then
+      declare
+         Flags : Mat := Create (2, 2, (Bool, 1));
+      begin
+         Bool_Access.Set (Flags, 1, 1, True);
+         Require (Bool_Access.Get (Flags, 1, 1), "Boolean storage");
+      end;
+   end if;
    Image.Set_To (OpenCV.Make_Scalar (7.0));
    UInt8_Access.Set (Image, 1, 2, 9);
    declare

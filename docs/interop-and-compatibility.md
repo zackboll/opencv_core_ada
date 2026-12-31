@@ -491,9 +491,11 @@ The current limitations are intentional and help keep the public API coherent:
    begins at 2-D.
 
 3. **Typed direct/zero-copy access covers C1/C2/C3/C4 only.**
-   Every supported depth — UInt8, Int8, UInt16, Int16, Int32, Float16,
-   Float32, and Float64 — has complete C1/C2/C3/C4 typed and zero-copy
-   coverage (32 layouts). UInt8, Int8, UInt16, Int16 and Int32 C1/C2/C3/C4 have 2-D and N-D Get/Set, copied and borrowed
+   UInt8, Int8, UInt16, Int16, Int32, Float16, Float32, and Float64 have
+   complete C1/C2/C3/C4 typed and zero-copy coverage (32 layouts). The
+   [OpenCV 5 element types](typed-access-guide.md#opencv-5-element-types) have
+   element Get/Set for any channel count, but no row, buffer or
+   external-view packages. UInt8, Int8, UInt16, Int16 and Int32 C1/C2/C3/C4 have 2-D and N-D Get/Set, copied and borrowed
    2-D rows, continuous whole-buffer borrowing, and packed or row-strided
    2-D caller-buffer views. Int8 preserves the exact signed domain `-128 .. 127`
    without unsigned or floating-point intermediates. Float16 C1 has 2-D and N-D Get/Set that
@@ -514,16 +516,14 @@ The current limitations are intentional and help keep the public API coherent:
    continuous 2-D/N-D whole-buffer borrowing, and packed or row-strided 2-D
    caller-buffer views. Every packed caller-buffer view listed in this item
    also accepts an N-D `Shape`, and every strided view an N-D `Shape` with
-   per-dimension `Strides` (see item 4). Other OpenCV
-   depths are available to general Mat operations but do not yet have the same
-   typed access families. Float16 now has an exact 16-bit public value
+   per-dimension `Strides` (see item 4). Float16 now has an exact 16-bit public value
    representation, IEEE-754 classification helpers, numeric
    Float32 <-> Float16 conversion, scalar C1 2-D/N-D Get/Set, copied and
    borrowed row access, continuous buffer borrowing, packed or strided
    external caller-buffer Mat views, and C2/C3/C4 2-D and N-D vector Get/Set
    plus 2-D rows, continuous buffer borrowing, and packed or strided external
-   caller-buffer Mat views. All eight supported depths have complete
-   C1/C2/C3/C4 typed coverage; C5+ typed families remain unavailable. N-D row
+   caller-buffer Mat views. These eight depths have complete
+   C1/C2/C3/C4 typed coverage; C5+ vector families remain unavailable. N-D row
    APIs remain unavailable.
 
 4. **External caller-buffer views are callback-scoped.**

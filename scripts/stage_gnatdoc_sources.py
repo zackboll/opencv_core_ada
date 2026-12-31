@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Separate the 195 public exports from original-path compiler-only evidence.
+"""Separate the 203 public exports from original-path compiler-only evidence.
 
 The released enhancer scans only public/ recursively. The separate src/ tree
 authenticates compiler evidence, including internal units, but is not inventoried.
@@ -22,7 +22,7 @@ def stage(root):
         shutil.rmtree(destination)
     (destination / PUBLIC).mkdir(parents=True)
     inventory = sources(root / 'src')
-    require(len(inventory) == 195, 'public source inventory changed')
+    require(len(inventory) == 203, 'public source inventory changed')
     for path in sorted((root / 'src').glob('*.ads')):
         require(not path.is_symlink(), 'symlink public specification')
         shutil.copyfile(path, destination / PUBLIC / path.name)
@@ -34,7 +34,7 @@ def stage(root):
         require(not path.is_symlink() and (root / 'src' / (path.stem + '.ads')).is_file(),
                 'unpaired or symlinked public body')
         shutil.copyfile(path, destination / PUBLIC / path.name)
-    require(len(bodies) == 167, 'public body inventory changed; requalify source authorization')
+    require(len(bodies) == 168, 'public body inventory changed; requalify source authorization')
     (destination / 'docs').mkdir(exist_ok=True)
     (destination / 'docs/gnatdoc-enhancer.toml').write_bytes(staged_config(root))
     shutil.copyfile(regular(root, SOURCE_MANIFEST), destination / SOURCE_MANIFEST)
@@ -58,10 +58,10 @@ def stage(root):
         target = destination / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
-    require(len(list((destination / PUBLIC).rglob('*.ads'))) == 195, 'public staging inventory changed')
-    require(len(list((destination / PUBLIC).rglob('*.adb'))) == 167, 'public body staging changed')
+    require(len(list((destination / PUBLIC).rglob('*.ads'))) == 203, 'public staging inventory changed')
+    require(len(list((destination / PUBLIC).rglob('*.adb'))) == 168, 'public body staging changed')
     selected_mapping(destination)
-    print(f'Staged 195 public specifications and 167 bodies; '
+    print(f'Staged 203 public specifications and 168 bodies; '
           f'{len(mapping["inputs"])} separate compiler inputs; {mapping_name}')
 
 

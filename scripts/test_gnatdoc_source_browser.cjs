@@ -12,7 +12,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 const root = path.resolve(__dirname, '..');
 const record = JSON.parse(fs.readFileSync(path.join(root,
-  'docs/enhancer-qualification/source-view-core-doc-source-001.json')));
+  'docs/enhancer-qualification/source-view-core-depth-001-r1.json')));
 const fileRoot = process.env.DOC_FILE_ROOT;
 const base = fileRoot ? pathToFileURL(path.resolve(fileRoot)).href + '/' : process.env.DOC_URL;
 assert.ok(base && base.endsWith('/'), 'set DOC_URL (ending in /) or DOC_FILE_ROOT');
@@ -39,14 +39,17 @@ const packageLine = key => sourceLines(stemOf(key) + '.ads').findIndex(l =>
 
 // [package, spec line or null, body form ('ordinary'|'expression') or null, description]
 const probes = [
-  ['opencv.core', 1242, 'ordinary', 'Clone (Mat) ordinary body'],
-  ['opencv.core', 512, 'ordinary', 'second Clone overload'],
+  ['opencv.core', 1269, 'ordinary', 'Clone (Mat) ordinary body'],
+  ['opencv.core', 539, 'ordinary', 'second Clone overload'],
+  ['opencv.core', 48, 'ordinary', 'Is_Depth_Available'],
+  ['opencv.core.channel_access', 26, null, 'generic template operation without a published body'],
+  ['opencv.core.bool_access', null, null, 'channel access instance'],
   ['opencv.core', null, 'expression', 'expression-function body'],
   ['opencv.core.persistence', null, 'ordinary', 'persistence operation'],
   ['opencv.core.sparse', null, 'ordinary', 'sparse operation'],
   ['opencv.core.uint8_vec3_access', null, 'ordinary', 'typed access'],
   ['opencv.core.float32_matx3x3_conversions', null, 'ordinary', 'matrix conversion'],
-  ['opencv', 184, null, 'specification expression function without .adb (Make_Scalar)'],
+  ['opencv', 193, null, 'specification expression function without .adb (Make_Scalar)'],
   ['opencv.core.vectors', null, null, 'bodyless generic template'],
   ['opencv.core.fixed_matrices', null, null, 'bodyless generic template'],
   ['opencv.core.uint8_vec3', null, null, 'generic instance specification'],

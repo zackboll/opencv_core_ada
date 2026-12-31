@@ -7,7 +7,8 @@ import unittest
 from pathlib import Path
 
 import core_doc_requalification as rq
-from core_verified_examples import MAPPINGS, PREDECESSORS, successor_of_predecessor, digest
+from core_verified_examples import (MAPPINGS, PREDECESSORS, VER_001, successor_of_predecessor,
+                                    successor_of_ver_001, digest)
 from link_gnatdoc_types import CrossReferenceError
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -57,10 +58,21 @@ class Requalification(unittest.TestCase):
         self.assertEqual(set(delta['sources']), {'src/opencv-core.ads', 'src/opencv-core-persistence.ads'})
         self.assertEqual(len(delta['native']), 2)
         self.assertEqual(len(delta['publication']), 4)
+        frozen = rq.successor(ROOT, rq.GENERIC, {'source_sha256', 'native_sha256'})
         generic = rq.generic()
+        depth = rq.depth_requalification()
         for name, change in delta['sources'].items():
-            self.assertEqual(generic['source_sha256'][name], change['after'])
-            self.assertEqual(digest((ROOT / name).read_bytes()), change['after'])
+            self.assertEqual(frozen['source_sha256'][name], change['after'])
+        for name, sha in generic['source_sha256'].items():
+            self.assertEqual(digest((ROOT / name).read_bytes()), sha)
+        self.assertEqual(generic['source_sha256'].keys() - frozen['source_sha256'].keys(), rq.DEPTH_ADDED_SPECS)
+        self.assertEqual({n for n, s in frozen['source_sha256'].items() if generic['source_sha256'][n] != s},
+                         rq.DEPTH_CHANGED_SPECS)
+        self.assertEqual((depth['declarations']['before'], depth['declarations']['after'],
+                          len(depth['declarations']['added']), depth['declarations']['removed']),
+                         (1293, 1311, 18, []))
+        self.assertEqual([n.split('#')[0] for n in depth['declarations']['changed']],
+                         ['OpenCV.Core.Depth_Type', 'OpenCV.Core.Sparse.Sparse_Mat'])
         self.assertEqual(rq.authored()['native_sha256'], generic['native_sha256'])
         public = rq.public_generic()
         self.assertEqual(public['native_sha256'], generic['native_sha256'])
@@ -108,11 +120,14 @@ class Requalification(unittest.TestCase):
     def test_publication_comparison_fails_closed(self):
         baseline = json.loads((ROOT / 'docs/enhancer-qualification/examples-publication-inventory.json').read_bytes())
         changes = rq.publication()
-        current = dict(baseline, **{n: c['after'] for n, c in changes.items()})
+        added = rq.publication_added()
+        current = dict(baseline, **{n: c['after'] for n, c in changes.items()}, **added)
         exempt = {'index.html', 'api/presentation.json'}
         rq.unchanged_or_requalified(baseline, current, exempt)
         other = sorted(n for n in baseline if n not in changes and n not in exempt)[0]
         for mutated, message in [
+                (dict(current, **{sorted(added)[0]: '0' * 64}), 'added publication bytes differ'),
+                ({n: s for n, s in current.items() if n != sorted(added)[0]}, 'added publication bytes differ'),
                 (dict(current, **{other: '0' * 64}), 'previously qualified publication bytes changed'),
                 (dict(current, **{sorted(changes)[0]: '0' * 64}), 'requalified publication bytes differ'),
                 (dict(current, **{sorted(changes)[0]: baseline[sorted(changes)[0]]}),
@@ -152,15 +167,22 @@ class Requalification(unittest.TestCase):
 
     def test_r1_successor_accepted_and_ver001_frozen(self):
         self.assertEqual(digest((ROOT / rq.AUTHORED[1][0]).read_bytes()), rq.AUTHORED[1][1])
-        current = rq.authored()
-        r1 = rq.r1_requalification()
+        self.assertEqual(digest((ROOT / rq.R1_AUTHORED[0]).read_bytes()), rq.R1_AUTHORED[1])
+        frozen, current = rq.r1_authored(), rq.authored()
+        r1, depth = rq.r1_requalification(), rq.depth_requalification()
         for name in rq.R1_AUTHORED_INPUTS:
-            self.assertEqual(current['inputs'][name], r1['authored'][name]['after'])
-            self.assertEqual(digest((ROOT / name).read_bytes()), r1['authored'][name]['after'])
+            self.assertEqual(frozen['inputs'][name], r1['authored'][name]['after'])
+        for name, sha in current['inputs'].items():
+            self.assertEqual(digest((ROOT / name).read_bytes()), sha)
+        self.assertEqual({n for n, s in frozen['inputs'].items() if current['inputs'][n] != s},
+                         rq.DEPTH_AUTHORED_INPUTS)
         composed = rq.publication()
-        self.assertEqual(set(composed), set(rq.requalification()['publication']) | rq.R1_PUBLICATION)
+        changed = depth['publication']['changed']
+        self.assertEqual(set(composed), set(rq.requalification()['publication']) | rq.R1_PUBLICATION | set(changed))
         for name, change in r1['publication'].items():
-            self.assertEqual(composed[name]['after'], change['after'])
+            self.assertEqual(composed[name]['after'], changed.get(name, change)['after'])
+            if name in changed:
+                self.assertEqual(changed[name]['before'], change['after'])
 
     def test_r1_missing_record_rejected(self):
         (self.root / rq.R1_RECORD).unlink()
@@ -211,19 +233,73 @@ class Requalification(unittest.TestCase):
     def test_r1_publication_change_outside_delta_rejected(self):
         baseline = json.loads((ROOT / 'docs/enhancer-qualification/examples-publication-inventory.json').read_bytes())
         changes = rq.publication()
-        current = dict(baseline, **{n: c['after'] for n, c in changes.items()})
+        current = dict(baseline, **{n: c['after'] for n, c in changes.items()}, **rq.publication_added())
         exempt = {'index.html', 'api/presentation.json'}
         rq.unchanged_or_requalified(baseline, current, exempt)
-        other = 'guides/typed-access-guide.html'
+        other = 'guides/ownership-and-views.html'
         with self.assertRaisesRegex(CrossReferenceError, 'previously qualified publication bytes changed'):
             rq.unchanged_or_requalified(baseline, dict(current, **{other: '0' * 64}), exempt)
         stale = 'guides/interop-and-compatibility.html'
         with self.assertRaisesRegex(CrossReferenceError, 'requalified publication bytes differ'):
             rq.unchanged_or_requalified(baseline, dict(current, **{stale: baseline[stale]}), exempt)
 
-    def test_successor_maps_bounded_by_frozen_predecessors(self):
-        self.assertEqual(MAPPINGS.keys(), PREDECESSORS.keys())
+    # CORE-DEPTH-001-R1 successor: additions are exact and nothing is removed.
+    def depth_rewrite(self, mutate, pair=None):
+        """Mutate and re-pin a depth record in the copied tree."""
+        name = pair[0] if pair else rq.DEPTH_RECORD
+        data = json.loads((self.root / name).read_bytes())
+        mutate(data)
+        payload = (json.dumps(data, indent=2, sort_keys=True) + '\n').encode()
+        (self.root / name).write_bytes(payload)
+        attribute = 'DEPTH_RECORD_SHA' if pair is None else 'DEPTH_GENERIC'
+        original = getattr(rq, attribute)
+        setattr(rq, attribute, digest(payload) if pair is None else (name, digest(payload)))
+        self.addCleanup(setattr, rq, attribute, original)
+
+    def test_depth_unreviewed_record_rejected(self):
+        path = self.root / rq.DEPTH_RECORD
+        path.write_bytes(path.read_bytes() + b'\n')
+        with self.assertRaisesRegex(CrossReferenceError, 'unreviewed qualification record'):
+            rq.generic(self.root)
+
+    def test_depth_unlisted_specification_rejected(self):
+        self.depth_rewrite(lambda d: d['sources']['added'].update({'src/opencv-core-extra.ads': '1' * 64}))
+        with self.assertRaisesRegex(CrossReferenceError, 'source requalification scope'):
+            rq.generic(self.root)
+
+    def test_depth_wrong_predecessor_rejected(self):
+        self.depth_rewrite(lambda d: d['sources']['changed']['src/opencv.ads'].update(before='1' * 64))
+        with self.assertRaisesRegex(CrossReferenceError, 'depth predecessor hash differs'):
+            rq.generic(self.root)
+
+    def test_depth_removed_or_changed_entry_rejected(self):
+        for mutate in (lambda d: d['source_sha256'].pop('src/opencv-core-uint8_access.ads'),
+                       lambda d: d['source_sha256'].update({'src/opencv-core-uint8_access.ads': '1' * 64}),
+                       lambda d: d['native_sha256'].update({'api/extra.html': '1' * 64})):
+            shutil.copyfile(ROOT / rq.DEPTH_GENERIC[0], self.root / rq.DEPTH_GENERIC[0])
+            self.depth_rewrite(mutate, rq.DEPTH_GENERIC)
+            with self.assertRaisesRegex(CrossReferenceError, 'entry differs from reviewed delta'):
+                rq.generic(self.root)
+
+    def test_depth_maps_bounded_by_frozen_predecessors(self):
+        self.assertEqual(MAPPINGS.keys(), VER_001.keys())
         for key, (name, pin) in MAPPINGS.items():
+            payload = (ROOT / name).read_bytes()
+            self.assertEqual(digest(payload), pin)
+            successor_of_ver_001(ROOT, key, json.loads(payload))
+        for mutate in (lambda d: d['mappings'][1].update(profile='function Clone (Self : UMat) return UMat;'),
+                       lambda d: d['mappings'][2]['selected'].update(line=3689),
+                       lambda d: d['inputs'].update({'docs/example.gpr': '0' * 64}),
+                       lambda d: d['provenance'].update(libadalang='0' * 64),
+                       lambda d: d['skipped'].clear()):
+            forged = json.loads(payload)
+            mutate(forged)
+            with self.assertRaises(CrossReferenceError):
+                successor_of_ver_001(ROOT, key, forged)
+
+    def test_successor_maps_bounded_by_frozen_predecessors(self):
+        self.assertEqual(VER_001.keys(), PREDECESSORS.keys())
+        for key, (name, pin) in VER_001.items():
             payload = (ROOT / name).read_bytes()
             self.assertEqual(digest(payload), pin)
             data = json.loads(payload)
@@ -239,8 +315,8 @@ class Requalification(unittest.TestCase):
                 self.assertEqual(old['provenance'][field], data['provenance'][field])
 
     def test_successor_map_semantic_drift_rejected(self):
-        key = next(iter(MAPPINGS))
-        data = json.loads((ROOT / MAPPINGS[key][0]).read_bytes())
+        key = next(iter(VER_001))
+        data = json.loads((ROOT / VER_001[key][0]).read_bytes())
         for mutate in (lambda d: d['mappings'][1].update(profile='function Clone (Self : UMat) return UMat;'),
                        lambda d: d['mappings'][2]['selected'].update(line=3662),
                        lambda d: d['mappings'][3]['compiler_selected'].update(line=3670),

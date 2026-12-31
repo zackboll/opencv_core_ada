@@ -9,7 +9,7 @@ const evidence = process.env.DOC_EVIDENCE || path.resolve(__dirname, '../obj/doc
 const site = path.resolve(__dirname, '../_site');
 const indexBytes = fs.readFileSync(path.join(site, 'api/gnatdoc-search-index.json'));
 const index = JSON.parse(indexBytes);
-assert.equal(index.records.length, 1487);
+assert.equal(index.records.length, 1511);
 const sha = b => createHash('sha256').update(b).digest('hex');
 fs.mkdirSync(evidence, {recursive: true});
 const results = [];
@@ -204,7 +204,7 @@ function expected(query) {
       const page = await context.newPage();
       await page.goto(base);
       assert.equal(await page.locator('#package-navigation').isVisible(), false);
-      assert.equal(await page.locator('#compilation-units + ul a').count(), 195);
+      assert.equal(await page.locator('#compilation-units + ul a').count(), 203);
       await page.locator('#compilation-units + ul a', {hasText: /^OpenCV.Core.Sparse$/}).click();
       await page.frameLocator('iframe').locator('h1', {hasText: /^OpenCV.Core.Sparse$/}).waitFor();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

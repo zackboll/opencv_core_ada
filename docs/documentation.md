@@ -540,7 +540,7 @@ the public API documentation campaign:
 - **Zero GNATdoc warnings**, with `--warnings` enabled.
 - **Empty structured warning baseline**; qualification reports zero added and
   zero removed warning identities.
-- **195 public packages**, **197 generated HTML pages**, including the API index
+- **203 public packages**, **205 generated HTML pages**, including the API index
   and documentation landing page, with validated local links and assets.
 - [Published API reference](https://zackboll.github.io/opencv_core_ada/api/index.html)
   and [Documentation Home](https://zackboll.github.io/opencv_core_ada/).
@@ -593,7 +593,7 @@ variant condition beside the field.
 
 ## Coverage and qualified limitations
 
-The current build documents all 195 public specification packages, including
+The current build documents all 203 public specification packages, including
 `OpenCV`, `OpenCV.Core`, `Transfers`, `Persistence`, `Sparse`, typed scalar/vector
 access, row/buffer access and scoped views, and the fixed-matrix/vector generic
 foundations and instances. `Mat`, `UMat`, `Sparse_Mat`, arithmetic and matrix

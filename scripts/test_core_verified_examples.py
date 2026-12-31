@@ -89,7 +89,7 @@ class VerifiedExamples(unittest.TestCase):
 
     def test_public_and_compiler_inventories_are_separate(self):
         public = list((self.root / 'public').rglob('*.ads'))
-        self.assertEqual(len(public), 195)
+        self.assertEqual(len(public), 203)
         self.assertFalse(any('internal' in p.parts for p in public))
         self.assertEqual(len(list((self.root / 'src/internal').glob('*.ads'))), 2)
         self.assertFalse(any(p.is_symlink() for p in self.root.rglob('*')))

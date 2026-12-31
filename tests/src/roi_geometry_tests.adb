@@ -225,7 +225,7 @@ package body ROI_Geometry_Tests is
       procedure Layouts (Test : in out Fixture) is
          pragma Unreferenced (Test);
       begin
-         for D in Depth_Type loop
+         for D in UInt8 .. Float16 loop
             --  OpenCV 5.0 reduces native CV_CN_MAX from 512 to 128.
             for C of Channel_Count_Array'(1, 3, 128) loop
                declare

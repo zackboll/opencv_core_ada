@@ -119,6 +119,49 @@ package Demo.Triple is new
             Source(path)
 
 
+class AbbreviatedEnumerations(unittest.TestCase):
+    """GNATdoc 26 prints literals 1 .. 8, an ellipsis and the last literal."""
+
+    def source(self, count):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        path = Path(temp.name) / 'demo.ads'
+        literals = ', '.join(f'L{i}' for i in range(1, count + 1))
+        path.write_text(f'package Demo is\n   type Kind is\n     ({literals});\n'
+                        f'   type Other is\n     ({literals.replace("L", "M")});\nend Demo;\n')
+        return Source(path)
+
+    @staticmethod
+    def snippet(*literals):
+        return 'type Kind is\n  (' + ', '.join(literals) + ');\n'
+
+    FIRST = tuple(f'L{i}' for i in range(1, 9))
+
+    def test_exact_abbreviation_matches_one_declaration(self):
+        for count in (11, 15):
+            with self.subTest(count=count):
+                match = self.source(count).match(self.snippet(*self.FIRST, '…', f'L{count}'))
+                self.assertEqual((match['name'], match['start']), ('Kind', 2))
+
+    def test_complete_enumeration_still_matches(self):
+        for count in (10, 11):
+            literals = [f'L{i}' for i in range(1, count + 1)]
+            self.assertEqual(self.source(count).match(self.snippet(*literals))['name'], 'Kind')
+
+    def test_inexact_abbreviations_are_rejected(self):
+        for count, literals in ((10, (*self.FIRST, '…', 'L10')),
+                                (15, (*self.FIRST, '…', 'L14')),
+                                (15, (*self.FIRST[:7], '…', 'L15')),
+                                (15, (*self.FIRST, 'L9', '…', 'L15')),
+                                (15, (*self.FIRST[:7], 'L9', '…', 'L15')),
+                                (15, (*self.FIRST, '…', '…', 'L15')),
+                                (15, (*self.FIRST, 'L15')),
+                                (15, (*self.FIRST, '…'))):
+            with self.subTest(count=count, literals=literals):
+                with self.assertRaises(CrossReferenceError):
+                    self.source(count).match(self.snippet(*literals))
+
+
 class TypeLinks(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -235,6 +278,29 @@ class TypeLinks(unittest.TestCase):
         self.assertNotIn('type-reference', page.read_text())
         generic = (self.api / 'Demo_Generic.html').read_text()
         self.assertNotIn('>Element</a>', generic)
+
+    def formal_object(self, declaration, formal=''):
+        """Native page of a generic whose formal object is also rendered."""
+        page = self.package('Demo.Generic', [declaration])
+        (self.src / 'demo-generic.ads').write_text(
+            'generic\n' + formal + declaration + '\npackage Demo.Generic is\nend Demo.Generic;\n')
+        self.run_links()
+        return page.read_text()
+
+    def test_generic_formal_object_links_its_parent_type(self):
+        output = self.formal_object('Shape : UInt8_Value;')
+        self.assertEqual(output.count('type-reference'), 1)
+        self.assertIn('data-type="demo.uint8_value">UInt8_Value</a>;', output)
+
+    def test_generic_formal_object_of_standard_type_is_not_linked(self):
+        self.assertNotIn('type-reference', self.formal_object('Length : Positive;'))
+
+    def test_generic_formal_object_of_formal_type_is_not_linked(self):
+        self.assertNotIn('type-reference',
+                         self.formal_object('Item : Mat;', 'type Mat is private;\n'))
+
+    def test_generic_formal_object_with_default_is_not_linked(self):
+        self.assertNotIn('type-reference', self.formal_object('Shape : UInt8_Value := 1;'))
 
     def test_non_type_shadow_blocks_parent(self):
         page = self.package('Demo.Child', [

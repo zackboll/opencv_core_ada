@@ -69,6 +69,9 @@ package body OpenCV.Core.Sparse is
       if Shape'Length < 2 or else Shape'Length > 32 then
          raise OpenCV_Error with "Sparse_Mat requires 2 .. 32 dimensions";
       end if;
+      if Element_Type.Depth > Float16 then
+         raise OpenCV_Error with "extended depths require dense Mat storage";
+      end if;
       declare
          Sizes      : C.C_Int32_Array (0 .. Shape'Length - 1);
          Position   : Natural := 0;
@@ -86,7 +89,7 @@ package body OpenCV.Core.Sparse is
            (C.Sparse_Create_ND
               (C.C_Int32 (Shape'Length),
                Sizes (0)'Access,
-               C.C_Int32 (Depth_Type'Pos (Element_Type.Depth)),
+               To_C_Depth (Element_Type.Depth),
                C.C_Int32 (Element_Type.Channels),
                New_Handle'Access),
             "sparse creation");
@@ -102,6 +105,9 @@ package body OpenCV.Core.Sparse is
    begin
       if Source.Is_Empty then
          raise OpenCV_Error with "dense source must not be empty";
+      end if;
+      if Source.Depth > Float16 then
+         raise OpenCV_Error with "extended depths require dense Mat storage";
       end if;
       Check
         (C.Sparse_From_Dense (Source.Handle, New_Handle'Access),
@@ -130,9 +136,9 @@ package body OpenCV.Core.Sparse is
    --  Float32 substitute.
    procedure Check_Numeric_Depth (Source, Destination : Depth_Type) is
    begin
-      if Source = Float16 or else Destination = Float16 then
+      if Source >= Float16 or else Destination >= Float16 then
          raise OpenCV_Error
-           with "Sparse numeric conversion does not support Float16";
+           with "Sparse numeric conversion requires UInt8 through Float64";
       end if;
    end Check_Numeric_Depth;
 
@@ -148,7 +154,7 @@ package body OpenCV.Core.Sparse is
       Check
         (C.Sparse_Convert_To_Sparse
            (Self.Handle,
-            C.C_Int32 (Depth_Type'Pos (Depth)),
+            To_C_Depth (Depth),
             C.C_Float64 (Scale),
             New_Handle'Access),
          "sparse numeric conversion");
@@ -171,7 +177,7 @@ package body OpenCV.Core.Sparse is
       Check
         (C.Sparse_Convert_To_Dense
            (Self.Handle,
-            C.C_Int32 (Depth_Type'Pos (Depth)),
+            To_C_Depth (Depth),
             C.C_Float64 (Scale),
             C.C_Float64 (Offset),
             New_Handle'Access),
@@ -338,7 +344,7 @@ package body OpenCV.Core.Sparse is
    function Depth (Self : Sparse_Mat) return Depth_Type is
    begin
       Require_Allocated (Self);
-      return Depth_Type'Val (Integer (Metadata (Self) (1)));
+      return From_C_Depth (Metadata (Self) (1));
    end Depth;
 
    function Channels (Self : Sparse_Mat) return Channel_Count is

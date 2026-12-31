@@ -38,6 +38,7 @@ with K_Nearest_Neighbor_Tests;
 with Random_Tests;
 with Linear_Discriminant_Analysis_Tests;
 with Float16_Value_Tests;
+with Extended_Depth_Tests;
 with Float32_Point_Tests;
 with Rotated_Rect_Tests;
 with Float16_Row_Access_Tests;
@@ -130,6 +131,7 @@ package body Mat_Tests is
       Result.Add_Test (Random_Tests.Suite);
       Result.Add_Test (Linear_Discriminant_Analysis_Tests.Suite);
       Result.Add_Test (Float16_Value_Tests.Suite);
+      Result.Add_Test (Extended_Depth_Tests.Suite);
       Result.Add_Test (Float32_Point_Tests.Suite);
       Result.Add_Test (Rotated_Rect_Tests.Suite);
       Result.Add_Test (Float16_Row_Access_Tests.Suite);

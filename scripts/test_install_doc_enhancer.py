@@ -21,9 +21,9 @@ class Provenance(unittest.TestCase):
                     if line.startswith('"$python" -c ') and 'release_version' in line)
         self.assertion = shlex.split(line)[2]
         self.record = {
-            'release_version': '0.1.10',
-            'expected_source_commit': '9dbc8bc91a0f916d033c62a5f2e106bf44036e2a',
-            'expected_source_tree': '75b4918e6a66670fd7ce1181ed208ca6f93043b9',
+            'release_version': '0.1.11',
+            'expected_source_commit': 'fab97ae8fa546f82cdf2fe3b0e4b59b89f1b0c8e',
+            'expected_source_tree': '5df2841f4abdf8242dfcd07dc9835862c367c69b',
         }
 
     def check(self, expected):
@@ -46,8 +46,10 @@ class Provenance(unittest.TestCase):
                 self.record[key] = original
 
     def test_historical_and_blocked_releases_rejected(self):
-        # v0.1.5 was the previous adoption; v0.1.9 lacked source backlinks.
+        # v0.1.5 and v0.1.10 were earlier adoptions; v0.1.9 lacked source backlinks.
         for version, commit, tree in (
+                ('0.1.10', '9dbc8bc91a0f916d033c62a5f2e106bf44036e2a',
+                 '75b4918e6a66670fd7ce1181ed208ca6f93043b9'),
                 ('0.1.5', '0120bee2f2455e4c832d1d5ddae0a4cb03cb9477',
                  '01900ddb099c801eeb92fba718f4c528f87d865f'),
                 ('0.1.9', '39198ef71aa15b1b237c26742cd2bcf98d1ba008',
@@ -78,7 +80,7 @@ class Acquisition(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.assets = self.root / 'assets'
         self.assets.mkdir()
-        for name in ['ada_gnatdoc_enhancer-0.1.10-py3-none-any.whl',
+        for name in ['ada_gnatdoc_enhancer-0.1.11-py3-none-any.whl',
                      'SHA256SUMS', 'release-provenance.json']:
             shutil.copyfile(ROOT / '.doc-tools/enhancer-release' / name, self.assets / name)
         scripts = self.root / 'scripts'
@@ -135,11 +137,11 @@ class InstalledOrigin(unittest.TestCase):
         script = (ROOT / 'scripts/install_doc_enhancer.sh').read_text()
         line = next(line for line in script.splitlines() if 'direct_url.json' in line)
         self.assertion = shlex.split(line)[2]
-        self.version = '0.1.10'
+        self.version = '0.1.11'
         self.origin = {
-            'url': 'file:///qualified/ada_gnatdoc_enhancer-0.1.10-py3-none-any.whl',
+            'url': 'file:///qualified/ada_gnatdoc_enhancer-0.1.11-py3-none-any.whl',
             'archive_info': {'hashes': {'sha256':
-                'a330ad5f13ebef89032af80ea6ce170caf4ce78ea0e845e32d4659807ec1c553'}}}
+                'ebe60b3edc7caa1491f58411847633c28dfe8649cb04e271646239f6241d1f1b'}}}
 
     def check(self, expected):
         distribution = SimpleNamespace(version=self.version,
@@ -155,13 +157,13 @@ class InstalledOrigin(unittest.TestCase):
         self.check(True)
 
     def test_wrong_installed_version(self):
-        for version in ('0.1.3', '0.1.5', '0.1.9', '0.1.1', '0.1.100'):
+        for version in ('0.1.3', '0.1.5', '0.1.9', '0.1.10', '0.1.1', '0.1.110'):
             with self.subTest(version=version):
                 self.version = version
                 self.check(False)
 
     def test_prefix_wheel_name_not_accepted(self):
-        # '...-0.1.1' is a prefix of '...-0.1.10'; only the exact filename counts.
+        # '...-0.1.1' is a prefix of '...-0.1.11'; only the exact filename counts.
         self.origin['url'] = 'file:///qualified/ada_gnatdoc_enhancer-0.1.1-py3-none-any.whl'
         self.check(False)
 
@@ -188,9 +190,9 @@ class InstalledOrigin(unittest.TestCase):
     def test_wrong_cli_version(self):
         line = next(line for line in (ROOT / 'scripts/install_doc_enhancer.sh').read_text().splitlines()
                     if line.startswith('test ') and '--version' in line)
-        for version in ('0.1.3', '0.1.5', '0.1.9', '0.1.1', '0.1.10.dev1', '0.1.100', '0.1.10'):
+        for version in ('0.1.3', '0.1.5', '0.1.9', '0.1.10', '0.1.1', '0.1.11.dev1', '0.1.110', '0.1.11'):
             command = line.replace('$(.doc-tools/enhancer/bin/gnatdoc-enhancer --version)', version)
-            self.assertEqual(subprocess.run(['sh', '-c', command]).returncode == 0, version == '0.1.10')
+            self.assertEqual(subprocess.run(['sh', '-c', command]).returncode == 0, version == '0.1.11')
 
 
 if __name__ == '__main__':

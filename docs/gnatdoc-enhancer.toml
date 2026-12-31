@@ -10,6 +10,9 @@ directories = ["public"]
 comment_style = "leading"
 packages = [
   "OpenCV", "OpenCV.Core", "OpenCV.Core.Fixed_Matrices",
+  "OpenCV.Core.BFloat16_Access", "OpenCV.Core.Bool_Access", "OpenCV.Core.Channel_Access",
+  "OpenCV.Core.Float8_E4M3FN_Access", "OpenCV.Core.Float8_E4M3FNUZ_Access",
+  "OpenCV.Core.Int64_Access", "OpenCV.Core.UInt32_Access", "OpenCV.Core.UInt64_Access",
   "OpenCV.Core.Float16_Access", "OpenCV.Core.Float16_Buffer_Access",
   "OpenCV.Core.Float16_Mat_View", "OpenCV.Core.Float16_Row_Access",
   "OpenCV.Core.Float16_Vec2", "OpenCV.Core.Float16_Vec2_Access",
@@ -102,9 +105,9 @@ type_links = true
 external_hosts = ["github.com", "zackboll.github.io"]
 
 [generic_instances]
-# CORE-DOC-VER-001R1 successor; the CORE-DOC-EXAMPLES-002R1 record is retained.
-qualification = "docs/verified-examples/public-generic-qualification-core-doc-ver-001.json"
-sha256 = "bfbde59db7e3407d4f61abd4a3439d4b5e967d1b5d37c4b36c22049282f28137"
+# CORE-DEPTH-001-R1 successor; every earlier record is retained.
+qualification = "docs/verified-examples/public-generic-qualification-core-depth-001-r1.json"
+sha256 = "f201114b248a5e6f0b18a7a85536ddeacbbe6433fc621c61e6bfa0c8b21fe54c"
 incoming_references = true
 
 [guides]
@@ -112,23 +115,23 @@ ada_example_highlighting = true
 ada_example_api_links = true
 ada_landing_example_highlighting = true
 mode = "authored-markdown"
-# CORE-COMPAT-510-001-R1 successor of the CORE-DOC-VER-001R1 record (both
-# retained); bounded by core-compat-510-001-r1-requalification.json.
-manifest = "docs/enhancer-qualification/gnatdoc-authored-core-compat-510-001-r1.json"
-sha256 = "51e6718946305ccb5858186fe445e3ae2706f044676e4adb58b66d92d555540e"
+# CORE-DEPTH-001-R1 successor of the CORE-COMPAT-510-001-R1 record (both
+# retained); bounded by core-depth-001-r1-requalification.json.
+manifest = "docs/enhancer-qualification/gnatdoc-authored-core-depth-001-r1.json"
+sha256 = "bfb31e4e142b2932ef24f41ba23944923c1695f702f33169bff08c3e5a142418"
 
 # Staging selects exactly one immutable reviewed map using actual GPR bytes.
 [guides.verified_examples]
-# CORE-DOC-VER-001R1 successor; the CORE-DOC-EXAMPLES-002R1 map is retained.
-mapping = "docs/verified-examples/debian-core-doc-ver-001.json"
-sha256 = "ee12bd1257568a99c15c2571fd5e48a7ca064e8a938397deeec6aa729848be31"
+# CORE-DEPTH-001-R1 successor; both earlier maps are retained.
+mapping = "docs/verified-examples/debian-core-depth-001-r1.json"
+sha256 = "5e1495346b18e141649367b1db00adf3047888c68702d0702b70f6b79cd5a60a"
 
 # CORE-DOC-SOURCE-001-R1: complete public specifications and their bodies.
-# Authorization was acquired with the official v0.1.10 sdist utility with
-# source browsing disabled, then independently reviewed; regenerate and
-# re-review it after any change to src/*.ads, src/*.adb or native output.
+# CORE-DEPTH-001-R1: authorization was acquired with the official v0.1.11 sdist
+# utility with source browsing disabled, then independently reviewed; regenerate
+# and re-review it after any change to src/*.ads, src/*.adb or native output.
 [source_view]
 schema_version = 2
 mode = "public-specifications-and-bodies"
-native_manifest = "docs/source-native-bodies.json"
-native_manifest_sha256 = "886c361d0ada962fee1cafa0f88d5e41ec7e54782b2ebe121c7f6135273e2f30"
+native_manifest = "docs/source-native-bodies-core-depth-001-r1.json"
+native_manifest_sha256 = "c5f9b28748373d1f99c9589d7f4acb6111f1c4ca6b37f0a4e2f50450bf96a583"

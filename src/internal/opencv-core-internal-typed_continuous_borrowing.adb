@@ -31,11 +31,7 @@ package body OpenCV.Core.Internal.Typed_Continuous_Borrowing is
         Expected_Element_Bits,
         Buffer_Array'Component_Size,
         Native_Element_Alignment,
-        (case Required_Depth is
-           when UInt8 | Int8             => 1,
-           when UInt16 | Int16 | Float16 => 2,
-           when Int32 | Float32          => 4,
-           when Float64                  => 8));
+        Channel_Bytes (Required_Depth));
    procedure Verify_Representation is
    begin
       Storage.Verify;

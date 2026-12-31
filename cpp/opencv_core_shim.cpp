@@ -347,6 +347,10 @@ opencv_core_status invalid_argument(const char *message) noexcept {
     return OPENCV_CORE_ERROR_INVALID_ARGUMENT;
 }
 
+constexpr const char *channel_range_error =
+    CV_CN_MAX == 128 ? "channels must be in the range 1 .. 128"
+                     : "channels must be in the range 1 .. 512";
+
 std::pair<size_t, size_t> roi_byte_spans(const cv::Mat &value) {
     return {static_cast<size_t>(value.data - value.datastart),
             static_cast<size_t>(value.dataend - value.datastart)};
@@ -667,6 +671,17 @@ bool to_opencv_depth(int32_t depth, int &opencv_depth) noexcept {
     case OPENCV_CORE_DEPTH_FLOAT16:
         opencv_depth = CV_16F;
         return true;
+#if CV_VERSION_MAJOR >= 5
+    case OPENCV_CORE_DEPTH_BFLOAT16: opencv_depth = CV_16BF; return true;
+    case OPENCV_CORE_DEPTH_BOOL: opencv_depth = CV_Bool; return true;
+    case OPENCV_CORE_DEPTH_UINT64: opencv_depth = CV_64U; return true;
+    case OPENCV_CORE_DEPTH_INT64: opencv_depth = CV_64S; return true;
+    case OPENCV_CORE_DEPTH_UINT32: opencv_depth = CV_32U; return true;
+#ifdef CV_8F_E4M3FN
+    case OPENCV_CORE_DEPTH_FLOAT8_E4M3FN: opencv_depth = CV_8F_E4M3FN; return true;
+    case OPENCV_CORE_DEPTH_FLOAT8_E4M3FNUZ: opencv_depth = CV_8F_E4M3FNUZ; return true;
+#endif
+#endif
     default:
         return false;
     }
@@ -1792,6 +1807,17 @@ bool from_opencv_depth(int opencv_depth, int32_t &depth) noexcept {
     case CV_16F:
         depth = OPENCV_CORE_DEPTH_FLOAT16;
         return true;
+#if CV_VERSION_MAJOR >= 5
+    case CV_16BF: depth = OPENCV_CORE_DEPTH_BFLOAT16; return true;
+    case CV_Bool: depth = OPENCV_CORE_DEPTH_BOOL; return true;
+    case CV_64U: depth = OPENCV_CORE_DEPTH_UINT64; return true;
+    case CV_64S: depth = OPENCV_CORE_DEPTH_INT64; return true;
+    case CV_32U: depth = OPENCV_CORE_DEPTH_UINT32; return true;
+#ifdef CV_8F_E4M3FN
+    case CV_8F_E4M3FN: depth = OPENCV_CORE_DEPTH_FLOAT8_E4M3FN; return true;
+    case CV_8F_E4M3FNUZ: depth = OPENCV_CORE_DEPTH_FLOAT8_E4M3FNUZ; return true;
+#endif
+#endif
     default:
         return false;
     }
@@ -2378,7 +2404,7 @@ opencv_core_status opencv_core_sparse_create_nd(int32_t dims, const int32_t *siz
         return invalid_argument("invalid sparse shape or channel encoding");
     // ABI safety: CV_MAKETYPE packs channels-1 in a bounded bit field;
     // out-of-range counts wrap or truncate before OpenCV receives the type.
-    if (channels < 1 || channels > OPENCV_CORE_MAX_CHANNELS)
+    if (channels < 1 || channels > CV_CN_MAX)
         return invalid_argument("invalid sparse channel encoding");
     int native_depth = 0;
     if (!to_opencv_depth(depth, native_depth)) return invalid_argument("invalid depth");
@@ -2824,7 +2850,7 @@ opencv_core_status opencv_core_umat_create_2d(int32_t rows, int32_t columns,
     if (!out) return invalid_argument("null output UMat pointer");
     *out = nullptr;
     // ABI safety: CV_MAKETYPE truncates invalid channel counts before OpenCV validates them.
-    if (channels < 1 || channels > OPENCV_CORE_MAX_CHANNELS)
+    if (channels < 1 || channels > CV_CN_MAX)
         return invalid_argument("invalid channel count");
     int native_depth = 0;
     if (!to_opencv_depth(depth, native_depth)) return invalid_argument("invalid depth");
@@ -2848,7 +2874,7 @@ opencv_core_status opencv_core_umat_create_nd(int32_t dims, const int32_t *sizes
         return invalid_argument("invalid native dimension count");
     if (!sizes) return invalid_argument("null UMat shape pointer");
     // ABI safety: CV_MAKETYPE truncates invalid channel counts before OpenCV validates them.
-    if (channels < 1 || channels > OPENCV_CORE_MAX_CHANNELS)
+    if (channels < 1 || channels > CV_CN_MAX)
         return invalid_argument("invalid channel count");
     int native_depth = 0;
     if (!to_opencv_depth(depth, native_depth)) return invalid_argument("invalid depth");
@@ -3119,8 +3145,8 @@ opencv_core_mat_create_2d(int32_t rows, int32_t columns, int32_t depth,
     // ABI safety: CV_MAKETYPE encodes (channels-1) into a bit field. Values
     // outside 1 .. CV_CN_MAX produce a wrapped or truncated type before
     // OpenCV sees the request.
-    if (channels < 1 || channels > OPENCV_CORE_MAX_CHANNELS) {
-        return invalid_argument("channels must be in the range 1 .. 512");
+    if (channels < 1 || channels > CV_CN_MAX) {
+        return invalid_argument(channel_range_error);
     }
 
     int opencv_depth = 0;
@@ -3179,8 +3205,8 @@ opencv_core_mat_create_nd(int32_t ndims, const int32_t *sizes, int32_t depth,
     // ABI safety: CV_MAKETYPE encodes (channels-1) into a bit field. Values
     // outside 1 .. CV_CN_MAX produce a wrapped or truncated type before
     // OpenCV sees the request.
-    if (channels < 1 || channels > OPENCV_CORE_MAX_CHANNELS) {
-        return invalid_argument("channels must be in the range 1 .. 512");
+    if (channels < 1 || channels > CV_CN_MAX) {
+        return invalid_argument(channel_range_error);
     }
 
     int opencv_depth = 0;
@@ -3234,8 +3260,8 @@ opencv_core_mat_create_external_2d(int32_t rows, int32_t columns,
     // ABI safety: CV_MAKETYPE encodes (channels-1) into a bit field. Values
     // outside 1 .. CV_CN_MAX produce a wrapped or truncated type before
     // OpenCV sees the request.
-    if (channels < 1 || channels > OPENCV_CORE_MAX_CHANNELS) {
-        return invalid_argument("channels must be in the range 1 .. 512");
+    if (channels < 1 || channels > CV_CN_MAX) {
+        return invalid_argument(channel_range_error);
     }
 
     int opencv_depth = 0;
@@ -3304,8 +3330,8 @@ opencv_core_status opencv_core_mat_create_external_2d_strided(
     // ABI safety: CV_MAKETYPE encodes (channels-1) into a bit field. Values
     // outside 1 .. CV_CN_MAX produce a wrapped or truncated type before
     // OpenCV sees the request.
-    if (channels < 1 || channels > OPENCV_CORE_MAX_CHANNELS) {
-        return invalid_argument("channels must be in the range 1 .. 512");
+    if (channels < 1 || channels > CV_CN_MAX) {
+        return invalid_argument(channel_range_error);
     }
 
     int opencv_depth = 0;
@@ -3450,8 +3476,8 @@ opencv_core_mat_create_external_nd(int32_t ndims, const int32_t *sizes,
     // ABI safety: CV_MAKETYPE encodes (channels-1) into a bit field. Values
     // outside 1 .. CV_CN_MAX produce a wrapped or truncated type before
     // OpenCV sees the request.
-    if (channels < 1 || channels > OPENCV_CORE_MAX_CHANNELS) {
-        return invalid_argument("channels must be in the range 1 .. 512");
+    if (channels < 1 || channels > CV_CN_MAX) {
+        return invalid_argument(channel_range_error);
     }
 
     // ABI safety: every accepted shape has at least one element, so a null
@@ -3590,8 +3616,8 @@ opencv_core_status opencv_core_mat_create_external_nd_strided(
     // ABI safety: CV_MAKETYPE encodes (channels-1) into a bit field. Values
     // outside 1 .. CV_CN_MAX produce a wrapped or truncated type before
     // OpenCV sees the request.
-    if (channels < 1 || channels > OPENCV_CORE_MAX_CHANNELS) {
-        return invalid_argument("channels must be in the range 1 .. 512");
+    if (channels < 1 || channels > CV_CN_MAX) {
+        return invalid_argument(channel_range_error);
     }
 
     for (int32_t index = 0; index < ndims; ++index) {
@@ -8453,8 +8479,8 @@ opencv_core_mat_reshape(const opencv_core_mat_handle *source, int32_t channels,
     // ABI safety: reshape writes (channels-1) into the Mat channel bit field.
     // Values outside 1 .. CV_CN_MAX would wrap that encoding before OpenCV
     // reports an unsupported reshape.
-    if (channels < 1 || channels > OPENCV_CORE_MAX_CHANNELS) {
-        return invalid_argument("channels must be in the range 1 .. 512");
+    if (channels < 1 || channels > CV_CN_MAX) {
+        return invalid_argument(channel_range_error);
     }
 
     try {
@@ -8516,8 +8542,8 @@ opencv_core_mat_reshape_nd(const opencv_core_mat_handle *source,
     // Values outside 1 .. CV_CN_MAX must not reach that encoding. Validate
     // explicitly at the stable C ABI, independent of OpenCV's CV_Assert
     // checks (which run in both Debug and Release builds).
-    if (channels < 1 || channels > OPENCV_CORE_MAX_CHANNELS) {
-        return invalid_argument("channels must be in the range 1 .. 512");
+    if (channels < 1 || channels > CV_CN_MAX) {
+        return invalid_argument(channel_range_error);
     }
 
     if (ndims < 2) {

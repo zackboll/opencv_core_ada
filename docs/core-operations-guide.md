@@ -185,7 +185,18 @@ Int32
 Float32
 Float64
 Float16
+BFloat16
+Bool
+UInt64
+Int64
+UInt32
+Float8_E4M3FN
+Float8_E4M3FNUZ
 ```
+
+The depths after `Float16` need OpenCV 5.0, and the two Float8 depths need
+OpenCV 5.1. See
+[OpenCV 5 element types](typed-access-guide.md#opencv-5-element-types).
 
 `Float16_Value` is a private 16-bit type for the exact IEEE-754 binary16
 encoding used by OpenCV `CV_16F`. `Float16_From_Bits` / `Float16_Bits` preserve
